@@ -1164,6 +1164,8 @@ Page({
         seatCardCounts,
         seatFinished,
         remainingRankCounts: state.remainingRankCounts,
+        finishOrder: state.finishOrder,
+        trickHistory: state.trickHistory,
       });
     } catch (e) {
       this._hints = [];

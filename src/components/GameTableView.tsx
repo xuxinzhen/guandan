@@ -299,6 +299,7 @@ export const GameTableView: React.FC<GameTableViewProps> = ({
       seatCardCounts,
       seatFinished,
       remainingRankCounts: state.remainingRankCounts,
+      finishOrder: state.finishOrder,
     });
   }, [
     isMyTurn,
@@ -310,6 +311,7 @@ export const GameTableView: React.FC<GameTableViewProps> = ({
     state.currentLevelRank,
     state.seats,
     state.remainingRankCounts,
+    state.finishOrder,
   ]);
 
   const cannotBeatTrick = isMyTurn && !isLeading && smartHints.length === 0;

@@ -31,6 +31,7 @@ import {
   sortHand,
 } from '../shared/guandanRules.ts';
 import {
+  type TrickHistoryEntry,
   decideBotPlay,
   decideBotReturnCard,
   decideBotTributeCard,
@@ -65,6 +66,7 @@ interface InternalRoom {
   tribute: TributeState | null;
   lastRoundResult: RoundResult | null;
   playedCards: Card[];
+  trickHistory: TrickHistoryEntry[];
   recentChats: ChatBubble[];
   spectators: Set<string>; // playerIds
   botTimer: ReturnType<typeof setTimeout> | null;
@@ -225,6 +227,7 @@ export class GameRoomManager {
           tribute: null,
           lastRoundResult: null,
           playedCards: [],
+          trickHistory: [],
           recentChats: [],
           spectators: new Set([client.playerId]),
           botTimer: null,
@@ -501,6 +504,7 @@ export class GameRoomManager {
       room.lastRoundResult = null;
       room.jiefengNotice = null;
       room.playedCards = [];
+      room.trickHistory = [];
 
       for (const s of room.seats) {
         s.cardCount = 0;
@@ -779,6 +783,7 @@ export class GameRoomManager {
     room.tribute = null;
     room.lastRoundResult = null;
     room.playedCards = [];
+    room.trickHistory = [];
     room.lastActivityAt = Date.now();
 
     const deck = shuffleCards(createGuandanDeck());
@@ -1044,6 +1049,15 @@ export class GameRoomManager {
     const playedIds = new Set(combo.cards.map((c) => c.id));
     room.hands[seatIndex] = room.hands[seatIndex].filter((c) => !playedIds.has(c.id));
     room.playedCards.push(...combo.cards);
+    room.trickHistory.push({
+      seat: seatIndex,
+      type: 'play',
+      comboType: combo.type,
+      primaryRank: combo.primaryRank,
+      bombTier: combo.bombTier,
+      cardCount: combo.cards.length,
+    });
+    if (room.trickHistory.length > 48) room.trickHistory.shift();
 
     const seat = room.seats[seatIndex];
     seat.cardCount = room.hands[seatIndex].length;
@@ -1087,6 +1101,8 @@ export class GameRoomManager {
       timestamp: Date.now(),
     };
     room.passCountSinceLastPlay += 1;
+    room.trickHistory.push({ seat: seatIndex, type: 'pass' });
+    if (room.trickHistory.length > 48) room.trickHistory.shift();
 
     // Determine how many OTHER active players exist besides lastComboSeat
     const activeSeats = ([0, 1, 2, 3] as SeatIndex[]).filter(
@@ -1317,6 +1333,8 @@ export class GameRoomManager {
         seatCardCounts,
         seatFinished,
         playedCards: room.playedCards,
+        finishOrder: room.finishOrder,
+        trickHistory: room.trickHistory,
       });
 
       if (chosen) {

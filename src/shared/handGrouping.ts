@@ -106,28 +106,70 @@ function badgeForCombo(combo: HandCombo): string {
 /** Orders cards cleanly top-to-bottom inside a grouped vertical column for instant visual scanning */
 function orderCardsInComboColumn(combo: HandCombo, levelRank: number): Card[] {
   const copy = [...combo.cards];
-  if (combo.type === 'straight' || combo.type === 'straight_flush' || combo.type === 'tube' || combo.type === 'plate') {
-    // Sequence order descending by natural rank (A=1 when part of A-2-3-4-5 / A-2-3 / A-2), wildcards at top
-    const isLowAce = combo.primaryRank <= 5;
-    const seqVal = (c: Card) => {
-      if (isWildcard(c, levelRank)) return 99;
-      if (isLowAce && c.rank === 14) return 1;
-      return c.rank;
-    };
-    copy.sort((a, b) => seqVal(b) - seqVal(a));
-    return copy;
+  if (
+    combo.type === 'straight' ||
+    combo.type === 'straight_flush' ||
+    combo.type === 'tube' ||
+    combo.type === 'plate'
+  ) {
+    // Place wildcards directly into the exact missing rank slot(s) of the sequence!
+    const wilds = copy.filter((c) => isWildcard(c, levelRank));
+    const normals = copy.filter((c) => !isWildcard(c, levelRank));
+    const isLowAce =
+      (combo.type === 'straight' || combo.type === 'straight_flush')
+        ? combo.primaryRank === 5
+        : combo.type === 'tube'
+        ? combo.primaryRank === 3
+        : combo.primaryRank === 2;
+
+    const seqLen = combo.type === 'plate' ? 2 : combo.type === 'tube' ? 3 : 5;
+    const perRank = combo.type === 'plate' ? 3 : combo.type === 'tube' ? 2 : 1;
+
+    // Build expected descending sequence ranks: e.g. [10, 9, 8, 7, 6] or [5, 4, 3, 2, 14]
+    const seqRanksDesc: number[] = [];
+    for (let i = 0; i < seqLen; i++) {
+      let r = combo.primaryRank - i;
+      if (isLowAce && r === 1) r = 14;
+      seqRanksDesc.push(r);
+    }
+
+    const byRank = new Map<number, Card[]>();
+    for (const c of normals) {
+      const list = byRank.get(c.rank) ?? [];
+      list.push(c);
+      byRank.set(c.rank, list);
+    }
+
+    const ordered: Card[] = [];
+    let wIdx = 0;
+    for (const r of seqRanksDesc) {
+      const list = byRank.get(r) ?? [];
+      for (const c of list) ordered.push(c);
+      const missing = Math.max(0, perRank - list.length);
+      for (let m = 0; m < missing && wIdx < wilds.length; m++) {
+        ordered.push(wilds[wIdx++]);
+      }
+    }
+    while (wIdx < wilds.length) ordered.push(wilds[wIdx++]);
+    return ordered.length === copy.length ? ordered : copy;
   }
   if (combo.type === 'full_house') {
-    // Put the triple on top, attached pair below!
+    // Put the triple on top (with any wildcard completing it), attached pair below!
     const counts = new Map<number, number>();
     for (const c of copy) {
       if (!isWildcard(c, levelRank)) {
         counts.set(c.rank, (counts.get(c.rank) ?? 0) + 1);
       }
     }
+    // Determine which rank is the triple (matches combo.primaryRank)
     copy.sort((a, b) => {
-      const ca = isWildcard(a, levelRank) ? 4 : counts.get(a.rank) ?? 0;
-      const cb = isWildcard(b, levelRank) ? 4 : counts.get(b.rank) ?? 0;
+      const aIsTri = !isWildcard(a, levelRank) && getCardPower(a, levelRank) === combo.primaryRank;
+      const bIsTri = !isWildcard(b, levelRank) && getCardPower(b, levelRank) === combo.primaryRank;
+      const aScore = aIsTri ? 3 : isWildcard(a, levelRank) ? 2 : 1;
+      const bScore = bIsTri ? 3 : isWildcard(b, levelRank) ? 2 : 1;
+      if (aScore !== bScore) return bScore - aScore;
+      const ca = counts.get(a.rank) ?? 0;
+      const cb = counts.get(b.rank) ?? 0;
       if (ca !== cb) return cb - ca;
       return getCardPower(b, levelRank) - getCardPower(a, levelRank);
     });

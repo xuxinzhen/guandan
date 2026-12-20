@@ -524,22 +524,25 @@ export function findBeatingPlays(
         (r) => r !== triRank && (byRank.get(r)?.length ?? 0) >= 4
       );
 
-      // Include up to 2 best exact pairs (lowest + 2nd lowest in case lowest is in a Tube!)
+      // Consider ALL exact natural pairs (at most ~6-8 in a 27-card hand) so the solver/AI
+      // can always pick a kicker that does NOT break a 三连对 (Tube) or 钢板 (Plate)!
       let addedClean = 0;
-      for (const pairRank of exactPairs.slice(0, 3)) {
+      for (const pairRank of exactPairs) {
         const pairCards = byRank.get(pairRank)!.slice(0, 2);
         addIfValid([...triCards, ...pairCards], `p${pairRank}`);
         addedClean++;
       }
-      // Also include lowest triple-derived pair if <= 1 exact pair existed
+      // Also include up to 2 lowest triple-derived pairs if few exact pairs existed
       if (addedClean <= 1 && triplePairs.length > 0) {
-        const pairRank = triplePairs[0];
-        addIfValid([...triCards, ...byRank.get(pairRank)!.slice(0, 2)], `p${pairRank}`);
+        for (const pairRank of triplePairs.slice(0, 2)) {
+          addIfValid([...triCards, ...byRank.get(pairRank)!.slice(0, 2)], `p${pairRank}`);
+        }
       }
       // Include 1 wildcard-assisted kicker only if no clean natural pair existed
       if (addedClean === 0 && singlePlusWild.length > 0) {
-        const pairRank = singlePlusWild[0];
-        addIfValid([...triCards, byRank.get(pairRank)![0], remWilds[0]], `pw${pairRank}`);
+        for (const pairRank of singlePlusWild.slice(0, 2)) {
+          addIfValid([...triCards, byRank.get(pairRank)![0], remWilds[0]], `pw${pairRank}`);
+        }
       }
       // Include bomb-derived kicker ONLY as last resort if nothing else existed
       if (addedClean === 0 && triplePairs.length === 0 && singlePlusWild.length === 0 && bombPairs.length > 0) {

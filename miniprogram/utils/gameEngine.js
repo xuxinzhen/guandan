@@ -102,6 +102,7 @@ class GameEngine {
       tribute: null,
       lastRoundResult: null,
       playedCards: [],
+      trickHistory: [],
       recentChats: [],
       botTimer: null,
       lastActivityAt: Date.now(),
@@ -340,6 +341,7 @@ class GameEngine {
     room.tribute = null;
     room.lastRoundResult = null;
     room.playedCards = [];
+    room.trickHistory = [];
     room.lastActivityAt = Date.now();
 
     const deck = shuffleCards(createGuandanDeck());
@@ -580,6 +582,15 @@ class GameEngine {
     const playedIds = new Set(combo.cards.map((c) => c.id));
     room.hands[seatIndex] = room.hands[seatIndex].filter((c) => !playedIds.has(c.id));
     combo.cards.forEach((c) => room.playedCards.push(c));
+    room.trickHistory.push({
+      seat: seatIndex,
+      type: 'play',
+      comboType: combo.type,
+      primaryRank: combo.primaryRank,
+      bombTier: combo.bombTier,
+      cardCount: combo.cards.length,
+    });
+    if (room.trickHistory.length > 48) room.trickHistory.shift();
 
     const seat = room.seats[seatIndex];
     seat.cardCount = room.hands[seatIndex].length;
@@ -611,6 +622,8 @@ class GameEngine {
 
     room.seats[seatIndex].lastAction = { type: 'pass', text: '不出', timestamp: Date.now() };
     room.passCountSinceLastPlay += 1;
+    room.trickHistory.push({ seat: seatIndex, type: 'pass' });
+    if (room.trickHistory.length > 48) room.trickHistory.shift();
 
     const activeSeats = [0, 1, 2, 3].filter((idx) => room.seats[idx].finishedOrder === null);
     const leaderFinished =
@@ -824,6 +837,8 @@ class GameEngine {
         seatCardCounts,
         seatFinished,
         playedCards: room.playedCards,
+        finishOrder: room.finishOrder,
+        trickHistory: room.trickHistory,
       });
 
       if (chosen) {
@@ -919,6 +934,7 @@ class GameEngine {
       remainingRankCounts,
       recentChats: room.recentChats.slice(),
       playedCardCount: room.playedCards.length,
+      trickHistory: room.trickHistory.slice(),
     };
   }
 

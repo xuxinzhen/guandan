@@ -16,7 +16,7 @@ var __copyProps = (to, from, except, desc) => {
 };
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// core-entry.ts
+// .build/core-entry.ts
 var core_entry_exports = {};
 __export(core_entry_exports, {
   AUTO_GROUP_MODES: () => AUTO_GROUP_MODES,
@@ -49,7 +49,7 @@ __export(core_entry_exports, {
 });
 module.exports = __toCommonJS(core_entry_exports);
 
-// ../src/shared/types.ts
+// src/shared/types.ts
 var FUNNY_VOICE_LINES = [
   { voiceKey: "chat_flower", tag: "\u50AC\u724C", text: "\u5FEB\u70B9\u554A\uFF0C\u7B49\u5F97\u6211\u82B1\u513F\u90FD\u8C22\u4E86\uFF01", mood: "tease" },
   { voiceKey: "chat_tea", tag: "\u5938\u5956", text: "\u4F60\u7684\u724C\u6253\u5F97\u4E5F\u592A\u597D\u4E86\uFF01", mood: "hype" },
@@ -102,7 +102,7 @@ function formatRankLabel(rank) {
   return String(rank);
 }
 
-// ../src/shared/guandanRules.ts
+// src/shared/guandanRules.ts
 var NORMAL_SUITS = ["spades", "hearts", "clubs", "diamonds"];
 var NORMAL_RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
 function createGuandanDeck() {
@@ -533,18 +533,20 @@ function findBeatingPlays(hand, target, levelRank) {
         }
       );
       let addedClean = 0;
-      for (const pairRank of exactPairs.slice(0, 3)) {
+      for (const pairRank of exactPairs) {
         const pairCards = byRank.get(pairRank).slice(0, 2);
         addIfValid([...triCards, ...pairCards], `p${pairRank}`);
         addedClean++;
       }
       if (addedClean <= 1 && triplePairs.length > 0) {
-        const pairRank = triplePairs[0];
-        addIfValid([...triCards, ...byRank.get(pairRank).slice(0, 2)], `p${pairRank}`);
+        for (const pairRank of triplePairs.slice(0, 2)) {
+          addIfValid([...triCards, ...byRank.get(pairRank).slice(0, 2)], `p${pairRank}`);
+        }
       }
       if (addedClean === 0 && singlePlusWild.length > 0) {
-        const pairRank = singlePlusWild[0];
-        addIfValid([...triCards, byRank.get(pairRank)[0], remWilds[0]], `pw${pairRank}`);
+        for (const pairRank of singlePlusWild.slice(0, 2)) {
+          addIfValid([...triCards, byRank.get(pairRank)[0], remWilds[0]], `pw${pairRank}`);
+        }
       }
       if (addedClean === 0 && triplePairs.length === 0 && singlePlusWild.length === 0 && bombPairs.length > 0) {
         const pairRank = bombPairs[0];
@@ -759,7 +761,7 @@ function getEligibleReturnCardIds(hand, levelRank) {
   return (nonWilds.length > 0 ? nonWilds : hand).map((c) => c.id);
 }
 
-// ../src/shared/handSolver.ts
+// src/shared/handSolver.ts
 var NORMAL_SUITS2 = ["hearts", "spades", "diamonds", "clubs"];
 var STRAIGHT_SEQS = [
   [10, 11, 12, 13, 14],
@@ -802,19 +804,64 @@ var PLATE_SEQS = [
   [2, 3],
   [14, 2]
 ];
+var SOLUTION_CACHE = /* @__PURE__ */ new Map();
+var MAX_CACHE_ENTRIES = 2400;
+function makeCacheKey(hand, levelRank, bombsOnly) {
+  const ids = hand.map((c) => c.id).sort();
+  return `${levelRank}:${bombsOnly ? "b" : "a"}:${ids.join(",")}`;
+}
+function getCachedSolution(key) {
+  const hit = SOLUTION_CACHE.get(key);
+  if (!hit) return void 0;
+  SOLUTION_CACHE.delete(key);
+  SOLUTION_CACHE.set(key, hit);
+  return hit;
+}
+function setCachedSolution(key, sol) {
+  if (SOLUTION_CACHE.size >= MAX_CACHE_ENTRIES) {
+    const oldest = SOLUTION_CACHE.keys().next().value;
+    if (oldest !== void 0) SOLUTION_CACHE.delete(oldest);
+  }
+  SOLUTION_CACHE.set(key, sol);
+}
 function removeByIds(cards, used) {
   const s = new Set(used.map((c) => c.id));
   return cards.filter((c) => !s.has(c.id));
 }
-function bombScore(combo) {
-  if (combo.type === "four_jokers") return 112;
-  if (combo.type === "straight_flush") return 64 + combo.primaryRank * 0.45;
+function countWilds(cards, levelRank) {
+  let n = 0;
+  for (const c of cards) {
+    if (isWildcard(c, levelRank)) n++;
+  }
+  return n;
+}
+function bombScore(combo, levelRank) {
+  const w = countWilds(combo.cards, levelRank);
+  if (combo.type === "four_jokers") return 122;
+  if (combo.type === "straight_flush") {
+    const base = 70 + combo.primaryRank * 0.5;
+    return base - w * 3.5;
+  }
   if (combo.type === "bomb") {
     const n = combo.cards.length;
-    if (n === 4) return 34 + combo.primaryRank * 0.45;
-    if (n === 5) return 52 + combo.primaryRank * 0.45;
-    if (n === 6) return 76 + combo.primaryRank * 0.5;
-    return 90 + (n - 7) * 14 + combo.primaryRank * 0.5;
+    if (n === 4) {
+      let base = 36 + combo.primaryRank * 0.55;
+      if (w === 1) {
+        base -= combo.primaryRank <= 9 ? 5.5 : 2.5;
+      } else if (w >= 2) {
+        if (combo.primaryRank <= 10) base -= 26;
+        else if (combo.primaryRank <= 13) base -= 15;
+        else base -= 6;
+      }
+      return base;
+    }
+    if (n === 5) {
+      return 55 + combo.primaryRank * 0.55 - w * 2.2;
+    }
+    if (n === 6) {
+      return 82 + combo.primaryRank * 0.55 - w * 1.5;
+    }
+    return 98 + (n - 7) * 16 + combo.primaryRank * 0.55 - w * 1.2;
   }
   return 0;
 }
@@ -835,7 +882,7 @@ function groupNormalsByRank(cards, levelRank) {
 }
 function finishTail(pool, levelRank) {
   const { wilds, byRank } = groupNormalsByRank(pool, levelRank);
-  let remWilds = [...wilds];
+  const remWilds = [...wilds];
   const triples = [];
   const pairs = [];
   const singles = [];
@@ -857,30 +904,39 @@ function finishTail(pool, levelRank) {
   while (remWilds.length > 0) {
     const nonJokerSingles = singles.filter((s) => s[0].rank < 15);
     const nonJokerPairs = pairs.filter((p) => p[0].rank < 15);
+    const smallNonJokerPairs = nonJokerPairs.filter((p) => getCardPower(p[0], levelRank) <= 13);
     if (triples.length > pairs.length && nonJokerSingles.length > 0) {
+      const lowest = nonJokerSingles[0];
+      if (getCardPower(lowest[0], levelRank) <= 12 || pool.length <= 8) {
+        const idx = singles.indexOf(lowest);
+        singles.splice(idx, 1);
+        pairs.push([lowest[0], remWilds.pop()]);
+        continue;
+      }
+    }
+    if (nonJokerPairs.length >= 2 && triples.length === 0) {
+      const carrierPool = smallNonJokerPairs.length >= 2 ? smallNonJokerPairs : nonJokerPairs;
+      const highPair = carrierPool[carrierPool.length - 1];
+      const lowPair = nonJokerPairs[0];
+      if (highPair !== lowPair && getCardPower(lowPair[0], levelRank) <= 12) {
+        const idx = pairs.indexOf(highPair);
+        pairs.splice(idx, 1);
+        triples.push([...highPair, remWilds.pop()]);
+        continue;
+      }
+    }
+    if (remWilds.length === 2) {
+      pairs.push([remWilds.pop(), remWilds.pop()]);
+      continue;
+    }
+    if (nonJokerSingles.length > 0 && pool.length <= 6 && getCardPower(nonJokerSingles[0][0], levelRank) <= 11) {
       const target = nonJokerSingles[0];
       const idx = singles.indexOf(target);
       singles.splice(idx, 1);
       pairs.push([target[0], remWilds.pop()]);
-    } else if (nonJokerPairs.length >= 2 && triples.length === 0) {
-      const highPair = nonJokerPairs[nonJokerPairs.length - 1];
-      const idx = pairs.indexOf(highPair);
-      pairs.splice(idx, 1);
-      triples.push([...highPair, remWilds.pop()]);
-    } else if (remWilds.length === 2) {
-      pairs.push([remWilds.pop(), remWilds.pop()]);
-    } else if (nonJokerSingles.length > 0 && getCardPower(nonJokerSingles[0][0], levelRank) <= 10) {
-      if (pool.length <= 7) {
-        const target = nonJokerSingles[0];
-        const idx = singles.indexOf(target);
-        singles.splice(idx, 1);
-        pairs.push([target[0], remWilds.pop()]);
-      } else {
-        singles.push([remWilds.pop()]);
-      }
-    } else {
-      singles.push([remWilds.pop()]);
+      continue;
     }
+    singles.push([remWilds.pop()]);
   }
   const fullHouses = [];
   const remainingTriples = [];
@@ -892,6 +948,7 @@ function finishTail(pool, levelRank) {
       remainingTriples.push(tri);
       continue;
     }
+    const triPower = getCardPower(tri[0], levelRank);
     let matchedIdx = -1;
     for (let i = 0; i < pairs.length; i++) {
       if (usedPairIndices.has(i)) continue;
@@ -899,6 +956,7 @@ function finishTail(pool, levelRank) {
       if (p[0].suit === "joker") continue;
       const pPower = getCardPower(p[0], levelRank);
       if (pPower >= 15 && pool.length > 7) continue;
+      if (pPower === 14 && triPower <= 10 && pool.length > 9) continue;
       matchedIdx = i;
       break;
     }
@@ -916,16 +974,23 @@ function finishTail(pool, levelRank) {
   let controlScore = 0;
   for (const tri of remainingTriples) {
     const combo = evaluateCombo(tri, levelRank);
-    if (combo) tailCombos.push(combo);
+    if (combo) {
+      tailCombos.push(combo);
+      if (combo.primaryRank >= 15) controlScore += 12;
+      else if (combo.primaryRank === 14) controlScore += 6;
+    }
   }
   for (let i = 0; i < pairs.length; i++) {
     if (usedPairIndices.has(i)) continue;
     const combo = evaluateCombo(pairs[i], levelRank);
     if (combo) {
       tailCombos.push(combo);
-      if (combo.primaryRank >= 16) controlScore += 14;
-      else if (combo.primaryRank === 15) controlScore += 10;
-      else if (combo.primaryRank === 14) controlScore += 5;
+      const wInPair = countWilds(pairs[i], levelRank);
+      if (wInPair === 2) controlScore += 22;
+      else if (combo.primaryRank === 17) controlScore += 20;
+      else if (combo.primaryRank === 16) controlScore += 15;
+      else if (combo.primaryRank === 15) controlScore += 11;
+      else if (combo.primaryRank === 14) controlScore += 5.5;
     }
   }
   for (const s of singles) {
@@ -933,17 +998,17 @@ function finishTail(pool, levelRank) {
     if (combo) {
       tailCombos.push(combo);
       if (isWildcard(s[0], levelRank)) {
-        controlScore += 18;
+        controlScore += 19;
       } else if (combo.primaryRank === 17) {
-        controlScore += 16;
+        controlScore += 17;
       } else if (combo.primaryRank === 16) {
-        controlScore += 11;
+        controlScore += 12;
       } else if (combo.primaryRank === 15) {
-        controlScore += 7;
+        controlScore += 7.5;
       } else if (combo.primaryRank === 14) {
-        controlScore += 3.5;
+        controlScore += 3.8;
       } else if (combo.primaryRank <= 9) {
-        weakSingles++;
+        weakSingles += 1;
       } else if (combo.primaryRank <= 11) {
         weakSingles += 0.45;
       }
@@ -972,26 +1037,32 @@ function buildSolution(bombs, multiExtracted, tailPool, levelRank) {
   let controlScore = tailControl;
   const bombCardIds = /* @__PURE__ */ new Set();
   for (const b of finalBombs) {
-    const bv = bombScore(b);
+    const bv = bombScore(b, levelRank);
     bombValue += bv;
-    controlScore += bv * 0.55;
+    controlScore += Math.max(0, bv) * 0.52;
     for (const c of b.cards) bombCardIds.add(c.id);
   }
   const multiCardIds = /* @__PURE__ */ new Set();
   let multiBonus = 0;
   for (const m of multiCombos) {
     for (const c of m.cards) multiCardIds.add(c.id);
-    if (m.type === "plate") multiBonus += 10;
-    else if (m.type === "tube") multiBonus += 9;
-    else if (m.type === "straight") multiBonus += 7;
-    else if (m.type === "full_house") multiBonus += 6;
+    const wUsed = countWilds(m.cards, levelRank);
+    if (m.type === "plate") {
+      multiBonus += 11 + (m.primaryRank >= 12 ? 3 : 0) - wUsed * 7;
+    } else if (m.type === "tube") {
+      multiBonus += 10 + (m.primaryRank >= 12 ? 2.5 : 0) - wUsed * 7;
+    } else if (m.type === "straight") {
+      multiBonus += 8 + (m.primaryRank >= 13 ? 2.5 : 0) - wUsed * 8;
+    } else if (m.type === "full_house") {
+      multiBonus += 6.5 + (m.primaryRank >= 13 ? 2 : 0) - wUsed * 6;
+    }
   }
   let lowTailPenalty = 0;
   for (const t of finalTail) {
-    if (t.type === "pair" && t.primaryRank <= 7) lowTailPenalty += 3.5;
-    if (t.type === "triple" && t.primaryRank <= 7) lowTailPenalty += 3;
+    if (t.type === "pair" && t.primaryRank <= 7) lowTailPenalty += 3.8;
+    if (t.type === "triple" && t.primaryRank <= 7) lowTailPenalty += 3.2;
   }
-  const score = -turns * 24 + bombValue + multiBonus + controlScore * 0.55 - weakSingles * 7.5 - lowTailPenalty;
+  const score = -turns * 25 + bombValue + multiBonus + controlScore * 0.56 - weakSingles * 8 - lowTailPenalty;
   return {
     combos: [...finalBombs, ...multiCombos, ...finalTail],
     bombs: finalBombs,
@@ -1006,17 +1077,21 @@ function buildSolution(bombs, multiExtracted, tailPool, levelRank) {
     multiCardIds
   };
 }
-function generateBranchCandidates(pool, levelRank, allowMulti) {
+function generateBranchMoves(pool, levelRank, allowMulti) {
   var _a, _b;
   const { wilds, byRank } = groupNormalsByRank(pool, levelRank);
-  const candidates = [];
+  const sfMoves = [];
+  const bombMoves = [];
+  const plateMoves = [];
+  const tubeMoves = [];
+  const straightMoves = [];
   const seen = /* @__PURE__ */ new Set();
-  const pushUnique = (cards, tag) => {
+  const pushSingle = (bucket, cards, tag, category, priority) => {
+    if (seen.has(tag)) return;
     const combo = evaluateCombo(cards, levelRank);
     if (!combo) return;
-    if (seen.has(tag)) return;
     seen.add(tag);
-    candidates.push(combo);
+    bucket.push({ combos: [combo], cards: combo.cards, category, priority });
   };
   for (const suit of NORMAL_SUITS2) {
     const suitByRank = /* @__PURE__ */ new Map();
@@ -1034,26 +1109,67 @@ function generateBranchCandidates(pool, levelRank, allowMulti) {
         else missing++;
       }
       if (missing <= wilds.length) {
-        pushUnique([...picked, ...wilds.slice(0, missing)], `sf_${suit}_${seq[0]}_w${missing}`);
+        const cards = [...picked, ...wilds.slice(0, missing)];
+        const high = seq[4] === 5 && seq[0] === 14 ? 5 : seq[4];
+        pushSingle(
+          sfMoves,
+          cards,
+          `sf_${suit}_${seq[0]}_w${missing}`,
+          "sf",
+          74 + high * 0.5 - missing * 6
+        );
       }
     }
   }
   for (const [r, list] of byRank.entries()) {
     if (r >= 15) continue;
+    const p = getRankPower(r, levelRank);
     if (list.length >= 4) {
-      pushUnique(list, `b_${r}_n${list.length}_w0`);
+      pushSingle(
+        bombMoves,
+        list,
+        `b_${r}_n${list.length}_w0`,
+        "bomb",
+        list.length * 16 + p * 0.6
+      );
       for (let w = 1; w <= wilds.length; w++) {
-        pushUnique([...list, ...wilds.slice(0, w)], `b_${r}_n${list.length}_w${w}`);
+        pushSingle(
+          bombMoves,
+          [...list, ...wilds.slice(0, w)],
+          `b_${r}_n${list.length}_w${w}`,
+          "bomb",
+          (list.length + w) * 16 + p * 0.6 - w * 3
+        );
       }
     } else if (list.length + wilds.length >= 4) {
       const need = 4 - list.length;
-      pushUnique([...list, ...wilds.slice(0, need)], `b_${r}_n${list.length}_w${need}`);
+      if (need === 2 && p <= 10 && pool.length > 7) {
+      } else {
+        pushSingle(
+          bombMoves,
+          [...list, ...wilds.slice(0, need)],
+          `b_${r}_n${list.length}_w${need}`,
+          "bomb",
+          4 * 15 + p * 0.6 - need * 8
+        );
+      }
       if (need + 1 <= wilds.length) {
-        pushUnique([...list, ...wilds.slice(0, need + 1)], `b_${r}_n${list.length}_w${need + 1}`);
+        pushSingle(
+          bombMoves,
+          [...list, ...wilds.slice(0, need + 1)],
+          `b_${r}_n${list.length}_w${need + 1}`,
+          "bomb",
+          5 * 16 + p * 0.6 - (need + 1) * 4
+        );
       }
     }
   }
-  if (!allowMulti) return candidates;
+  if (!allowMulti) {
+    sfMoves.sort((a, b) => b.priority - a.priority);
+    bombMoves.sort((a, b) => b.priority - a.priority);
+    return [...sfMoves.slice(0, 6), ...bombMoves.slice(0, 8)];
+  }
+  const maxWildForMulti = pool.length <= 9 ? Math.min(2, wilds.length) : Math.min(1, wilds.length);
   for (const seq of PLATE_SEQS) {
     const a = (_a = byRank.get(seq[0])) != null ? _a : [];
     const b = (_b = byRank.get(seq[1])) != null ? _b : [];
@@ -1061,10 +1177,14 @@ function generateBranchCandidates(pool, levelRank, allowMulti) {
     const takeA = Math.min(3, a.length);
     const takeB = Math.min(3, b.length);
     const missing = 6 - (takeA + takeB);
-    if (missing <= Math.min(1, wilds.length) && takeA >= 2 && takeB >= 2) {
-      pushUnique(
-        [...a.slice(0, takeA), ...b.slice(0, takeB), ...wilds.slice(0, missing)],
-        `pl_${seq[0]}_w${missing}`
+    if (missing <= maxWildForMulti && takeA >= 1 && takeB >= 1 && takeA + takeB >= 4) {
+      const cards = [...a.slice(0, takeA), ...b.slice(0, takeB), ...wilds.slice(0, missing)];
+      pushSingle(
+        plateMoves,
+        cards,
+        `pl_${seq[0]}_w${missing}`,
+        "plate",
+        44 - missing * 11 + (takeA === 3 ? 4 : 0) + (takeB === 3 ? 4 : 0)
       );
     }
   }
@@ -1076,13 +1196,45 @@ function generateBranchCandidates(pool, levelRank, allowMulti) {
     if (lists.some((l) => l.length >= 4)) continue;
     const picked = [];
     let missing = 0;
+    let exactPairs = 0;
     for (const l of lists) {
       const t = Math.min(2, l.length);
       picked.push(...l.slice(0, t));
       missing += 2 - t;
+      if (l.length === 2) exactPairs++;
     }
-    if (missing <= Math.min(1, wilds.length) && picked.length >= 5) {
-      pushUnique([...picked, ...wilds.slice(0, missing)], `tb_${seq[0]}_w${missing}`);
+    if (missing <= maxWildForMulti && picked.length >= 4) {
+      pushSingle(
+        tubeMoves,
+        [...picked, ...wilds.slice(0, missing)],
+        `tb_${seq[0]}_w${missing}`,
+        "tube",
+        40 - missing * 10 + exactPairs * 4
+      );
+    }
+  }
+  for (const seq of STRAIGHT_SEQS) {
+    const lists = seq.map((r) => {
+      var _a2;
+      return (_a2 = byRank.get(r)) != null ? _a2 : [];
+    });
+    if (lists.some((l) => l.length < 2 || l.length >= 4)) continue;
+    const s1Cards = lists.map((l) => l[0]);
+    const s2Cards = lists.map((l) => l[1]);
+    const c1 = evaluateCombo(s1Cards, levelRank);
+    const c2 = evaluateCombo(s2Cards, levelRank);
+    if (c1 && c2 && c1.bombTier === 0 && c2.bombTier === 0) {
+      const tag = `dst_${seq[0]}`;
+      if (!seen.has(tag)) {
+        seen.add(tag);
+        const exactPairHits = lists.filter((l) => l.length === 2).length;
+        straightMoves.push({
+          combos: [c1, c2],
+          cards: [...s1Cards, ...s2Cards],
+          category: "straight",
+          priority: 52 + exactPairHits * 4
+        });
+      }
     }
   }
   for (const seq of STRAIGHT_SEQS) {
@@ -1094,21 +1246,46 @@ function generateBranchCandidates(pool, levelRank, allowMulti) {
     const picked = [];
     let missing = 0;
     let singletonHits = 0;
+    let tripleHits = 0;
     for (const l of lists) {
       if (l.length >= 1) {
         picked.push(l[0]);
         if (l.length === 1) singletonHits++;
+        else if (l.length === 3) tripleHits++;
       } else {
         missing++;
       }
     }
-    if (missing === 0 && singletonHits >= 2) {
-      pushUnique(picked, `st_${seq[0]}_w0`);
-    } else if (missing === 1 && wilds.length >= 1 && singletonHits >= 3) {
-      pushUnique([...picked, wilds[0]], `st_${seq[0]}_w1`);
+    if (missing === 0 && (singletonHits >= 1 || tripleHits <= 1)) {
+      pushSingle(
+        straightMoves,
+        picked,
+        `st_${seq[0]}_w0`,
+        "straight",
+        26 + singletonHits * 6 - tripleHits * 3
+      );
+    } else if (missing === 1 && wilds.length >= 1 && (singletonHits >= 2 || pool.length <= 7)) {
+      pushSingle(
+        straightMoves,
+        [...picked, wilds[0]],
+        `st_${seq[0]}_w1`,
+        "straight",
+        18 + singletonHits * 5
+      );
     }
   }
-  return candidates;
+  sfMoves.sort((a, b) => b.priority - a.priority);
+  bombMoves.sort((a, b) => b.priority - a.priority);
+  plateMoves.sort((a, b) => b.priority - a.priority);
+  tubeMoves.sort((a, b) => b.priority - a.priority);
+  straightMoves.sort((a, b) => b.priority - a.priority);
+  return [
+    ...sfMoves.slice(0, 4),
+    ...bombMoves.slice(0, 5),
+    ...plateMoves.slice(0, 3),
+    ...tubeMoves.slice(0, 3),
+    ...straightMoves.slice(0, 5)
+  ];
 }
 function solveOptimalHand(hand, levelRank, options) {
   if (hand.length === 0) {
@@ -1126,13 +1303,18 @@ function solveOptimalHand(hand, levelRank, options) {
       multiCardIds: /* @__PURE__ */ new Set()
     };
   }
+  const bombsOnly = Boolean(options == null ? void 0 : options.bombsOnly);
+  const fast = Boolean(options == null ? void 0 : options.fast) && hand.length >= 14;
+  const cacheKey = makeCacheKey(hand, levelRank, bombsOnly) + (fast ? ":f" : "");
+  const cached = getCachedSolution(cacheKey);
+  if (cached) return cached;
   if (hand.length <= 10) {
     const whole = evaluateCombo(hand, levelRank);
     if (whole) {
       const isBomb = whole.bombTier > 0;
-      const bv = bombScore(whole);
+      const bv = isBomb ? bombScore(whole, levelRank) : 0;
       const ids = new Set(hand.map((c) => c.id));
-      return {
+      const sol = {
         combos: [whole],
         bombs: isBomb ? [whole] : [],
         multiCombos: !isBomb && hand.length >= 5 ? [whole] : [],
@@ -1140,11 +1322,13 @@ function solveOptimalHand(hand, levelRank, options) {
         turns: 1,
         bombValue: bv,
         weakSingles: 0,
-        controlScore: 40 + bv,
-        score: 55 + bv,
+        controlScore: 42 + Math.max(0, bv),
+        score: 62 + bv,
         bombCardIds: isBomb ? ids : /* @__PURE__ */ new Set(),
         multiCardIds: !isBomb && hand.length >= 5 ? ids : /* @__PURE__ */ new Set()
       };
+      setCachedSolution(cacheKey, sol);
+      return sol;
     }
   }
   let initialPool = [...hand];
@@ -1156,7 +1340,7 @@ function solveOptimalHand(hand, levelRank, options) {
     fixedBombs.push(fj);
     initialPool = removeByIds(initialPool, fj.cards);
   }
-  const allowMulti = !(options == null ? void 0 : options.bombsOnly);
+  const allowMulti = !bombsOnly;
   const baseSol = buildSolution(fixedBombs, [], initialPool, levelRank);
   let bestSol = baseSol;
   let frontier = [
@@ -1164,28 +1348,26 @@ function solveOptimalHand(hand, levelRank, options) {
       pool: initialPool,
       bombs: fixedBombs,
       multis: [],
-      solution: baseSol,
-      sig: "root"
+      solution: baseSol
     }
   ];
-  const MAX_DEPTH = 6;
-  const BEAM_WIDTH = 14;
+  const MAX_DEPTH = fast ? 4 : 7;
+  const BEAM_WIDTH = fast ? 5 : 14;
   const visitedSigs = /* @__PURE__ */ new Set();
   for (let depth = 0; depth < MAX_DEPTH && frontier.length > 0; depth++) {
     const nextStates = [];
     for (const st of frontier) {
-      const cands = generateBranchCandidates(st.pool, levelRank, allowMulti);
-      if (cands.length === 0) continue;
-      cands.sort((a, b) => {
-        const aVal = a.bombTier > 0 ? bombScore(a) + 30 : a.cards.length * 6;
-        const bVal = b.bombTier > 0 ? bombScore(b) + 30 : b.cards.length * 6;
-        return bVal - aVal;
-      });
-      const limited = cands.slice(0, 12);
-      for (const cand of limited) {
-        const nextPool = removeByIds(st.pool, cand.cards);
-        const nextBombs = cand.bombTier > 0 ? [...st.bombs, cand] : st.bombs;
-        const nextMultis = cand.bombTier === 0 ? [...st.multis, cand] : st.multis;
+      const rawMoves = generateBranchMoves(st.pool, levelRank, allowMulti);
+      if (rawMoves.length === 0) continue;
+      const moves = fast ? rawMoves.slice(0, 8) : rawMoves;
+      for (const mv of moves) {
+        const nextPool = removeByIds(st.pool, mv.cards);
+        const nextBombs = [...st.bombs];
+        const nextMultis = [...st.multis];
+        for (const c of mv.combos) {
+          if (c.bombTier > 0) nextBombs.push(c);
+          else nextMultis.push(c);
+        }
         const remSig = nextPool.map((c) => c.id).sort().join(",") + "|" + nextBombs.length + "|" + nextMultis.length;
         if (visitedSigs.has(remSig)) continue;
         visitedSigs.add(remSig);
@@ -1193,13 +1375,12 @@ function solveOptimalHand(hand, levelRank, options) {
         if (sol.score > bestSol.score) {
           bestSol = sol;
         }
-        if (sol.score >= st.solution.score - 12) {
+        if (sol.score >= st.solution.score - (fast ? 24 : 32) && nextPool.length >= 4) {
           nextStates.push({
             pool: nextPool,
             bombs: nextBombs,
             multis: nextMultis,
-            solution: sol,
-            sig: remSig
+            solution: sol
           });
         }
       }
@@ -1208,73 +1389,259 @@ function solveOptimalHand(hand, levelRank, options) {
     nextStates.sort((a, b) => b.solution.score - a.solution.score);
     frontier = nextStates.slice(0, BEAM_WIDTH);
   }
+  setCachedSolution(cacheKey, bestSol);
   return bestSol;
 }
 
-// ../src/shared/botAI.ts
+// src/shared/botAI.ts
+var STRAIGHT_SEQS2 = [
+  { ranks: [14, 2, 3, 4, 5], high: 5 },
+  { ranks: [2, 3, 4, 5, 6], high: 6 },
+  { ranks: [3, 4, 5, 6, 7], high: 7 },
+  { ranks: [4, 5, 6, 7, 8], high: 8 },
+  { ranks: [5, 6, 7, 8, 9], high: 9 },
+  { ranks: [6, 7, 8, 9, 10], high: 10 },
+  { ranks: [7, 8, 9, 10, 11], high: 11 },
+  { ranks: [8, 9, 10, 11, 12], high: 12 },
+  { ranks: [9, 10, 11, 12, 13], high: 13 },
+  { ranks: [10, 11, 12, 13, 14], high: 14 }
+];
+var TUBE_SEQS2 = [
+  { ranks: [14, 2, 3], high: 3 },
+  { ranks: [2, 3, 4], high: 4 },
+  { ranks: [3, 4, 5], high: 5 },
+  { ranks: [4, 5, 6], high: 6 },
+  { ranks: [5, 6, 7], high: 7 },
+  { ranks: [6, 7, 8], high: 8 },
+  { ranks: [7, 8, 9], high: 9 },
+  { ranks: [8, 9, 10], high: 10 },
+  { ranks: [9, 10, 11], high: 11 },
+  { ranks: [10, 11, 12], high: 12 },
+  { ranks: [11, 12, 13], high: 13 },
+  { ranks: [12, 13, 14], high: 14 }
+];
+var PLATE_SEQS2 = [
+  { ranks: [14, 2], high: 2 },
+  { ranks: [2, 3], high: 3 },
+  { ranks: [3, 4], high: 4 },
+  { ranks: [4, 5], high: 5 },
+  { ranks: [5, 6], high: 6 },
+  { ranks: [6, 7], high: 7 },
+  { ranks: [7, 8], high: 8 },
+  { ranks: [8, 9], high: 9 },
+  { ranks: [9, 10], high: 10 },
+  { ranks: [10, 11], high: 11 },
+  { ranks: [11, 12], high: 12 },
+  { ranks: [12, 13], high: 13 },
+  { ranks: [13, 14], high: 14 }
+];
 function removeCards(hand, toRemove) {
   const removeIds = new Set(toRemove.map((c) => c.id));
   return hand.filter((c) => !removeIds.has(c.id));
 }
 function usesWildcardCount(cards, levelRank) {
-  return cards.filter((c) => isWildcard(c, levelRank)).length;
+  let n = 0;
+  for (const c of cards) {
+    if (isWildcard(c, levelRank)) n++;
+  }
+  return n;
 }
 function cardSetSignature(cards) {
   return cards.map((c) => c.id).sort().join(",");
 }
-function countUnseenHigherCards(rankPower, hand, levelRank, playedCards, remainingRankCounts) {
-  var _a, _b, _c, _d;
-  let unseenHigherTotal = 0;
-  let unseenHigherPairs = 0;
-  let unseenHigherTriples = 0;
+function buildCardCounter(hand, levelRank, maxOppHand, playedCards, remainingRankCounts) {
+  var _a, _b, _c, _d, _e, _f, _g;
+  const unseenByRank = {};
+  let unseenWilds = 0;
   if (remainingRankCounts) {
     for (let r = 2; r <= 16; r++) {
-      if (getRankPower(r, levelRank) > rankPower) {
-        const u = Math.max(0, (_a = remainingRankCounts[r]) != null ? _a : 0);
-        unseenHigherTotal += u;
-        if (u >= 2) unseenHigherPairs++;
-        if (u >= 3) unseenHigherTriples++;
+      unseenByRank[r] = Math.max(0, (_a = remainingRankCounts[r]) != null ? _a : 0);
+    }
+    const myWilds = usesWildcardCount(hand, levelRank);
+    const playedWilds = playedCards ? usesWildcardCount(playedCards, levelRank) : 0;
+    unseenWilds = Math.min(
+      Math.max(0, 2 - myWilds - playedWilds),
+      (_b = unseenByRank[levelRank]) != null ? _b : 0
+    );
+  } else {
+    const seenByRank = {};
+    let seenWilds = 0;
+    for (const c of playedCards != null ? playedCards : []) {
+      seenByRank[c.rank] = ((_c = seenByRank[c.rank]) != null ? _c : 0) + 1;
+      if (isWildcard(c, levelRank)) seenWilds++;
+    }
+    for (const c of hand) {
+      seenByRank[c.rank] = ((_d = seenByRank[c.rank]) != null ? _d : 0) + 1;
+      if (isWildcard(c, levelRank)) seenWilds++;
+    }
+    for (let r = 2; r <= 16; r++) {
+      const total = r >= 15 ? 2 : 8;
+      unseenByRank[r] = Math.max(0, total - ((_e = seenByRank[r]) != null ? _e : 0));
+    }
+    unseenWilds = Math.max(0, 2 - seenWilds);
+  }
+  let maxPossibleOppBombTier = 0;
+  let clusters4Plus = 0;
+  if (maxOppHand >= 4) {
+    if (unseenByRank[15] >= 2 && unseenByRank[16] >= 2) {
+      maxPossibleOppBombTier = 100;
+      clusters4Plus += 1.5;
+    }
+    for (let r = 2; r <= 14; r++) {
+      const cnt = (_f = unseenByRank[r]) != null ? _f : 0;
+      const nonWildCnt = r === levelRank ? Math.max(0, cnt - unseenWilds) : cnt;
+      const maxLen = Math.min(maxOppHand, nonWildCnt + unseenWilds);
+      if (maxLen >= 4) {
+        if (maxLen > maxPossibleOppBombTier) maxPossibleOppBombTier = maxLen;
+        if (cnt >= 5) clusters4Plus += 0.6;
+        else if (cnt >= 4) clusters4Plus += 0.28;
       }
     }
-    return { unseenHigherTotal, unseenHigherPairs, unseenHigherTriples };
-  }
-  const seenByRank = /* @__PURE__ */ new Map();
-  for (const c of playedCards != null ? playedCards : []) {
-    seenByRank.set(c.rank, ((_b = seenByRank.get(c.rank)) != null ? _b : 0) + 1);
-  }
-  for (const c of hand) {
-    seenByRank.set(c.rank, ((_c = seenByRank.get(c.rank)) != null ? _c : 0) + 1);
-  }
-  for (let r = 2; r <= 16; r++) {
-    if (getRankPower(r, levelRank) > rankPower) {
-      const maxTotal = r >= 15 ? 2 : 8;
-      const u = Math.max(0, maxTotal - ((_d = seenByRank.get(r)) != null ? _d : 0));
-      unseenHigherTotal += u;
-      if (u >= 2) unseenHigherPairs++;
-      if (u >= 3) unseenHigherTriples++;
+    if (maxOppHand >= 5 && maxPossibleOppBombTier < 5.5) {
+      for (const seq of STRAIGHT_SEQS2) {
+        let missing = 0;
+        for (const r of seq.ranks) {
+          if (((_g = unseenByRank[r]) != null ? _g : 0) === 0) missing++;
+        }
+        if (missing <= unseenWilds) {
+          maxPossibleOppBombTier = 5.5;
+          break;
+        }
+      }
     }
   }
-  return { unseenHigherTotal, unseenHigherPairs, unseenHigherTriples };
+  const oppBombDanger = maxOppHand < 4 ? 0 : Math.min(1, clusters4Plus * Math.min(1, maxOppHand / 14) / 3.2);
+  return {
+    unseenByRank,
+    unseenWilds,
+    maxOppHand,
+    maxPossibleOppBombTier,
+    oppBombDanger
+  };
 }
-function isTopControlPlay(combo, hand, levelRank, playedCards, remainingRankCounts) {
-  if (combo.bombTier > 0) return true;
-  const { unseenHigherTotal, unseenHigherPairs, unseenHigherTriples } = countUnseenHigherCards(
-    combo.primaryRank,
-    hand,
-    levelRank,
-    playedCards,
-    remainingRankCounts
-  );
-  if (combo.type === "single") return unseenHigherTotal === 0;
-  if (combo.type === "pair") return unseenHigherPairs === 0;
-  if (combo.type === "triple" || combo.type === "full_house") return unseenHigherTriples === 0;
-  if (combo.type === "straight" && combo.primaryRank === 14) return true;
-  if (combo.type === "tube" && combo.primaryRank === 14) return true;
-  if (combo.type === "plate" && combo.primaryRank === 14) return true;
+function isTopControlPlay(combo, counter, levelRank) {
+  var _a, _b, _c, _d, _e, _f, _g, _h;
+  const { unseenByRank, unseenWilds, maxOppHand } = counter;
+  if (combo.type === "four_jokers") return true;
+  if (combo.bombTier > 0) {
+    if (maxOppHand < 4) return true;
+    if (combo.bombTier > counter.maxPossibleOppBombTier) return true;
+    if (combo.bombTier < counter.maxPossibleOppBombTier) return false;
+    if (combo.type === "straight_flush") {
+      for (const seq of STRAIGHT_SEQS2) {
+        if (seq.high <= combo.primaryRank) continue;
+        let missing = 0;
+        for (const r of seq.ranks) {
+          if (((_a = unseenByRank[r]) != null ? _a : 0) === 0) missing++;
+        }
+        if (missing <= unseenWilds) return false;
+      }
+      return true;
+    }
+    if (combo.type === "bomb") {
+      const tier = combo.bombTier;
+      for (let r = 2; r <= 14; r++) {
+        if (getRankPower(r, levelRank) <= combo.primaryRank) continue;
+        const cnt = (_b = unseenByRank[r]) != null ? _b : 0;
+        const nonWild = r === levelRank ? Math.max(0, cnt - unseenWilds) : cnt;
+        if (nonWild + unseenWilds >= tier) return false;
+      }
+      return true;
+    }
+    return false;
+  }
+  if (maxOppHand < combo.cards.length) return true;
+  if (combo.type === "single") {
+    for (let r = 2; r <= 16; r++) {
+      if (getRankPower(r, levelRank) > combo.primaryRank && ((_c = unseenByRank[r]) != null ? _c : 0) > 0) {
+        return false;
+      }
+    }
+    return true;
+  }
+  if (combo.type === "pair") {
+    if (unseenWilds >= 2 && 15 > combo.primaryRank) return false;
+    for (let r = 2; r <= 16; r++) {
+      if (getRankPower(r, levelRank) <= combo.primaryRank) continue;
+      const cnt = (_d = unseenByRank[r]) != null ? _d : 0;
+      if (cnt >= 2) return false;
+      if (r < 15 && cnt === 1 && unseenWilds >= 1) return false;
+    }
+    return true;
+  }
+  if (combo.type === "triple" || combo.type === "full_house") {
+    for (let r = 2; r <= 14; r++) {
+      if (getRankPower(r, levelRank) <= combo.primaryRank) continue;
+      const cnt = (_e = unseenByRank[r]) != null ? _e : 0;
+      const nonWild = r === levelRank ? Math.max(0, cnt - unseenWilds) : cnt;
+      if (nonWild + unseenWilds >= 3) return false;
+    }
+    return true;
+  }
+  if (combo.type === "straight") {
+    for (const seq of STRAIGHT_SEQS2) {
+      if (seq.high <= combo.primaryRank) continue;
+      let missing = 0;
+      for (const r of seq.ranks) {
+        if (((_f = unseenByRank[r]) != null ? _f : 0) === 0) missing++;
+      }
+      if (missing <= unseenWilds) return false;
+    }
+    return true;
+  }
+  if (combo.type === "tube") {
+    for (const seq of TUBE_SEQS2) {
+      if (seq.high <= combo.primaryRank) continue;
+      let missing = 0;
+      for (const r of seq.ranks) {
+        missing += Math.max(0, 2 - ((_g = unseenByRank[r]) != null ? _g : 0));
+      }
+      if (missing <= unseenWilds) return false;
+    }
+    return true;
+  }
+  if (combo.type === "plate") {
+    for (const seq of PLATE_SEQS2) {
+      if (seq.high <= combo.primaryRank) continue;
+      let missing = 0;
+      for (const r of seq.ranks) {
+        missing += Math.max(0, 3 - ((_h = unseenByRank[r]) != null ? _h : 0));
+      }
+      if (missing <= unseenWilds) return false;
+    }
+    return true;
+  }
   return false;
 }
+function inferFromHistory(seat, trickHistory) {
+  var _a, _b;
+  const oppWeakTypes = /* @__PURE__ */ new Set();
+  const teammateLeadTypes = /* @__PURE__ */ new Set();
+  if (!trickHistory || trickHistory.length === 0) {
+    return { oppWeakTypes, teammateLeadTypes };
+  }
+  const myTeam = getSeatTeam(seat);
+  const teammate = getTeammateSeat(seat);
+  let lastPlay = null;
+  let consecutivePasses = 0;
+  for (const ev of trickHistory) {
+    if (ev.type === "play") {
+      if (ev.seat === teammate && (!lastPlay || consecutivePasses >= 2) && ev.comboType) {
+        teammateLeadTypes.add(ev.comboType);
+      }
+      lastPlay = ev;
+      consecutivePasses = 0;
+    } else if (ev.type === "pass") {
+      consecutivePasses++;
+      if (lastPlay && lastPlay.comboType && ((_a = lastPlay.bombTier) != null ? _a : 0) === 0 && getSeatTeam(ev.seat) !== myTeam && ((_b = lastPlay.primaryRank) != null ? _b : 15) <= 11) {
+        oppWeakTypes.add(lastPlay.comboType);
+      }
+    }
+  }
+  return { oppWeakTypes, teammateLeadTypes };
+}
 function evaluateCandidatesMaster(params) {
-  var _a, _b, _c;
+  var _a, _b, _c, _d, _e;
   const {
     seat,
     hand,
@@ -1285,23 +1652,48 @@ function evaluateCandidatesMaster(params) {
     seatFinished,
     playedCards,
     remainingRankCounts,
+    finishOrder,
+    trickHistory,
     useCardCounting
   } = params;
   const isLeading = lastCombo === null || lastComboSeat === seat;
   const target = isLeading ? null : lastCombo;
+  const myTeam = getSeatTeam(seat);
   const teammate = getTeammateSeat(seat);
   const nextSeat = (seat + 1) % 4;
   const prevSeat = (seat + 3) % 4;
   const teammateActive = !seatFinished[teammate];
-  const teammateCount = seatCardCounts[teammate];
-  const opp1Count = seatFinished[nextSeat] ? 99 : seatCardCounts[nextSeat];
-  const opp2Count = seatFinished[prevSeat] ? 99 : seatCardCounts[prevSeat];
+  const teammateCount = teammateActive ? seatCardCounts[teammate] : 0;
+  const opp1Active = !seatFinished[nextSeat];
+  const opp2Active = !seatFinished[prevSeat];
+  const opp1Count = opp1Active ? seatCardCounts[nextSeat] : 99;
+  const opp2Count = opp2Active ? seatCardCounts[prevSeat] : 99;
   const minOppCount = Math.min(opp1Count, opp2Count);
+  const maxOppHand = Math.max(opp1Active ? opp1Count : 0, opp2Active ? opp2Count : 0);
+  const actorCount = !isLeading && lastComboSeat !== null ? seatCardCounts[lastComboSeat] : 99;
   const trickHeldByTeammate = !isLeading && lastComboSeat === teammate;
-  const isSupportRole = teammateActive && teammateCount <= 6 && hand.length >= teammateCount + 4;
-  const isSprintRole = !teammateActive || hand.length <= 8 && hand.length <= teammateCount;
-  const teammateHoldsStrong = trickHeldByTeammate && target !== null && (target.bombTier > 0 || target.cards.length >= 5 || target.primaryRank >= 11 || teammateCount <= 6 || isSupportRole || useCardCounting && isTopControlPlay(target, hand, levelRank, playedCards, remainingRankCounts));
+  let roundState = "all_active";
+  if (finishOrder && finishOrder.length > 0) {
+    roundState = getSeatTeam(finishOrder[0]) === myTeam ? "ally_first" : "opp_first";
+  } else if (!teammateActive) {
+    roundState = "ally_first";
+  } else if (!opp1Active || !opp2Active) {
+    roundState = "opp_first";
+  }
   const baseSol = solveOptimalHand(hand, levelRank);
+  const counter = buildCardCounter(
+    hand,
+    levelRank,
+    maxOppHand,
+    playedCards,
+    remainingRankCounts
+  );
+  const inference = inferFromHistory(seat, trickHistory);
+  const isSupportRole = teammateActive && (teammateCount <= 4 || teammateCount <= 6 && baseSol.turns >= 5 && hand.length >= teammateCount + 4 || roundState === "opp_first" && teammateCount <= 6 && hand.length >= teammateCount + 3);
+  const isSprintRole = roundState === "ally_first" || baseSol.turns <= 3 || hand.length <= 8 && (!teammateActive || hand.length <= teammateCount) || roundState === "opp_first" && !isSupportRole;
+  const targetIsTopControl = target !== null && useCardCounting && isTopControlPlay(target, counter, levelRank);
+  const teammateHoldsStrong = trickHeldByTeammate && target !== null && (target.bombTier > 0 || target.cards.length >= 5 || target.type === "single" && target.primaryRank >= 12 || target.type === "pair" && target.primaryRank >= 11 || target.type === "triple" && target.primaryRank >= 10 || teammateCount <= 4 || isSupportRole || !opp1Active || // 下家已经走完，对家稳拿牌权！
+  targetIsTopControl);
   const rawCandidates = findBeatingPlays(hand, target, levelRank);
   if (rawCandidates.length === 0) {
     return {
@@ -1310,9 +1702,14 @@ function evaluateCandidatesMaster(params) {
       teammateHoldsStrong,
       isSupportRole,
       isSprintRole,
+      roundState,
       minOppCount,
       opp1Count,
+      actorCount,
+      teammateCount,
+      teammateActive,
       baseSol,
+      counter,
       scored: []
     };
   }
@@ -1326,181 +1723,323 @@ function evaluateCandidatesMaster(params) {
       rankCounts.set(c.rank, ((_a = rankCounts.get(c.rank)) != null ? _a : 0) + 1);
     }
   }
+  const useFastRem = hand.length >= 15 && rawCandidates.length > 14;
   const scoredAll = [];
+  const hasLowSingleFeed = baseSol.tailCombos.some(
+    (c) => c.type === "single" && c.primaryRank <= 10 && usesWildcardCount(c.cards, levelRank) === 0
+  );
+  const hasLowPairFeed = baseSol.tailCombos.some(
+    (c) => c.type === "pair" && c.primaryRank <= 10 && usesWildcardCount(c.cards, levelRank) === 0
+  );
+  const fhEvaluatedPerTri = /* @__PURE__ */ new Map();
+  const fhPlannedSigs = new Set(
+    baseSol.multiCombos.filter((c) => c.type === "full_house").map((c) => cardSetSignature(c.cards))
+  );
   for (const cand of rawCandidates) {
+    const candSig = cardSetSignature(cand.cards);
+    if (isLeading && cand.bombTier > 0 && hand.length >= 14) {
+      scoredAll.push({
+        combo: cand,
+        score: -160 - cand.bombTier * 10,
+        reason: "\u70B8\u5F39\u5907\u9009\uFF08\u5EFA\u8BAE\u4FDD\u7559\uFF09",
+        breaksOptimalBomb: false,
+        breaksNaturalGroup: false,
+        wildsUsed: usesWildcardCount(cand.cards, levelRank),
+        turnDelta: 1,
+        dedupKey: `${cand.type}:${cand.cards.length}:${cand.primaryRank}:${cand.bombTier}`,
+        guaranteedWinSteps: 0,
+        isTopControl: false,
+        isExactPlanned: plannedBombSigs.has(candSig)
+      });
+      continue;
+    }
+    if (hand.length >= 14 && cand.bombTier === 0 && baseSol.bombCardIds.size > 0 && cand.cards.some((c) => baseSol.bombCardIds.has(c.id))) {
+      scoredAll.push({
+        combo: cand,
+        score: -210 - cand.primaryRank,
+        reason: "\u4F1A\u62C6\u70B8\u5F39/\u540C\u82B1\u987A",
+        breaksOptimalBomb: true,
+        breaksNaturalGroup: true,
+        wildsUsed: usesWildcardCount(cand.cards, levelRank),
+        turnDelta: -1,
+        dedupKey: `${cand.type}:${cand.cards.length}:${cand.primaryRank}:${cand.bombTier}`,
+        guaranteedWinSteps: 0,
+        isTopControl: false,
+        isExactPlanned: false
+      });
+      continue;
+    }
+    if (isLeading && hand.length >= 14 && cand.type === "full_house" && !fhPlannedSigs.has(candSig)) {
+      const prevCnt = (_b = fhEvaluatedPerTri.get(cand.primaryRank)) != null ? _b : 0;
+      const touchesMulti = cand.cards.some((c) => baseSol.multiCardIds.has(c.id));
+      if (prevCnt >= 2 || prevCnt >= 1 && touchesMulti) {
+        continue;
+      }
+      fhEvaluatedPerTri.set(cand.primaryRank, prevCnt + 1);
+    }
     const rem = removeCards(hand, cand.cards);
     const isWinNow = rem.length === 0;
-    const remSol = isWinNow ? null : solveOptimalHand(rem, levelRank);
+    const remSol = isWinNow ? null : solveOptimalHand(rem, levelRank, { fast: useFastRem });
     const wildsUsed = usesWildcardCount(cand.cards, levelRank);
-    const candSig = cardSetSignature(cand.cards);
     const isExactPlanned = cand.bombTier > 0 ? plannedBombSigs.has(candSig) : plannedNonBombSigs.has(candSig);
     const bombValueLost = isWinNow ? 0 : cand.bombTier === 0 ? Math.max(0, baseSol.bombValue - remSol.bombValue) : 0;
-    const breaksOptimalBomb = cand.bombTier === 0 && bombValueLost >= 18;
+    const breaksOptimalBomb = cand.bombTier === 0 && bombValueLost >= 16;
     const turnDelta = isWinNow ? baseSol.turns : baseSol.turns - remSol.turns;
-    const topControl = useCardCounting && isTopControlPlay(cand, hand, levelRank, playedCards, remainingRankCounts);
+    const topControl = useCardCounting && isTopControlPlay(cand, counter, levelRank);
     let guaranteedWinSteps = 0;
+    let isBombAnchorBait = false;
     if (isWinNow) {
       guaranteedWinSteps = 1;
-    } else if (remSol.turns === 1 && (cand.bombTier > 0 || topControl)) {
-      guaranteedWinSteps = 2;
-    } else if (remSol.turns === 2 && (cand.bombTier > 0 || topControl) && (remSol.bombs.length >= 1 || remSol.combos.some(
-      (c) => isTopControlPlay(c, rem, levelRank, playedCards, remainingRankCounts)
-    ))) {
-      guaranteedWinSteps = 3;
+    } else if (remSol.turns === 1) {
+      const lastPiece = remSol.combos[0];
+      if (cand.bombTier > 0 || topControl) {
+        guaranteedWinSteps = 2;
+      } else if (isLeading && lastPiece && lastPiece.bombTier > 0 && minOppCount > cand.cards.length) {
+        guaranteedWinSteps = 2;
+        isBombAnchorBait = true;
+      }
+    } else if (remSol.turns >= 2 && remSol.turns <= 4 && (cand.bombTier > 0 || topControl)) {
+      let remControlCount = 0;
+      for (const rc of remSol.combos) {
+        if (rc.bombTier > 0 || useCardCounting && isTopControlPlay(rc, counter, levelRank)) {
+          remControlCount++;
+        }
+      }
+      if (remControlCount >= remSol.turns - 1) {
+        guaranteedWinSteps = remSol.turns + 1;
+      }
+    }
+    let breaksNaturalGroup = false;
+    if (cand.type === "single" && wildsUsed === 0) {
+      const cnt = (_c = rankCounts.get(cand.cards[0].rank)) != null ? _c : 1;
+      if (cnt >= 2) breaksNaturalGroup = true;
+    } else if (cand.type === "pair") {
+      for (const c of cand.cards) {
+        if (!isWildcard(c, levelRank) && ((_d = rankCounts.get(c.rank)) != null ? _d : 0) === 3) {
+          breaksNaturalGroup = true;
+          break;
+        }
+      }
     }
     let score = 0;
     let reason = "\u63A8\u8350\u51FA\u724C";
     if (guaranteedWinSteps === 1) {
       score = 1e4;
-      reason = "\u4E00\u624B\u51FA\u5B8C\uFF0C\u76F4\u63A5\u8D70\u724C\uFF01";
+      reason = "\u4E00\u624B\u6E05\u573A\uFF0C\u76F4\u63A5\u8D70\u724C\uFF01";
     } else if (guaranteedWinSteps === 2) {
-      score = 5200 + (cand.bombTier === 0 ? 180 : 0) - cand.bombTier * 8;
-      reason = cand.bombTier > 0 ? "\u70B8\u5F39\u62A2\u6743\uFF0C\u4E0B\u8F6E\u4E00\u624B\u6E05\uFF01" : "\u7EDD\u6740\u63A7\u573A\uFF0C\u4E0B\u8F6E\u4E00\u624B\u8D62\uFF01";
-    } else if (guaranteedWinSteps === 3 && (isSprintRole || minOppCount <= 5 || !isLeading)) {
-      score = 2600 + (cand.bombTier === 0 ? 120 : 0) - cand.bombTier * 8;
-      reason = cand.bombTier > 0 ? "\u8FDE\u73AF\u5F3A\u653B\uFF0C\u4E09\u624B\u5FC5\u80DC\uFF01" : "\u5927\u724C\u8FDE\u63A7\uFF0C\u4E09\u624B\u6E05\u573A\uFF01";
+      if (isBombAnchorBait) {
+        const baitBonus = counter.oppBombDanger >= 0.25 ? 25 : -15;
+        score = 5400 + baitBonus - cand.primaryRank * 2;
+        reason = "\u5148\u8D70\u5C0F\u724C\u8BF1\u654C\uFF0C\u7559\u70B8\u5F39\u7EDD\u6740\u6536\u5C3E\uFF01";
+      } else {
+        score = 5420 + (cand.bombTier === 0 ? 220 : 0) - cand.bombTier * 8;
+        reason = cand.bombTier > 0 ? "\u70B8\u5F39\u62A2\u6743\uFF0C\u4E0B\u8F6E\u4E00\u624B\u6E05\uFF01" : "\u8BB0\u724C\u9876\u5F20\u63A7\u573A\uFF0C\u4E0B\u8F6E\u4E00\u624B\u8D62\uFF01";
+      }
+    } else if (guaranteedWinSteps >= 3 && (!trickHeldByTeammate || cand.bombTier === 0) && (guaranteedWinSteps === 3 || isSprintRole || minOppCount <= 6 || !isLeading)) {
+      score = 4200 - guaranteedWinSteps * 320 + (cand.bombTier === 0 ? 220 : 0) - cand.bombTier * 9;
+      reason = cand.bombTier > 0 ? `\u70B8\u5F39\u5F3A\u653B\uFF0C${guaranteedWinSteps}\u624B\u8FDE\u63A7\u5FC5\u80DC\uFF01` : `\u5927\u724C\u8FDE\u63A7\uFF0C${guaranteedWinSteps}\u624B\u6E05\u573A\uFF01`;
     } else {
       score = remSol.score - baseSol.score;
-      score += turnDelta * 16;
-      score += cand.cards.length * 4.2;
-      score -= cand.primaryRank * 1.65;
+      score += turnDelta * 18;
+      score += cand.cards.length * 4.5;
+      score -= cand.primaryRank * 1.75;
       if (isExactPlanned && cand.bombTier === 0) {
-        score += 18;
+        score += 20;
       }
       if (breaksOptimalBomb) {
-        score -= 170 + bombValueLost;
+        score -= 185 + bombValueLost;
       }
-      let breaksNaturalGroup = false;
-      if (cand.type === "single" && wildsUsed === 0) {
-        const cnt = (_b = rankCounts.get(cand.cards[0].rank)) != null ? _b : 1;
-        if (cnt >= 2) {
-          breaksNaturalGroup = true;
-          score -= cnt === 2 ? 16 : 28;
-        }
-      } else if (cand.type === "pair") {
-        for (const c of cand.cards) {
-          if (!isWildcard(c, levelRank) && ((_c = rankCounts.get(c.rank)) != null ? _c : 0) === 3) {
-            breaksNaturalGroup = true;
-            score -= 22;
-          }
+      if (breaksNaturalGroup) {
+        if (cand.type === "single") {
+          const cnt = (_e = rankCounts.get(cand.cards[0].rank)) != null ? _e : 2;
+          score -= cnt === 2 ? 18 : 30;
+        } else {
+          score -= 24;
         }
       }
       if (wildsUsed > 0) {
         if (cand.type === "straight_flush" || cand.bombTier >= 6) {
-          score += 18;
+          score += 20;
         } else if (cand.bombTier >= 4) {
-          score += minOppCount <= 4 || remSol.turns <= 2 ? 10 : -22;
+          score += actorCount <= 4 || minOppCount <= 4 || remSol.turns <= 2 ? 12 : -26;
         } else if (remSol.turns <= 2) {
-          score += 12;
+          score += 14;
         } else {
-          score -= wildsUsed * 46;
+          score -= wildsUsed * 52;
         }
       }
       if (isLeading) {
         if (cand.bombTier > 0) {
-          score -= 125 + cand.bombTier * 6;
+          score -= 135 + cand.bombTier * 8;
           reason = "\u70B8\u5F39\u5907\u9009\uFF08\u5EFA\u8BAE\u4FDD\u7559\uFF09";
         } else {
           if (cand.cards.length >= 5) {
-            score += 28;
-            if (cand.type === "plate") reason = "\u6700\u4F18\u62C6\u724C\xB7\u94A2\u677F\u9AD8\u6548\u8D70\u724C";
-            else if (cand.type === "tube") reason = "\u6700\u4F18\u62C6\u724C\xB7\u4E09\u8FDE\u5BF9\u9AD8\u6548\u8D70\u724C";
-            else if (cand.type === "straight") reason = "\u6700\u4F18\u62C6\u724C\xB7\u987A\u5B50\u9AD8\u6548\u8D70\u724C";
-            else if (cand.type === "full_house") reason = "\u6700\u4F18\u62C6\u724C\xB7\u4E09\u5E26\u4E8C\u987A\u624B\u51FA\u724C";
+            const multiTypeBonus = cand.type === "plate" ? 34 : cand.type === "tube" ? 32 : cand.type === "straight" ? 28 : 25;
+            score += multiTypeBonus;
+            if (cand.primaryRank <= 11) score += 9;
+            else if (cand.primaryRank >= 14 && remSol.turns >= 3) score -= 11;
+            if (cand.type === "plate") reason = "\u5927\u5E08\u62C6\u724C\xB7\u94A2\u677F\u9AD8\u6548\u6E05\u724C";
+            else if (cand.type === "tube") reason = "\u5927\u5E08\u62C6\u724C\xB7\u4E09\u8FDE\u5BF9\u9AD8\u6548\u6E05\u724C";
+            else if (cand.type === "straight") reason = "\u5927\u5E08\u62C6\u724C\xB7\u987A\u5B50\u9AD8\u6548\u6E05\u724C";
+            else if (cand.type === "full_house") reason = "\u5927\u5E08\u62C6\u724C\xB7\u4E09\u5E26\u4E8C\u987A\u624B\u8D70\u724C";
           } else if (cand.type === "triple") {
-            score += 10;
+            score += 13;
             reason = "\u4E09\u5F20\u6E05\u624B\u724C";
           } else if (cand.type === "pair") {
-            score += isExactPlanned ? 12 : 2;
-            reason = isExactPlanned ? "\u81EA\u7136\u5BF9\u5B50\u8D70\u724C" : "\u62C6\u724C\u51FA\u5BF9";
+            score += isExactPlanned ? 14 : 2;
+            if (cand.primaryRank >= 15 && remSol.turns >= 3) score -= 18;
+            reason = isExactPlanned ? "\u81EA\u7136\u5BF9\u5B50\u7A33\u5065\u8D70\u724C" : "\u62C6\u724C\u51FA\u5BF9";
           } else if (cand.type === "single") {
             if (isExactPlanned && !breaksNaturalGroup && wildsUsed === 0) {
-              score += 5;
+              score += 6;
               reason = "\u51FA\u5B64\u5355\u724C\uFF0C\u4E0D\u62C6\u597D\u724C";
             } else {
               reason = "\u62C6\u724C\u51FA\u5355";
             }
             if (cand.primaryRank >= 15 && remSol.turns >= 3 && opp1Count > 1) {
-              score -= cand.primaryRank >= 16 ? 32 : 16;
+              score -= cand.primaryRank >= 16 ? 38 : 20;
             }
           }
-          if (teammateActive && teammateCount === 1 && !breaksOptimalBomb && wildsUsed === 0) {
-            if (cand.type === "single" && cand.primaryRank <= 11) {
-              score += 240 - cand.primaryRank * 4;
-              reason = "\u961F\u53CB\u52691\u5F20\uFF0C\u7CBE\u51C6\u9001\u5C0F\u5355\uFF01";
-            }
-          } else if (teammateActive && teammateCount === 2 && !breaksOptimalBomb && wildsUsed === 0) {
-            if (cand.type === "pair" && cand.primaryRank <= 11) {
-              score += 230 - cand.primaryRank * 4;
-              reason = "\u961F\u53CB\u52692\u5F20\uFF0C\u7CBE\u51C6\u9001\u5C0F\u5BF9\uFF01";
-            }
-          } else if (isSupportRole && !breaksOptimalBomb && wildsUsed === 0) {
-            if (cand.cards.length <= 2 && cand.primaryRank <= 10 && turnDelta >= 1) {
-              score += 22;
-              reason = "\u52A9\u653B\u63A9\u62A4\uFF0C\u987A\u624B\u9001\u5C0F\u724C";
+          if (inference.oppWeakTypes.has(cand.type) && cand.primaryRank <= 12) {
+            score += 14;
+            if (cand.cards.length >= 2) reason = `\u9488\u5BF9\u5BF9\u624B\u65AD\u95E8\xB7\u9886\u51FA${cand.label.split(" ")[0]}`;
+          }
+          if (teammateActive && !breaksOptimalBomb && wildsUsed === 0) {
+            if (teammateCount === 1 && opp1Count > 1) {
+              if (cand.type === "single" && cand.primaryRank <= 12) {
+                score += 250 - cand.primaryRank * 5;
+                reason = "\u961F\u53CB\u62A5\u5355\uFF0C\u7CBE\u51C6\u9001\u5C0F\u5355\uFF01";
+              }
+            } else if (teammateCount === 2 && opp1Count > 2) {
+              if (cand.type === "pair" && cand.primaryRank <= 12) {
+                score += 240 - cand.primaryRank * 5;
+                reason = "\u961F\u53CB\u62A5\u53CC\uFF0C\u7CBE\u51C6\u9001\u5C0F\u5BF9\uFF01";
+              }
+            } else if (teammateCount === 3 && opp1Count > 3) {
+              if (cand.type === "triple" && cand.primaryRank <= 12) {
+                score += 165 - cand.primaryRank * 4;
+                reason = "\u961F\u53CB\u52693\u5F20\uFF0C\u7CBE\u51C6\u9001\u4E09\u5F20\uFF01";
+              } else if (cand.type === "pair" && cand.primaryRank <= 9 && turnDelta >= 1) {
+                score += 45;
+                reason = "\u52A9\u653B\u9001\u5C0F\u5BF9\uFF0C\u52A9\u961F\u53CB\u51B2\u523A";
+              }
+            } else if (teammateCount === 5 && isSupportRole && opp1Count > 5) {
+              if ((cand.type === "full_house" || cand.type === "straight") && cand.primaryRank <= 11) {
+                score += 85;
+                reason = "\u52A9\u653B\u90015\u5F20\u724C\u578B\uFF0C\u52A9\u961F\u53CB\u4E00\u624B\u6E05\uFF01";
+              }
+            } else if (isSupportRole) {
+              if (inference.teammateLeadTypes.has(cand.type) && cand.primaryRank <= 10 && turnDelta >= 1) {
+                score += 32;
+                reason = "\u987A\u961F\u53CB\u724C\u8DEF\uFF0C\u7CBE\u51C6\u4F20\u724C";
+              } else if (cand.cards.length <= 2 && cand.primaryRank <= 9 && turnDelta >= 1) {
+                score += 20;
+                reason = "\u52A9\u653B\u63A9\u62A4\uFF0C\u4F20\u5C0F\u724C\u7ED9\u961F\u53CB";
+              }
             }
           }
           if (opp1Count === 1) {
-            if (cand.type === "single" && cand.primaryRank <= 13 && !topControl) {
-              score -= 85;
+            if (cand.type === "single" && !topControl && cand.primaryRank <= 14) {
+              score -= 145;
+              reason = "\u5371\u9669\uFF1A\u4F1A\u9001\u4E0B\u5BB6\u5355\u5F20\u8D70\u724C";
             } else if (cand.cards.length >= 2) {
-              score += 40;
-              reason = "\u9632\u4E0B\u5BB6\u5355\u5F20\u8D70\u724C";
+              score += 54;
+              reason = "\u4E0B\u5BB6\u62A5\u5355\uFF0C\u51FA\u591A\u5F20\u9632\u8D70\u724C\uFF01";
             } else if (cand.type === "single" && (topControl || cand.primaryRank >= 15)) {
-              score += 28;
-              reason = "\u5927\u5355\u9876\u724C\u9632\u4E0B\u5BB6";
+              score += 36;
+              reason = "\u4E0B\u5BB6\u62A5\u5355\uFF0C\u5927\u5355\u9876\u724C\u5C01\u9501\uFF01";
             }
           } else if (opp1Count === 2) {
-            if (cand.type === "pair" && cand.primaryRank <= 11 && !topControl) {
-              score -= 55;
+            if (cand.type === "pair" && !topControl && cand.primaryRank <= 12) {
+              score -= 90;
+              reason = "\u5371\u9669\uFF1A\u4F1A\u9001\u4E0B\u5BB6\u5BF9\u5B50\u8D70\u724C";
             } else if (cand.cards.length >= 3) {
-              score += 24;
+              score += 32;
+              reason = "\u4E0B\u5BB6\u62A5\u53CC\uFF0C\u51FA\u591A\u5F20\u9632\u8D70\u724C";
             }
+          } else if (opp1Count === 3 && cand.type === "triple" && !topControl && cand.primaryRank <= 11) {
+            score -= 45;
           }
         }
       } else {
         if (cand.bombTier > 0) {
           if (trickHeldByTeammate) {
-            score -= 260;
+            score -= 290;
             reason = "\u4E0D\u70B8\u961F\u53CB\u724C";
-          } else if (minOppCount <= 2) {
-            score += 78 - cand.bombTier * 4;
-            reason = "\u5BF9\u624B\u62A5\u5371\uFF0C\u679C\u65AD\u70B8\u5F39\u62E6\u622A\uFF01";
-          } else if (minOppCount <= 4 && target && (target.cards.length >= 2 || target.primaryRank >= 11)) {
-            score += 42 - cand.bombTier * 4;
-            reason = "\u5BF9\u624B\u5FEB\u8D70\u5B8C\uFF0C\u70B8\u5F39\u62E6\u622A\uFF01";
-          } else if (isSupportRole && teammateCount <= 3 && minOppCount <= 6) {
-            score += 36 - cand.bombTier * 4;
-            reason = "\u70B8\u5F39\u4FDD\u961F\u53CB\u62A2\u5934\u6E38\uFF01";
-          } else if (target && target.bombTier > 0 && (minOppCount <= 8 || isSprintRole)) {
-            score += 22 - cand.bombTier * 3;
-            reason = "\u5927\u70B8\u53CD\u538B\u62A2\u724C\u6743";
           } else {
-            score -= 95 + cand.bombTier * 7;
-            reason = "\u70B8\u5F39\u538B\u724C\uFF08\u53EF\u5148\u4FDD\u7559\uFF09";
+            const highTierSavePenalty = cand.bombTier >= 6 && minOppCount >= 5 ? 24 : cand.type === "four_jokers" && minOppCount >= 4 ? 32 : 0;
+            if (actorCount <= 2) {
+              score += 118 - cand.bombTier * 4 - highTierSavePenalty * 0.3;
+              reason = "\u51FA\u724C\u5BF9\u624B\u62A5\u5371\uFF0C\u679C\u65AD\u70B8\u5F39\u62E6\u622A\uFF01";
+            } else if (actorCount <= 4 && target && (target.cards.length >= 2 || target.primaryRank >= 10)) {
+              score += 72 - cand.bombTier * 4 - highTierSavePenalty * 0.5;
+              reason = "\u5BF9\u624B\u5FEB\u8D70\u5B8C\uFF0C\u70B8\u5F39\u5F3A\u52BF\u62E6\u622A\uFF01";
+            } else if (roundState === "ally_first" && actorCount <= 6) {
+              score += 58 - cand.bombTier * 4 - highTierSavePenalty * 0.5;
+              reason = "\u51B2\u53CC\u4E0B\u5173\u952E\u624B\uFF0C\u70B8\u5F39\u62A2\u6743\uFF01";
+            } else if (roundState === "opp_first" && actorCount <= 5) {
+              score += 68 - cand.bombTier * 4 - highTierSavePenalty * 0.4;
+              reason = "\u9632\u53CC\u4E0B\u4FDD\u4E8C\u6E38\uFF0C\u679C\u65AD\u70B8\u5F39\u62E6\u622A\uFF01";
+            } else if (isSupportRole && teammateCount <= 3 && actorCount <= 7) {
+              score += 48 - cand.bombTier * 4;
+              reason = "\u70B8\u5F39\u62A4\u822A\uFF0C\u4FDD\u961F\u53CB\u62A2\u5934\u6E38\uFF01";
+            } else if (target && target.bombTier > 0 && (actorCount <= 7 || isSprintRole || roundState !== "all_active")) {
+              score += 36 - cand.bombTier * 3;
+              reason = "\u5927\u70B8\u53CD\u538B\uFF0C\u593A\u56DE\u724C\u6743\uFF01";
+            } else if (remSol.turns <= 2 && baseSol.turns <= 4 && target && target.cards.length >= 2) {
+              score += 44 - cand.bombTier * 5;
+              reason = "\u624B\u724C\u6781\u987A\uFF0C\u70B8\u5F39\u62A2\u6743\u51B2\u523A\uFF01";
+            } else {
+              score -= 108 + cand.bombTier * 8 + highTierSavePenalty;
+              reason = "\u70B8\u5F39\u538B\u724C\uFF08\u5EFA\u8BAE\u5148\u4FDD\u7559\uFF09";
+            }
           }
         } else {
           if (turnDelta >= 1 && !breaksOptimalBomb && !breaksNaturalGroup && wildsUsed === 0) {
-            score += 30;
-            reason = topControl ? "\u4E0D\u62C6\u724C\u578B\xB7\u5927\u724C\u7A33\u62FF\u724C\u6743" : "\u4E0D\u62C6\u724C\u578B\uFF0C\u7A33\u5065\u538B\u724C";
+            score += 34;
+            reason = topControl ? "\u4E0D\u62C6\u724C\u578B\xB7\u8BB0\u724C\u9876\u5F20\u7A33\u62FF\u724C\u6743" : "\u4E0D\u62C6\u724C\u578B\uFF0C\u6700\u5C0F\u4EE3\u4EF7\u538B\u724C";
           } else if (!breaksOptimalBomb && wildsUsed === 0) {
-            score += turnDelta >= 0 ? 6 : -14;
+            score += turnDelta >= 0 ? 8 : -16;
             reason = turnDelta < 0 ? "\u4F1A\u62C6\u8FDE\u724C\uFF0C\u8C28\u614E\u538B\u724C" : breaksNaturalGroup ? "\u8F7B\u62C6\u5BF9\u5B50/\u4E09\u5F20\u538B\u724C" : "\u7A33\u5065\u538B\u724C";
           } else if (wildsUsed > 0) {
             reason = "\u9700\u52A8\u7528\u9022\u4EBA\u914D";
           } else {
             reason = "\u88AB\u8FEB\u62C6\u70B8\u5F39";
           }
-          if (opp1Count === 1 && cand.type === "single" && !trickHeldByTeammate) {
-            if (topControl || cand.primaryRank >= 14) {
-              score += 38;
-              reason = "\u5927\u5355\u9876\u724C\uFF0C\u9632\u4E0B\u5BB6\u8D70\u724C";
-            } else if (cand.primaryRank <= 10) {
-              score -= 26;
+          if (trickHeldByTeammate && !teammateHoldsStrong && opp1Active) {
+            const isSmallMatePlay = target !== null && (target.type === "single" && target.primaryRank <= 9 || target.type === "pair" && target.primaryRank <= 8);
+            if (isSmallMatePlay && !breaksOptimalBomb && !breaksNaturalGroup && wildsUsed === 0 && turnDelta >= 1 && cand.primaryRank >= 11 && cand.primaryRank <= 15) {
+              score += opp1Count <= 7 ? 38 : 20;
+              reason = "\u5BF9\u5BB6\u51FA\u5C0F\u724C\uFF0C\u987A\u52BF\u9876\u5927\u9632\u4E0B\u5BB6\uFF01";
             }
           }
-          if (cand.type === "single" && cand.primaryRank >= 16 && target && target.primaryRank <= 11 && minOppCount >= 5 && !isSprintRole) {
-            score -= 22;
+          if (opp1Count === 1 && cand.type === "single" && !trickHeldByTeammate) {
+            if (topControl || cand.primaryRank >= 14) {
+              score += 56;
+              reason = "\u4E0B\u5BB6\u62A5\u5355\uFF0C\u5927\u5355\u9876\u724C\u9632\u8D70\u724C\uFF01";
+            } else if (cand.primaryRank <= 11) {
+              score -= 42;
+            }
+          } else if (opp1Count === 2 && cand.type === "pair" && !trickHeldByTeammate) {
+            if (topControl || cand.primaryRank >= 13) {
+              score += 42;
+              reason = "\u4E0B\u5BB6\u62A5\u53CC\uFF0C\u5927\u5BF9\u9876\u724C\u9632\u8D70\u724C\uFF01";
+            } else if (cand.primaryRank <= 10) {
+              score -= 30;
+            }
+          }
+          if (!trickHeldByTeammate && topControl && !breaksOptimalBomb) {
+            const canFeedMate = teammateActive && (teammateCount === 1 && opp1Count > 1 && hasLowSingleFeed || teammateCount === 2 && opp1Count > 2 && hasLowPairFeed);
+            if (canFeedMate) {
+              score += 56;
+              reason = "\u8BB0\u724C\u9876\u5F20\u62A2\u6743\uFF0C\u4E0B\u8F6E\u9001\u961F\u53CB\u62A2\u5934\u6E38\uFF01";
+            } else if (remSol.multiCombos.length >= 1 || remSol.turns <= 4) {
+              score += 22;
+              reason = "\u8BB0\u724C\u9876\u5F20\u7A33\u62A2\u724C\u6743\uFF0C\u987A\u52BF\u8D70\u8FDE\u724C\uFF01";
+            }
+          }
+          if (cand.type === "single" && cand.primaryRank >= 16 && target && target.primaryRank <= 11 && actorCount >= 6 && opp1Count >= 4 && !isSprintRole && !(teammateActive && teammateCount <= 2)) {
+            score -= 28;
           }
         }
       }
@@ -1511,10 +2050,13 @@ function evaluateCandidatesMaster(params) {
       score,
       reason,
       breaksOptimalBomb,
+      breaksNaturalGroup,
       wildsUsed,
       turnDelta,
       dedupKey,
-      guaranteedWinSteps
+      guaranteedWinSteps,
+      isTopControl: topControl,
+      isExactPlanned
     });
   }
   const bestByKey = /* @__PURE__ */ new Map();
@@ -1535,43 +2077,57 @@ function evaluateCandidatesMaster(params) {
     teammateHoldsStrong,
     isSupportRole,
     isSprintRole,
+    roundState,
     minOppCount,
     opp1Count,
+    actorCount,
+    teammateCount,
+    teammateActive,
     baseSol,
+    counter,
     scored: deduped
   };
 }
 function decideBotPlay(ctx) {
-  const { seat, difficulty, hand, levelRank, lastCombo, lastComboSeat, seatCardCounts, seatFinished, playedCards } = ctx;
+  const {
+    seat,
+    difficulty,
+    hand,
+    levelRank,
+    lastCombo,
+    lastComboSeat,
+    seatCardCounts,
+    seatFinished,
+    playedCards,
+    finishOrder,
+    trickHistory
+  } = ctx;
   if (hand.length === 0) return null;
   if (difficulty === "easy") {
-    const analysis2 = evaluateCandidatesMaster({
-      seat,
-      hand,
-      levelRank,
-      lastCombo,
-      lastComboSeat,
-      seatCardCounts,
-      seatFinished,
-      playedCards,
-      useCardCounting: false
-    });
-    if (analysis2.scored.length === 0) return null;
-    if (analysis2.scored[0].guaranteedWinSteps === 1) return analysis2.scored[0].combo;
-    if (analysis2.trickHeldByTeammate && (analysis2.teammateHoldsStrong || Math.random() < 0.55)) {
+    const isLeading = lastCombo === null || lastComboSeat === seat;
+    const target = isLeading ? null : lastCombo;
+    const raw = findBeatingPlays(hand, target, levelRank);
+    if (raw.length === 0) return null;
+    const winNow = raw.find((c) => c.cards.length === hand.length);
+    if (winNow) return winNow;
+    const teammate = getTeammateSeat(seat);
+    const trickHeldByTeammate = !isLeading && lastComboSeat === teammate;
+    if (trickHeldByTeammate && Math.random() < 0.72) {
       return null;
     }
-    const nonBombs = analysis2.scored.filter((s) => s.combo.bombTier === 0);
-    if (analysis2.isLeading) {
-      const pool = nonBombs.length > 0 ? nonBombs.slice(0, Math.min(3, nonBombs.length)) : analysis2.scored;
-      return pool[Math.floor(Math.random() * pool.length)].combo;
+    const nonBombs = raw.filter((c) => c.bombTier === 0);
+    if (isLeading) {
+      const pool = nonBombs.length > 0 ? nonBombs : raw;
+      const slice = pool.slice(0, Math.min(6, pool.length));
+      return slice[Math.floor(Math.random() * slice.length)];
     }
-    if (nonBombs.length > 0 && nonBombs[0].score >= -28) {
-      return nonBombs[0].combo;
+    if (nonBombs.length > 0) {
+      if (Math.random() < 0.18 && target && target.primaryRank >= 13) return null;
+      return nonBombs[Math.floor(Math.random() * Math.min(2, nonBombs.length))];
     }
-    const bombs = analysis2.scored.filter((s) => s.combo.bombTier > 0);
-    if (bombs.length > 0 && !analysis2.trickHeldByTeammate && (analysis2.minOppCount <= 4 || Math.random() < 0.28)) {
-      return bombs[0].combo;
+    const bombs = raw.filter((c) => c.bombTier > 0);
+    if (bombs.length > 0 && !trickHeldByTeammate && Math.random() < 0.35) {
+      return bombs[0];
     }
     return null;
   }
@@ -1585,38 +2141,45 @@ function decideBotPlay(ctx) {
     seatCardCounts,
     seatFinished,
     playedCards,
+    finishOrder,
+    trickHistory: isHard ? trickHistory : void 0,
     useCardCounting: isHard
   });
   if (analysis.scored.length === 0) return null;
   const best = analysis.scored[0];
-  if (best.guaranteedWinSteps > 0) {
+  if (best.guaranteedWinSteps === 1) {
+    return best.combo;
+  }
+  if (best.guaranteedWinSteps >= 2 && !(analysis.trickHeldByTeammate && best.combo.bombTier > 0) && !(analysis.trickHeldByTeammate && analysis.teammateCount <= 2 && best.guaranteedWinSteps >= 3)) {
     return best.combo;
   }
   if (analysis.trickHeldByTeammate) {
     if (analysis.teammateHoldsStrong || analysis.isSupportRole) {
       return null;
     }
-    const nextOppDangerous = analysis.opp1Count <= 2;
-    if (!nextOppDangerous || best.combo.bombTier > 0 || best.turnDelta < 1 || best.combo.primaryRank < 12) {
-      return null;
+    const canSmartBlockNextOpp = isHard && analysis.opp1Count < 99 && best.combo.bombTier === 0 && !best.breaksOptimalBomb && !best.breaksNaturalGroup && best.wildsUsed === 0 && best.turnDelta >= 1 && best.combo.primaryRank >= 11 && best.combo.primaryRank <= 15 && (analysis.opp1Count <= 7 || best.score >= 28);
+    if (canSmartBlockNextOpp) {
+      return best.combo;
     }
+    return null;
   }
   if (analysis.isLeading) {
     if (!isHard && analysis.scored.length >= 2) {
       const second = analysis.scored[1];
-      if (second.combo.bombTier === 0 && best.score - second.score <= 5 && Math.random() < 0.22) {
+      if (second.combo.bombTier === 0 && best.score - second.score <= 4 && Math.random() < 0.2) {
         return second.combo;
       }
     }
     return best.combo;
   }
   if (best.combo.bombTier > 0) {
-    if (analysis.minOppCount <= 3 || best.score >= 8) {
+    if (analysis.actorCount <= 2 || analysis.actorCount <= 4 && best.score >= 4 || best.score >= 12) {
       return best.combo;
     }
     return null;
   }
-  const passThreshold = analysis.minOppCount <= 2 ? -65 : analysis.minOppCount <= 4 ? -30 : analysis.isSprintRole ? -18 : isHard ? -6 : -12;
+  const urgentBlock = analysis.actorCount <= 2 || analysis.opp1Count === 1 && (lastCombo == null ? void 0 : lastCombo.type) === "single" || analysis.opp1Count === 2 && (lastCombo == null ? void 0 : lastCombo.type) === "pair";
+  const passThreshold = urgentBlock ? -95 : analysis.actorCount <= 4 || analysis.roundState !== "all_active" ? -38 : analysis.isSprintRole ? -18 : isHard ? -6 : -12;
   if (best.score >= passThreshold) {
     return best.combo;
   }
@@ -1635,30 +2198,35 @@ function getSmartHints(ctx) {
     seatFinished: ctx.seatFinished,
     playedCards: ctx.playedCards,
     remainingRankCounts: ctx.remainingRankCounts,
+    finishOrder: ctx.finishOrder,
+    trickHistory: ctx.trickHistory,
     useCardCounting: true
   });
   if (analysis.scored.length === 0) return [];
-  const winNow = analysis.scored[0].guaranteedWinSteps === 1;
-  const advisePass = !analysis.isLeading && !winNow && analysis.scored[0].guaranteedWinSteps === 0 && (analysis.teammateHoldsStrong || analysis.scored[0].combo.bombTier > 0 && analysis.minOppCount > 4 && analysis.scored[0].score < 0 || analysis.scored[0].score < -18 && analysis.minOppCount > 4);
+  const top = analysis.scored[0];
+  const winNow = top.guaranteedWinSteps === 1;
+  const forcedWin = top.guaranteedWinSteps >= 2;
+  const advisePass = !analysis.isLeading && !winNow && !forcedWin && (analysis.teammateHoldsStrong || analysis.trickHeldByTeammate && top.score < 22 || top.combo.bombTier > 0 && analysis.actorCount > 4 && top.score < 8 || top.score < -14 && analysis.actorCount > 4 && analysis.opp1Count > 2);
   const picked = [];
   const seenTypes = /* @__PURE__ */ new Map();
   for (const item of analysis.scored) {
     if (picked.length >= 8) break;
+    if (picked.length >= 2 && item.score < -85 && analysis.isLeading) continue;
     const typeKey = item.combo.bombTier > 0 ? `bomb_${item.combo.bombTier}` : item.combo.type;
     const cnt = (_a = seenTypes.get(typeKey)) != null ? _a : 0;
-    if (analysis.isLeading && cnt >= 3 && analysis.scored.length > 8) continue;
+    if (analysis.isLeading && cnt >= 2 && analysis.scored.length > 6) continue;
     seenTypes.set(typeKey, cnt + 1);
     picked.push(item);
   }
   return picked.map((item, idx) => {
     let reason = item.reason;
     if (idx === 0 && advisePass) {
-      if (analysis.teammateHoldsStrong) {
-        reason = "\u961F\u53CB\u5DF2\u63A7\u573A\uFF0C\u5EFA\u8BAE\u70B9\u300C\u4E0D\u51FA\u300D";
+      if (analysis.teammateHoldsStrong || analysis.trickHeldByTeammate) {
+        reason = "\u961F\u53CB\u5DF2\u63A7\u573A\uFF0C\u5EFA\u8BAE\u70B9\u300C\u4E0D\u51FA\u300D\u8BA9\u724C";
       } else if (item.combo.bombTier > 0) {
-        reason = "\u5BF9\u624B\u724C\u8FD8\u591A\uFF0C\u5EFA\u8BAE\u4FDD\u7559\u70B8\u5F39\u5148\u8FC7";
+        reason = "\u5BF9\u624B\u724C\u8FD8\u591A\uFF0C\u5EFA\u8BAE\u7559\u70B8\u5F39\u5148\u8FC7";
       } else {
-        reason = "\u538B\u724C\u4EE3\u4EF7\u8F83\u5927\uFF0C\u53EF\u8003\u8651\u5148\u300C\u4E0D\u51FA\u300D";
+        reason = "\u538B\u724C\u4F1A\u62C6\u597D\u724C\uFF0C\u5EFA\u8BAE\u5148\u300C\u4E0D\u51FA\u300D\u5FCD\u4E00\u624B";
       }
     }
     return {
@@ -1669,8 +2237,20 @@ function getSmartHints(ctx) {
   });
 }
 function decideBotTributeCard(hand, levelRank) {
-  const eligible = getEligibleTributeCardIds(hand, levelRank);
-  return eligible[0];
+  const eligibleIds = getEligibleTributeCardIds(hand, levelRank);
+  if (eligibleIds.length <= 1) return eligibleIds[0];
+  const eligibleCards = hand.filter((c) => eligibleIds.includes(c.id));
+  let bestId = eligibleCards[0].id;
+  let bestScore = -Infinity;
+  for (const card of eligibleCards) {
+    const rem = removeCards(hand, [card]);
+    const sol = solveOptimalHand(rem, levelRank);
+    if (sol.score > bestScore) {
+      bestScore = sol.score;
+      bestId = card.id;
+    }
+  }
+  return bestId;
 }
 function decideBotReturnCard(hand, levelRank, difficulty) {
   const eligibleIds = getEligibleReturnCardIds(hand, levelRank);
@@ -1683,7 +2263,8 @@ function decideBotReturnCard(hand, levelRank, difficulty) {
   for (const card of eligibleCards) {
     const rem = removeCards(hand, [card]);
     const sol = solveOptimalHand(rem, levelRank);
-    const score = sol.score - getCardPower(card, levelRank) * 1.4;
+    const pivotPenalty = card.rank === 5 || card.rank === 10 ? 7.5 : 0;
+    const score = sol.score - getCardPower(card, levelRank) * 1.45 - pivotPenalty;
     if (score > bestScore) {
       bestScore = score;
       bestId = card.id;
@@ -1692,7 +2273,7 @@ function decideBotReturnCard(hand, levelRank, difficulty) {
   return bestId;
 }
 
-// ../src/shared/handGrouping.ts
+// src/shared/handGrouping.ts
 var AUTO_GROUP_MODES = [
   { mode: "rank", label: "\u6309\u70B9\u6570\u7AD6\u6392", short: "\u70B9\u6570" },
   { mode: "smart_bombs", label: "\u70B8\u5F39\u540C\u82B1\u987A\u6700\u4F18", short: "\u667A\u80FD\u70B8\u5F39" },
@@ -1707,7 +2288,7 @@ var SUIT_LABEL = {
   clubs: "\u2663\u6885\u82B1",
   joker: "\u738B\u724C"
 };
-var STRAIGHT_SEQS2 = [
+var STRAIGHT_SEQS3 = [
   [10, 11, 12, 13, 14],
   [9, 10, 11, 12, 13],
   [8, 9, 10, 11, 12],
@@ -1762,29 +2343,55 @@ function badgeForCombo(combo) {
   return combo.label.split(" ")[0] || "";
 }
 function orderCardsInComboColumn(combo, levelRank) {
-  var _a;
+  var _a, _b, _c;
   const copy = [...combo.cards];
   if (combo.type === "straight" || combo.type === "straight_flush" || combo.type === "tube" || combo.type === "plate") {
-    const isLowAce = combo.primaryRank <= 5;
-    const seqVal = (c) => {
-      if (isWildcard(c, levelRank)) return 99;
-      if (isLowAce && c.rank === 14) return 1;
-      return c.rank;
-    };
-    copy.sort((a, b) => seqVal(b) - seqVal(a));
-    return copy;
+    const wilds = copy.filter((c) => isWildcard(c, levelRank));
+    const normals = copy.filter((c) => !isWildcard(c, levelRank));
+    const isLowAce = combo.type === "straight" || combo.type === "straight_flush" ? combo.primaryRank === 5 : combo.type === "tube" ? combo.primaryRank === 3 : combo.primaryRank === 2;
+    const seqLen = combo.type === "plate" ? 2 : combo.type === "tube" ? 3 : 5;
+    const perRank = combo.type === "plate" ? 3 : combo.type === "tube" ? 2 : 1;
+    const seqRanksDesc = [];
+    for (let i = 0; i < seqLen; i++) {
+      let r = combo.primaryRank - i;
+      if (isLowAce && r === 1) r = 14;
+      seqRanksDesc.push(r);
+    }
+    const byRank = /* @__PURE__ */ new Map();
+    for (const c of normals) {
+      const list = (_a = byRank.get(c.rank)) != null ? _a : [];
+      list.push(c);
+      byRank.set(c.rank, list);
+    }
+    const ordered = [];
+    let wIdx = 0;
+    for (const r of seqRanksDesc) {
+      const list = (_b = byRank.get(r)) != null ? _b : [];
+      for (const c of list) ordered.push(c);
+      const missing = Math.max(0, perRank - list.length);
+      for (let m = 0; m < missing && wIdx < wilds.length; m++) {
+        ordered.push(wilds[wIdx++]);
+      }
+    }
+    while (wIdx < wilds.length) ordered.push(wilds[wIdx++]);
+    return ordered.length === copy.length ? ordered : copy;
   }
   if (combo.type === "full_house") {
     const counts = /* @__PURE__ */ new Map();
     for (const c of copy) {
       if (!isWildcard(c, levelRank)) {
-        counts.set(c.rank, ((_a = counts.get(c.rank)) != null ? _a : 0) + 1);
+        counts.set(c.rank, ((_c = counts.get(c.rank)) != null ? _c : 0) + 1);
       }
     }
     copy.sort((a, b) => {
-      var _a2, _b;
-      const ca = isWildcard(a, levelRank) ? 4 : (_a2 = counts.get(a.rank)) != null ? _a2 : 0;
-      const cb = isWildcard(b, levelRank) ? 4 : (_b = counts.get(b.rank)) != null ? _b : 0;
+      var _a2, _b2;
+      const aIsTri = !isWildcard(a, levelRank) && getCardPower(a, levelRank) === combo.primaryRank;
+      const bIsTri = !isWildcard(b, levelRank) && getCardPower(b, levelRank) === combo.primaryRank;
+      const aScore = aIsTri ? 3 : isWildcard(a, levelRank) ? 2 : 1;
+      const bScore = bIsTri ? 3 : isWildcard(b, levelRank) ? 2 : 1;
+      if (aScore !== bScore) return bScore - aScore;
+      const ca = (_a2 = counts.get(a.rank)) != null ? _a2 : 0;
+      const cb = (_b2 = counts.get(b.rank)) != null ? _b2 : 0;
       if (ca !== cb) return cb - ca;
       return getCardPower(b, levelRank) - getCardPower(a, levelRank);
     });
@@ -1858,7 +2465,7 @@ function findAllStraightFlushes(hand, levelRank) {
   const seen = /* @__PURE__ */ new Set();
   const { wilds, byRank } = buildRankMap(hand, levelRank);
   for (const suit of NORMAL_SUITS3) {
-    for (const seq of STRAIGHT_SEQS2) {
+    for (const seq of STRAIGHT_SEQS3) {
       const picked = [];
       let missing = 0;
       for (const r of seq) {

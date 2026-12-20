@@ -2,6 +2,7 @@ const { soundEngine } = require('../../utils/sound.js');
 const user = require('../../utils/user.js');
 const invite = require('../../utils/invite.js');
 const ui = require('../../utils/ui.js');
+const version = require('../../utils/version.js');
 
 const DIFFICULTIES = ['easy', 'medium', 'hard'];
 const DIFF_META = {
@@ -71,6 +72,8 @@ Page({
     stats: { rounds: 0, wins: 0, matches: 0, matchWins: 0 },
     winRate: 0,
     pageTop: 24,
+    capsuleInset: 100,
+    versionText: version.getVersionText(),
   },
 
   onLoad() {
@@ -94,6 +97,7 @@ Page({
       startingLevel,
       enableTribute,
       pageTop,
+      capsuleInset: layout.capsuleInsetRight,
     });
     this.refreshUser();
     this.refreshInvite();
@@ -107,6 +111,14 @@ Page({
     this.refreshAudio();
     this.refreshStats();
     this.restoreCloudSession();
+  },
+
+  onResize() {
+    const layout = ui.getWindowMetrics();
+    this.setData({
+      pageTop: Math.max(24, layout.statusBarHeight + 12),
+      capsuleInset: layout.capsuleInsetRight,
+    });
   },
 
   // ==================== 用户 / 微信登录 ====================

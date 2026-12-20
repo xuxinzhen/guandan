@@ -2,6 +2,7 @@
   <view class="bg-glow"></view>
 
   <view class="header">
+    <view class="version-tag font-mono-num" style="right:{{capsuleInset}}px;">{{versionText}}</view>
     <view class="brand">
       <text class="brand-title">掼蛋牌社</text>
       <text class="brand-sub">微信好友约局 · 两副牌 · 逢人配 · 从 2 打到 A</text>

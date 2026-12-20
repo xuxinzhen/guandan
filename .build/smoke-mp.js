@@ -277,6 +277,8 @@ const assert = (cond, msg) => {
   assert(index.data.user.loggedIn === false, '初始为未登录');
   assert(/^[A-Z2-9]{6}$/.test(index.data.user.inviteCode), '生成 6 位邀请码: ' + index.data.user.inviteCode);
   assert(index.data.user.nickName.length > 0, '已有默认昵称: ' + index.data.user.nickName);
+  assert(/^v\d+\.\d+\.\d+$/.test(index.data.versionText), '首页版本号: ' + index.data.versionText);
+  assert(index.data.capsuleInset > 0, '首页右上角版本号避让胶囊: ' + index.data.capsuleInset + 'px');
 
   console.log('[大厅] 微信登录与云端档案');
   index.onWechatLogin();

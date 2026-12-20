@@ -535,6 +535,13 @@ function actAs(profile) {
   await wait(80);
   const hostEngine = gameHost._engine;
   assert(Boolean(hostEngine), '房主端创建联机引擎');
+  const hostShare = gameHost.onShareAppMessage();
+  assert(
+    hostShare.path.indexOf('/pages/index/index?invite=') === 0 && hostShare.path.indexOf('room=' + roomCode) !== -1,
+    '房主牌桌内分享卡片携带牌桌号: ' + hostShare.path
+  );
+  const hostTimeline = gameHost.onShareTimeline();
+  assert(hostTimeline.query.indexOf('room=' + roomCode) !== -1, '房主牌桌朋友圈分享携带牌桌号');
   await wait(320);
   gameHost.clearOnlineTimers();
   await wait(20);

@@ -1,4 +1,4 @@
-const { soundEngine } = require('../../utils/sound.js');
+const { soundEngine, VOICE_PACKS } = require('../../utils/sound.js');
 const user = require('../../utils/user.js');
 const invite = require('../../utils/invite.js');
 const room = require('../../utils/room.js');
@@ -130,6 +130,9 @@ Page({
     sfxPct: 65,
     voiceOn: true,
     sfxOn: true,
+    voicePack: 'sweet',
+    voicePackName: '甜美少女',
+    voicePacks: VOICE_PACKS,
     audioPanelOpen: false,
     stats: { rounds: 0, wins: 0, matches: 0, matchWins: 0 },
     winRate: 0,
@@ -1062,6 +1065,7 @@ Page({
 
   refreshAudio() {
     const mix = soundEngine.getMixState();
+    const packObj = VOICE_PACKS.find((p) => p.id === mix.voicePack) || VOICE_PACKS[0];
     this.setData({
       bgmOn: mix.bgmEnabled,
       soundOn: mix.voiceEnabled || mix.sfxEnabled,
@@ -1070,6 +1074,8 @@ Page({
       bgmPct: Math.round(mix.bgmVolume * 100),
       voicePct: Math.round(mix.voiceVolume * 100),
       sfxPct: Math.round(mix.sfxVolume * 100),
+      voicePack: packObj.id,
+      voicePackName: packObj.name,
     });
   },
 
@@ -1166,6 +1172,13 @@ Page({
 
   onResetAudio() {
     soundEngine.resetAudioDefaults();
+    this.refreshAudio();
+  },
+
+  onPickVoicePack(e) {
+    const packId = e && e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset.pack : '';
+    if (!packId) return;
+    soundEngine.setVoicePack(packId, true);
     this.refreshAudio();
   },
 

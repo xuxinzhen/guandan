@@ -93,11 +93,21 @@ function buildZoneVM(seat, levelRank, landscape) {
   const combo = action.combo;
   const isBomb = combo.bombTier > 0;
   const ordered = sortHand(combo.cards, levelRank, 'rank');
+  const len = ordered.length;
+  let overlap;
+  if (landscape) {
+    overlap = len <= 4 ? '-14px' : len <= 6 ? '-17px' : '-19px';
+  } else {
+    overlap = len <= 4 ? '-20rpx' : len <= 6 ? '-26rpx' : '-30rpx';
+  }
   const cards = ordered.map((c, idx) => {
     const vm = cardVM(c, levelRank);
     vm.isFirst = idx === 0;
-    vm.zRankFont = landscape ? '12px' : '20rpx';
-    vm.zSuitFont = landscape ? '16px' : '28rpx';
+    vm.zCornerRank = vm.isJoker ? (c.rank === 16 ? '大' : '小') : vm.rankText;
+    vm.zRankFont = landscape ? '13px' : '22rpx';
+    vm.zSuitFont = landscape ? '11px' : '18rpx';
+    vm.zWmFont = landscape ? '20px' : '32rpx';
+    vm.zStyle = idx === 0 ? '' : `margin-left:${overlap};`;
     return vm;
   });
   return {
@@ -223,24 +233,32 @@ function buildHandVM(hand, levelRank, autoMode, manualColumns, selectedSet, trib
   let centerFont;
   let badgeFont;
 
+  let ch;
   if (isLandscape) {
     const winW = Math.max(320, Number(opts.windowWidth) || 844);
     const winH = Math.max(260, Number(opts.windowHeight) || 390);
     unit = 'px';
-    const byHeight = Math.round(Math.max(32, Math.min(50, winH * 0.125)));
-    const byWidth = Math.round(Math.max(28, Math.min(50, winW * 0.058)));
+    const byHeight = Math.round(Math.max(40, Math.min(58, winH * 0.148)));
+    const byWidth = Math.round(Math.max(36, Math.min(58, winW * 0.072)));
     cw = Math.min(byHeight, byWidth);
     if (colCount <= 5) cw += 4;
     if (colCount <= 3) cw += 2;
-    cw = Math.max(28, Math.min(54, cw));
-    vs = Math.max(12, Math.round(cw * 0.34));
-    rankFont = Math.max(11, Math.round(cw * 0.34));
-    suitFont = Math.max(9, Math.round(cw * 0.26));
-    centerFont = Math.round(cw * 0.5);
-    badgeFont = Math.max(8, Math.round(cw * 0.2));
-    avail = Math.max(240, winW - 28);
-    gap = 7;
-    buffer = 6;
+    cw = Math.max(36, Math.min(59, cw));
+    ch = Math.round(cw * 1.38);
+    const maxStack = columns.reduce((m, c) => Math.max(m, c.cards.length), 1);
+    const maxColH = Math.max(ch + 16, Math.round(winH * 0.44));
+    const rawVs = Math.max(15, Math.round(cw * 0.36));
+    vs =
+      maxStack > 1
+        ? Math.max(13, Math.min(rawVs, Math.floor((maxColH - ch) / (maxStack - 1))))
+        : rawVs;
+    rankFont = Math.max(13, Math.round(cw * 0.34));
+    suitFont = Math.max(11, Math.round(cw * 0.27));
+    centerFont = Math.round(cw * 0.56);
+    badgeFont = Math.max(9, Math.round(cw * 0.21));
+    avail = Math.max(280, winW - 24);
+    gap = 6;
+    buffer = 4;
   } else {
     unit = 'rpx';
     if (colCount <= 8) {
@@ -256,6 +274,7 @@ function buildHandVM(hand, levelRank, autoMode, manualColumns, selectedSet, trib
       cw = 50;
       vs = 36;
     }
+    ch = Math.round(cw * 1.38);
     rankFont = Math.max(20, Math.round(cw * 0.35));
     suitFont = Math.max(18, Math.round(cw * 0.3));
     centerFont = Math.round(cw * 0.6);
@@ -264,12 +283,11 @@ function buildHandVM(hand, levelRank, autoMode, manualColumns, selectedSet, trib
     gap = 8;
     buffer = 10;
   }
-  const ch = Math.round(cw * 1.38);
   let step = cw + gap;
   if (colCount > 1) {
     step = Math.min(cw + gap, Math.floor((avail - cw) / (colCount - 1)));
   }
-  if (isLandscape) step = Math.max(Math.floor(cw * 0.55), step);
+  if (isLandscape) step = Math.max(Math.floor(cw * 0.54), step);
   const overlap = cw - step;
 
   return columns.map((col, colIdx) => {

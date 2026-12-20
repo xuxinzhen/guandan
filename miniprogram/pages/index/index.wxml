@@ -10,7 +10,7 @@
     <view class="quick-bar">
       <view class="chip {{bgmOn ? 'chip-on-amber' : ''}}" bindtap="onToggleBgm">{{bgmOn ? '音乐 开' : '音乐 关'}}</view>
       <view class="chip {{soundOn ? 'chip-on-green' : ''}}" bindtap="onToggleSound">{{soundOn ? '声音 开' : '声音 关'}}</view>
-      <view class="chip" bindtap="onOpenAudioPanel">音量</view>
+      <view class="chip chip-voice" bindtap="onOpenAudioPanel">语音·{{voicePackName}}</view>
       <view class="chip" bindtap="goRules">规则</view>
     </view>
   </view>
@@ -308,6 +308,28 @@
             <text class="font-mono-num">{{sfxOn ? sfxPct + '%' : '静音'}}</text>
           </view>
           <slider class="audio-slider" min="0" max="100" step="1" value="{{sfxPct}}" activeColor="#38bdf8" backgroundColor="#1e3a5f" block-size="18" data-channel="sfx" bindchange="onSliderChange" />
+        </view>
+      </view>
+
+      <view class="voice-pack-section">
+        <view class="voice-pack-head">
+          <text class="voice-pack-title">报牌女声风格</text>
+          <text class="voice-pack-sub">点击即切换并试听</text>
+        </view>
+        <view class="voice-pack-grid">
+          <view
+            wx:for="{{voicePacks}}"
+            wx:key="id"
+            class="voice-pack-card {{voicePack === item.id ? 'voice-pack-active' : ''}}"
+            data-pack="{{item.id}}"
+            bindtap="onPickVoicePack"
+          >
+            <view class="voice-pack-top">
+              <text class="voice-pack-name">{{item.name}}</text>
+              <text class="voice-pack-tag">{{item.dialect}}</text>
+            </view>
+            <text class="voice-pack-desc">{{item.desc}}</text>
+          </view>
         </view>
       </view>
     </view>

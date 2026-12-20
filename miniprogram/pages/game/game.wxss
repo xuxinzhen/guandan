@@ -1,39 +1,59 @@
 page {
-  background: #07130f;
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
   height: 100%;
+  background: #0a2119;
   overflow: hidden;
 }
 
 .game {
-  position: relative;
-  min-height: 100vh;
-  height: 100vh;
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #07130f;
+  background: #0a2119;
   padding-bottom: calc(14rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
 }
 
 .felt {
-  position: absolute;
+  position: fixed;
   left: 0;
   top: 0;
   right: 0;
   bottom: 0;
-  background: radial-gradient(ellipse 120% 70% at 50% 42%, #1f5c44 0%, #144433 45%, #0a2119 100%);
+  background: radial-gradient(ellipse 115% 75% at 50% 42%, #23684d 0%, #154936 46%, #0a2119 100%);
+}
+
+.felt-spotlight {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(ellipse 68% 44% at 50% 38%, rgba(253, 224, 71, 0.08) 0%, rgba(16, 185, 129, 0.04) 48%, rgba(0, 0, 0, 0.24) 100%);
+  pointer-events: none;
 }
 
 .felt-frame {
-  position: absolute;
+  position: fixed;
   left: 14rpx;
   top: 14rpx;
   right: 14rpx;
   bottom: 14rpx;
   border-radius: 34rpx;
-  border: 2rpx solid rgba(251, 191, 36, 0.22);
-  box-shadow: inset 0 0 60rpx rgba(0, 0, 0, 0.35);
+  border: 2rpx solid rgba(251, 191, 36, 0.24);
+  box-shadow: inset 0 0 60rpx rgba(0, 0, 0, 0.36);
   pointer-events: none;
 }
 
@@ -171,6 +191,12 @@ page {
   color: #a7f3d0;
   border-color: rgba(52, 211, 153, 0.45);
   background: rgba(6, 95, 70, 0.55);
+}
+
+.util-voice {
+  color: #fbcfe8;
+  border-color: rgba(244, 114, 182, 0.48);
+  background: rgba(219, 39, 119, 0.22);
 }
 
 .util-exit {
@@ -451,22 +477,61 @@ page {
   text-align: center;
 }
 
-/* 座位信息条 */
+/* 座位信息条与独立倒计时表盘 */
+.plate-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  max-width: 100%;
+}
+
 .plate {
   display: inline-flex;
   align-items: center;
   gap: 10rpx;
   padding: 6rpx 14rpx 6rpx 6rpx;
   border-radius: 999rpx;
-  background: rgba(4, 14, 10, 0.68);
-  border: 2rpx solid rgba(255, 255, 255, 0.12);
+  background: rgba(4, 14, 10, 0.72);
+  border: 2rpx solid rgba(255, 255, 255, 0.14);
   max-width: 100%;
 }
 
 .plate-turn {
   border-color: #fcd34d;
-  box-shadow: 0 0 0 2rpx rgba(251, 191, 36, 0.35), 0 0 24rpx rgba(251, 191, 36, 0.45);
+  box-shadow: 0 0 0 2rpx rgba(251, 191, 36, 0.4), 0 0 26rpx rgba(251, 191, 36, 0.52);
   animation: turnPulse 1.2s ease-in-out infinite;
+}
+
+.seat-clock {
+  width: 54rpx;
+  height: 54rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #fef08a 0%, #f59e0b 65%, #b45309 100%);
+  border: 3rpx solid #fffbeb;
+  box-shadow: 0 0 18rpx rgba(251, 191, 36, 0.75), 0 4rpx 10rpx rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.seat-clock-num {
+  font-size: 26rpx;
+  font-weight: 900;
+  color: #1b1206;
+  line-height: 1;
+}
+
+.seat-clock-hurry {
+  background: radial-gradient(circle at 32% 28%, #fecaca 0%, #ef4444 62%, #991b1b 100%);
+  border-color: #fee2e2;
+  box-shadow: 0 0 24rpx rgba(239, 68, 68, 0.9), 0 4rpx 12rpx rgba(0, 0, 0, 0.5);
+  animation: clockUrgent 0.65s ease-in-out infinite;
+}
+
+.seat-clock-hurry .seat-clock-num {
+  color: #ffffff;
 }
 
 .avatar {
@@ -725,7 +790,7 @@ page {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding-bottom: 6rpx;
+  padding-bottom: 18rpx;
 }
 
 .zone-pop {
@@ -738,23 +803,20 @@ page {
 
 .zcard {
   position: relative;
-  width: 50rpx;
-  height: 70rpx;
-  border-radius: 8rpx;
-  background: linear-gradient(180deg, #fffdf7 0%, #f1e9d8 100%);
-  border: 2rpx solid #cbbfa6;
-  box-shadow: 0 4rpx 10rpx rgba(0, 0, 0, 0.35);
+  width: 64rpx;
+  height: 88rpx;
+  border-radius: 10rpx;
+  background: linear-gradient(180deg, #fffef9 0%, #f3ecdb 100%);
+  border: 2rpx solid #c4b79c;
+  box-shadow: -2rpx 4rpx 10rpx rgba(0, 0, 0, 0.38);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
+  justify-content: flex-start;
   flex-shrink: 0;
   color: #1f2937;
   box-sizing: border-box;
-}
-
-.zcard-overlap {
-  margin-left: -22rpx;
+  overflow: hidden;
 }
 
 .zcard-red {
@@ -764,36 +826,71 @@ page {
 .zcard-wild {
   border-color: #f59e0b;
   background: linear-gradient(180deg, #fffbeb 0%, #fde68a 100%);
-  box-shadow: 0 0 0 2rpx rgba(245, 158, 11, 0.45), 0 4rpx 10rpx rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 0 2rpx rgba(245, 158, 11, 0.5), -2rpx 4rpx 10rpx rgba(0, 0, 0, 0.32);
 }
 
 .zcard-level {
   border-color: #eab308;
 }
 
-.zcard-rank {
-  font-weight: 800;
+.zcard-corner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4rpx 0 0 5rpx;
   line-height: 1;
+}
+
+.zcard-rank {
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -1rpx;
 }
 
 .zcard-suit {
   line-height: 1;
-  margin-top: -2rpx;
+  margin-top: 1rpx;
+}
+
+.zcard-wm {
+  position: absolute;
+  right: 4rpx;
+  bottom: 2rpx;
+  z-index: 1;
+  line-height: 1;
+  opacity: 0.22;
+}
+
+.zcard-wild-tag {
+  position: absolute;
+  right: 3rpx;
+  top: 3rpx;
+  z-index: 3;
+  padding: 1rpx 5rpx;
+  border-radius: 6rpx;
+  font-size: 14rpx;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #ffffff;
+  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
 }
 
 .zone-banner {
   position: absolute;
-  right: -14rpx;
-  top: -16rpx;
-  z-index: 5;
-  padding: 4rpx 12rpx;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 3rpx 14rpx;
   border-radius: 999rpx;
   font-size: 19rpx;
   font-weight: 800;
   white-space: nowrap;
   color: #1b1206;
   background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%);
-  box-shadow: 0 4rpx 10rpx rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4rpx 10rpx rgba(0, 0, 0, 0.42);
 }
 
 .banner-bomb {
@@ -1767,67 +1864,253 @@ page {
   margin: 6rpx 0 0;
 }
 
-/* ---------- 出牌倒计时 ---------- */
-.turn-timer {
+/* ---------- 醒目托管遮罩与底部提示 ---------- */
+.managed-veil {
   position: absolute;
-  right: 22rpx;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 12;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 55;
+  background: linear-gradient(180deg, rgba(8, 20, 16, 0.42) 0%, rgba(4, 12, 9, 0.82) 100%);
   display: flex;
   align-items: center;
-  gap: 6rpx;
-  padding: 8rpx 16rpx;
-  border-radius: 999rpx;
-  background: rgba(8, 20, 16, 0.9);
-  border: 2rpx solid rgba(56, 189, 248, 0.45);
-  color: #bae6fd;
-  font-size: 20rpx;
-  font-weight: 700;
-  line-height: 1.1;
-  white-space: nowrap;
-  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.35);
+  justify-content: center;
+  padding: 16rpx;
+  box-sizing: border-box;
 }
 
-.turn-timer-num {
+.managed-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24rpx;
+  padding: 18rpx 26rpx;
+  border-radius: 26rpx;
+  background: linear-gradient(135deg, rgba(30, 58, 46, 0.96) 0%, rgba(12, 30, 23, 0.98) 100%);
+  border: 3rpx solid #fbbf24;
+  box-shadow: 0 0 36rpx rgba(251, 191, 36, 0.45), 0 12rpx 32rpx rgba(0, 0, 0, 0.65);
+}
+
+.managed-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.managed-dot {
+  width: 20rpx;
+  height: 20rpx;
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 14rpx #fbbf24;
+  animation: timerPulse 1s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+.managed-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.managed-title {
+  font-size: 30rpx;
+  font-weight: 900;
+  color: #fef08a;
+  line-height: 1.2;
+}
+
+.managed-sub {
+  font-size: 21rpx;
+  color: #cbd5e1;
+  line-height: 1.2;
+}
+
+.managed-takeover-btn {
+  padding: 14rpx 30rpx;
+  border-radius: 999rpx;
+  font-size: 26rpx;
+  font-weight: 900;
+  color: #1b1206;
+  background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%);
+  box-shadow: 0 6rpx 18rpx rgba(245, 158, 11, 0.55);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ---------- 玩家操作栏中央大表盘倒计时 ---------- */
+.my-clock {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #fef08a 0%, #f59e0b 65%, #b45309 100%);
+  border: 4rpx solid #fffbeb;
+  box-shadow: 0 0 24rpx rgba(251, 191, 36, 0.8), 0 6rpx 14rpx rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.my-clock-num {
+  font-size: 34rpx;
+  font-weight: 900;
+  color: #1b1206;
+  line-height: 1;
+}
+
+.my-clock-hurry {
+  background: radial-gradient(circle at 32% 28%, #fecaca 0%, #ef4444 62%, #991b1b 100%);
+  border-color: #fee2e2;
+  box-shadow: 0 0 28rpx rgba(239, 68, 68, 0.95), 0 6rpx 16rpx rgba(0, 0, 0, 0.5);
+  animation: clockUrgent 0.65s ease-in-out infinite;
+}
+
+.my-clock-hurry .my-clock-num {
+  color: #ffffff;
+}
+
+/* ---------- 牌桌内真人女声语音包切换 ---------- */
+.voice-pack-section {
+  margin-top: 8rpx;
+  padding-top: 14rpx;
+  border-top: 2rpx solid rgba(255, 255, 255, 0.1);
+}
+
+.voice-pack-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12rpx;
+}
+
+.voice-pack-title {
+  font-size: 25rpx;
+  font-weight: 800;
+  color: #fbcfe8;
+}
+
+.voice-pack-tip {
+  font-size: 20rpx;
+  color: #94a3b8;
+}
+
+.voice-pack-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.voice-pack-card {
+  width: calc(50% - 6rpx);
+  box-sizing: border-box;
+  padding: 14rpx 16rpx;
+  border-radius: 16rpx;
+  background: rgba(255, 255, 255, 0.05);
+  border: 2rpx solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.voice-pack-active {
+  background: rgba(236, 72, 153, 0.18);
+  border-color: rgba(244, 114, 182, 0.8);
+  box-shadow: 0 0 18rpx rgba(236, 72, 153, 0.25);
+}
+
+.voice-pack-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8rpx;
+}
+
+.voice-pack-name {
   font-size: 24rpx;
   font-weight: 800;
-  color: #7dd3fc;
+  color: #fdf2f8;
 }
 
-.turn-timer-hurry {
-  border-color: rgba(248, 113, 113, 0.8);
-  background: rgba(66, 12, 12, 0.86);
-  color: #fecaca;
-  animation: timerPulse 0.9s ease-in-out infinite;
+.voice-pack-tag {
+  padding: 2rpx 10rpx;
+  border-radius: 999rpx;
+  font-size: 18rpx;
+  font-weight: 700;
+  color: #fbcfe8;
+  background: rgba(236, 72, 153, 0.28);
 }
 
-.turn-timer-hurry .turn-timer-num {
-  color: #fca5a5;
+.voice-pack-active .voice-pack-tag {
+  color: #1b1206;
+  background: #fde68a;
+}
+
+.voice-pack-desc {
+  font-size: 19rpx;
+  color: #cbd5e1;
+  line-height: 1.3;
+}
+
+.chat-pack-bar {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  margin-bottom: 10rpx;
+  flex-wrap: wrap;
+}
+
+.chat-pack-pill {
+  padding: 6rpx 14rpx;
+  border-radius: 999rpx;
+  font-size: 20rpx;
+  font-weight: 700;
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.07);
+  border: 2rpx solid rgba(255, 255, 255, 0.12);
+}
+
+.chat-pack-pill-on {
+  color: #1b1206;
+  background: linear-gradient(180deg, #fbcfe8 0%, #f472b6 100%);
+  border-color: #fdf2f8;
 }
 
 @keyframes timerPulse {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+  50% { opacity: 0.45; }
+}
+
+@keyframes clockUrgent {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
 }
 
 /* ---------- 横屏全屏牌桌（pageOrientation: landscape + navigationStyle: custom） ---------- */
 .game.is-landscape {
-  height: 100vh;
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
   min-height: 0;
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
   padding-bottom: 0;
+  background: #0a2119;
 }
 
 .game.is-landscape .felt-frame {
-  left: 6px;
-  top: 6px;
-  right: 6px;
-  bottom: 6px;
-  border-radius: 14px;
+  left: 5px;
+  top: 5px;
+  right: 5px;
+  bottom: 5px;
+  border-radius: 12px;
   border-width: 1px;
-  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.38);
 }
 
 /* 顶部信息栏：单行紧凑排列，右上避开微信胶囊 */
@@ -1835,9 +2118,9 @@ page {
   flex-direction: row;
   align-items: center;
   flex-wrap: nowrap;
-  gap: 6px;
-  padding: 4px 10px 0;
-  min-height: 26px;
+  gap: 5px;
+  padding: 3px 10px 0;
+  min-height: 24px;
   overflow: hidden;
 }
 
@@ -1848,7 +2131,7 @@ page {
 }
 
 .game.is-landscape .level-pill {
-  padding: 2px 8px 2px 3px;
+  padding: 2px 7px 2px 3px;
   gap: 5px;
   border-width: 1px;
 }
@@ -1869,7 +2152,7 @@ page {
 }
 
 .game.is-landscape .mini-btn {
-  padding: 3px 7px;
+  padding: 2px 7px;
   border-radius: 7px;
   border-width: 1px;
   font-size: 10px;
@@ -1884,7 +2167,7 @@ page {
 }
 
 .game.is-landscape .util-btn {
-  padding: 3px 7px;
+  padding: 2px 7px;
   border-radius: 999px;
   border-width: 1px;
   font-size: 10px;
@@ -1894,14 +2177,14 @@ page {
 
 .game.is-landscape .invite-ribbon {
   position: absolute;
-  top: 34px;
+  top: 32px;
   left: 10px;
   z-index: 20;
   margin: 0;
   padding: 2px 8px;
   gap: 5px;
   border-width: 1px;
-  max-width: 46vw;
+  max-width: 44vw;
 }
 
 .game.is-landscape .invite-ribbon-dot {
@@ -1920,7 +2203,7 @@ page {
 
 /* 记牌器浮层 */
 .game.is-landscape .counter-panel {
-  top: 40px;
+  top: 38px;
   left: 50%;
   right: auto;
   width: 52vw;
@@ -1965,34 +2248,48 @@ page {
   font-size: 12px;
 }
 
-/* 牌桌区域 */
+/* 牌桌区域：紧凑聚拢，提升沉浸感 */
 .game.is-landscape .table {
   flex: 1;
   min-height: 0;
-  padding: 0 10px;
-  overflow: hidden;
+  padding: 0 12px;
+  overflow: visible;
+  justify-content: space-between;
 }
 
 .game.is-landscape .seat-top {
-  gap: 2px;
-  padding-top: 0;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding-top: 1px;
+  min-height: 30px;
 }
 
 .game.is-landscape .mid-row {
   flex: 1;
   align-items: center;
   padding-top: 0;
-  gap: 4px;
+  gap: 6px;
   min-height: 0;
 }
 
 .game.is-landscape .side {
-  width: 110px;
-  gap: 3px;
+  width: 148px;
+  gap: 4px;
+  overflow: visible;
+}
+
+.game.is-landscape .side-left {
+  align-items: flex-start;
+}
+
+.game.is-landscape .side-right {
+  align-items: flex-end;
 }
 
 .game.is-landscape .center-col {
-  gap: 3px;
+  gap: 4px;
   padding-top: 0;
   justify-content: center;
 }
@@ -2002,7 +2299,7 @@ page {
 }
 
 .game.is-landscape .tribute-box {
-  padding: 5px 9px;
+  padding: 5px 10px;
   border-radius: 8px;
   gap: 2px;
   border-width: 1px;
@@ -2017,11 +2314,26 @@ page {
   line-height: 1.4;
 }
 
-/* 座位信息条 */
+/* 座位信息条与独立倒计时表盘 */
+.game.is-landscape .plate-wrap {
+  gap: 6px;
+}
+
 .game.is-landscape .plate {
-  padding: 2px 6px 2px 2px;
-  gap: 4px;
+  padding: 2px 7px 2px 3px;
+  gap: 5px;
   border-width: 1px;
+}
+
+.game.is-landscape .seat-clock {
+  width: 28px;
+  height: 28px;
+  border-width: 2px;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.8), 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.game.is-landscape .seat-clock-num {
+  font-size: 13px;
 }
 
 .game.is-landscape .avatar {
@@ -2066,26 +2378,26 @@ page {
 
 .game.is-landscape .plate-count {
   min-width: 24px;
-  padding: 2px 4px;
+  padding: 2px 5px;
   border-radius: 6px;
   font-size: 12px;
 }
 
 .game.is-landscape .count-finish {
   font-size: 10px;
-  padding: 2px 4px;
+  padding: 2px 5px;
 }
 
 .game.is-landscape .side .plate {
-  padding: 2px 4px 2px 2px;
-  gap: 3px;
+  padding: 2px 6px 2px 2px;
+  gap: 4px;
 }
 
 .game.is-landscape .side .avatar {
-  width: 20px;
-  height: 20px;
-  line-height: 20px;
-  font-size: 10px;
+  width: 22px;
+  height: 22px;
+  line-height: 22px;
+  font-size: 11px;
 }
 
 .game.is-landscape .side .plate-role,
@@ -2095,16 +2407,16 @@ page {
 
 .game.is-landscape .side .plate-name {
   font-size: 10px;
-  max-width: 62px;
+  max-width: 68px;
 }
 
 .game.is-landscape .side .plate-count {
-  min-width: 20px;
-  padding: 1px 3px;
+  min-width: 22px;
+  padding: 1px 4px;
   font-size: 11px;
 }
 
-/* 气泡与出牌区 */
+/* 气泡与出牌区：大角标不遮挡 */
 .game.is-landscape .bubble {
   max-width: 170px;
   padding: 3px 8px;
@@ -2125,12 +2437,20 @@ page {
 }
 
 .game.is-landscape .zone-side {
-  width: 100%;
+  width: auto;
   margin-top: 0;
 }
 
+.game.is-landscape .side-left .zone-side {
+  justify-content: flex-start;
+}
+
+.game.is-landscape .side-right .zone-side {
+  justify-content: flex-end;
+}
+
 .game.is-landscape .zone-pass {
-  padding: 2px 8px;
+  padding: 3px 10px;
   font-size: 11px;
   border-width: 1px;
   letter-spacing: 1px;
@@ -2144,42 +2464,54 @@ page {
 }
 
 .game.is-landscape .zone-cards {
-  padding-bottom: 2px;
+  padding-bottom: 10px;
 }
 
 .game.is-landscape .zcard {
-  width: 26px;
-  height: 36px;
-  border-radius: 4px;
+  width: 42px;
+  height: 58px;
+  border-radius: 6px;
   border-width: 1px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+  box-shadow: -1px 2px 6px rgba(0, 0, 0, 0.42);
 }
 
-.game.is-landscape .zcard-overlap {
-  margin-left: -15px;
+.game.is-landscape .zcard-corner {
+  padding: 2px 0 0 3px;
+}
+
+.game.is-landscape .zcard-wm {
+  right: 3px;
+  bottom: 1px;
+}
+
+.game.is-landscape .zcard-wild-tag {
+  right: 2px;
+  top: 2px;
+  padding: 1px 3px;
+  border-radius: 3px;
+  font-size: 8px;
 }
 
 .game.is-landscape .zone-banner {
-  right: -4px;
-  top: -8px;
-  padding: 1px 5px;
-  font-size: 9px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+  bottom: 0;
+  padding: 1px 7px;
+  font-size: 10px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
-/* 操作栏 */
+/* 操作栏与中央醒目大表盘 */
 .game.is-landscape .action-bar {
   min-height: 0;
-  height: 28px;
+  height: 36px;
   padding: 0 12px;
   flex-shrink: 0;
 }
 
 .game.is-landscape .pill {
-  padding: 4px 16px;
+  padding: 5px 18px;
   font-size: 13px;
   letter-spacing: 0;
-  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.3);
 }
 
 .game.is-landscape .pill-sm {
@@ -2188,16 +2520,8 @@ page {
 }
 
 .game.is-landscape .pill-big {
-  padding: 5px 24px;
+  padding: 6px 26px;
   font-size: 15px;
-}
-
-.game.is-landscape .action-managed {
-  gap: 10px;
-}
-
-.game.is-landscape .managed-text {
-  font-size: 12px;
 }
 
 .game.is-landscape .action-normal {
@@ -2207,36 +2531,34 @@ page {
 .game.is-landscape .action-cantbeat {
   flex-direction: row;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .game.is-landscape .action-hint {
-  font-size: 10px;
-}
-
-.game.is-landscape .turn-timer {
-  right: 12px;
-  padding: 3px 8px;
-  gap: 4px;
-  border-width: 1px;
-  font-size: 10px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-}
-
-.game.is-landscape .turn-timer-num {
   font-size: 11px;
 }
 
-/* 手牌区 */
+.game.is-landscape .my-clock {
+  width: 34px;
+  height: 34px;
+  border-width: 2px;
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.85), 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.game.is-landscape .my-clock-num {
+  font-size: 16px;
+}
+
+/* 手牌区：大牌面 + 横排顶栏 + 托管一键接手遮罩 */
 .game.is-landscape .hand-area {
   padding: 0 8px;
-  max-height: 52vh;
+  max-height: 50vh;
   z-index: 7;
   flex-shrink: 0;
 }
 
 .game.is-landscape .hand-row {
-  padding: 0 0 18px;
+  padding: 4px 0 15px;
   align-items: flex-end;
 }
 
@@ -2247,40 +2569,48 @@ page {
 }
 
 .game.is-landscape .pcard {
-  border-radius: 4px;
+  border-radius: 6px;
   border-width: 1px;
-  padding-top: 1px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+  padding-top: 2px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.36);
+}
+
+.game.is-landscape .pc-top {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 4px;
+  box-sizing: border-box;
 }
 
 .game.is-landscape .pcard-wild {
-  box-shadow: 0 0 0 1.5px rgba(245, 158, 11, 0.6), 0 2px 5px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 0 1.5px rgba(245, 158, 11, 0.65), 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
 .game.is-landscape .pcard-selected {
-  transform: translateY(-12px);
-  box-shadow: 0 5px 10px rgba(0, 0, 0, 0.4), 0 0 0 2px #fbbf24;
+  transform: translateY(-13px);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.45), 0 0 0 2px #fbbf24;
 }
 
 .game.is-landscape .pcard-highlight {
-  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.8), 0 2px 5px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.85), 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
 .game.is-landscape .pc-wild {
-  right: 1px;
-  bottom: 1px;
-  min-width: 12px;
-  height: 12px;
-  line-height: 11px;
-  padding: 0 1px;
+  right: 2px;
+  bottom: 2px;
+  min-width: 14px;
+  height: 14px;
+  line-height: 13px;
+  padding: 0 2px;
 }
 
 .game.is-landscape .hcol-badge {
-  bottom: -15px;
-  padding: 1px 5px;
+  bottom: -14px;
+  padding: 1px 6px;
   font-size: 9px;
   line-height: 1.25;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
 }
 
 .game.is-landscape .hcol-dissolve {
@@ -2293,14 +2623,51 @@ page {
   border-width: 1px;
 }
 
-/* 底部工具条 */
+.game.is-landscape .managed-veil {
+  padding: 6px;
+}
+
+.game.is-landscape .managed-banner {
+  gap: 14px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  border-width: 2px;
+}
+
+.game.is-landscape .managed-banner-left {
+  gap: 8px;
+}
+
+.game.is-landscape .managed-dot {
+  width: 10px;
+  height: 10px;
+}
+
+.game.is-landscape .managed-copy {
+  gap: 1px;
+}
+
+.game.is-landscape .managed-title {
+  font-size: 14px;
+}
+
+.game.is-landscape .managed-sub {
+  font-size: 10px;
+}
+
+.game.is-landscape .managed-takeover-btn {
+  padding: 6px 16px;
+  font-size: 13px;
+}
+
+/* 底部工具条：通透贴底，彻底消除黑边 */
 .game.is-landscape .dock {
   width: 100%;
   box-sizing: border-box;
   gap: 5px;
-  padding: 2px 10px calc(3px + env(safe-area-inset-bottom));
-  background: rgba(8, 20, 16, 0.9);
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 2px 10px 3px;
+  background: linear-gradient(180deg, rgba(8, 28, 20, 0.55) 0%, rgba(6, 20, 15, 0.88) 100%);
+  border-top: 1px solid rgba(251, 191, 36, 0.16);
   align-items: center;
   z-index: 12;
 }
@@ -2310,7 +2677,7 @@ page {
 }
 
 .game.is-landscape .dock-btn {
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: 7px;
   border-width: 1px;
   font-size: 11px;
@@ -2332,7 +2699,7 @@ page {
   padding-right: 6px;
   margin-right: 1px;
   border-right: 1px solid rgba(255, 255, 255, 0.12);
-  max-width: 150px;
+  max-width: 220px;
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -2402,7 +2769,7 @@ page {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 80px;
+  max-width: 78px;
 }
 
 .game.is-landscape .dock-me-count {
@@ -2412,13 +2779,24 @@ page {
   white-space: nowrap;
 }
 
+.game.is-landscape .dock-me-managed {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #1b1206;
+  background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 /* 搞笑语音面板 */
 .game.is-landscape .chat-panel {
   left: 50%;
   right: auto;
-  bottom: calc(42px + env(safe-area-inset-bottom));
-  width: 320px;
-  max-width: 64vw;
+  bottom: 38px;
+  width: 340px;
+  max-width: 66vw;
   transform: translateX(-50%);
   padding: 6px 8px 4px;
   border-radius: 10px;
@@ -2439,8 +2817,19 @@ page {
   padding: 0 4px;
 }
 
+.game.is-landscape .chat-pack-bar {
+  gap: 4px;
+  margin-bottom: 5px;
+}
+
+.game.is-landscape .chat-pack-pill {
+  padding: 2px 7px;
+  border-width: 1px;
+  font-size: 10px;
+}
+
 .game.is-landscape .chat-list {
-  max-height: 150px;
+  max-height: 136px;
 }
 
 .game.is-landscape .chat-item {
@@ -2707,6 +3096,71 @@ page {
 
 .game.is-landscape .audio-slider {
   margin: 0;
+}
+
+.game.is-landscape .voice-pack-section {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top-width: 1px;
+}
+
+.game.is-landscape .voice-pack-head {
+  margin-bottom: 6px;
+}
+
+.game.is-landscape .voice-pack-title {
+  font-size: 12px;
+}
+
+.game.is-landscape .voice-pack-tip {
+  font-size: 10px;
+}
+
+.game.is-landscape .voice-pack-grid {
+  gap: 6px;
+}
+
+.game.is-landscape .voice-pack-card {
+  width: calc(25% - 5px);
+  padding: 6px 8px;
+  border-radius: 8px;
+  border-width: 1px;
+  gap: 2px;
+}
+
+.game.is-landscape .voice-pack-name {
+  font-size: 11px;
+}
+
+.game.is-landscape .voice-pack-tag {
+  padding: 1px 4px;
+  font-size: 9px;
+}
+
+.game.is-landscape .voice-pack-desc {
+  font-size: 9px;
+}
+
+.game.is-landscape .online-card {
+  max-width: 360px;
+  padding: 18px 18px 16px;
+  border-radius: 14px;
+  border-width: 1px;
+}
+
+.game.is-landscape .online-title {
+  font-size: 16px;
+}
+
+.game.is-landscape .online-desc {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.game.is-landscape .online-btn {
+  margin-top: 14px;
+  padding: 8px 28px;
+  font-size: 13px;
 }
 
 /* 小屏横屏（如 iPhone SE / 6/7/8 横屏）进一步压缩顶部按钮 */

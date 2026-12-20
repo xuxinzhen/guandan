@@ -1236,3 +1236,89 @@ page {
 .start-btn-busy {
   opacity: 0.72;
 }
+
+/* ---------- 女声语音包选择 ---------- */
+.chip-voice {
+  border-color: rgba(244, 114, 182, 0.42);
+  color: #fbcfe8;
+  background: rgba(236, 72, 153, 0.14);
+}
+
+.voice-pack-section {
+  margin-top: 24rpx;
+  padding-top: 20rpx;
+  border-top: 2rpx solid rgba(255, 255, 255, 0.08);
+}
+
+.voice-pack-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 14rpx;
+}
+
+.voice-pack-title {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.voice-pack-sub {
+  font-size: 21rpx;
+  color: #94a3b8;
+}
+
+.voice-pack-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14rpx;
+}
+
+.voice-pack-card {
+  padding: 16rpx 18rpx;
+  border-radius: 18rpx;
+  background: rgba(15, 23, 42, 0.72);
+  border: 2rpx solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.voice-pack-active {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.24) 0%, rgba(245, 158, 11, 0.2) 100%);
+  border-color: rgba(244, 114, 182, 0.85);
+  box-shadow: 0 6rpx 18rpx rgba(236, 72, 153, 0.24);
+}
+
+.voice-pack-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8rpx;
+}
+
+.voice-pack-name {
+  font-size: 26rpx;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.voice-pack-tag {
+  font-size: 19rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 999rpx;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.18);
+}
+
+.voice-pack-active .voice-pack-tag {
+  color: #1b1206;
+  background: #fbbf24;
+  font-weight: 700;
+}
+
+.voice-pack-desc {
+  font-size: 21rpx;
+  color: #cbd5e1;
+}
+

@@ -222,10 +222,13 @@ function buildHandVM(hand, levelRank, autoMode, manualColumns, selectedSet, trib
   const opts = options || {};
   const isLandscape = Boolean(opts.landscape);
   const colCount = columns.length;
+  const maxStack = columns.reduce((m, c) => Math.max(m, c.cards.length), 1);
   let cw;
+  let ch;
   let vs;
   let unit;
   let avail;
+  let availH;
   let gap;
   let buffer;
   let rankFont;
@@ -233,61 +236,77 @@ function buildHandVM(hand, levelRank, autoMode, manualColumns, selectedSet, trib
   let centerFont;
   let badgeFont;
 
-  let ch;
   if (isLandscape) {
     const winW = Math.max(320, Number(opts.windowWidth) || 844);
     const winH = Math.max(260, Number(opts.windowHeight) || 390);
     unit = 'px';
-    const byHeight = Math.round(Math.max(40, Math.min(58, winH * 0.148)));
-    const byWidth = Math.round(Math.max(36, Math.min(58, winW * 0.072)));
-    cw = Math.min(byHeight, byWidth);
-    if (colCount <= 5) cw += 4;
-    if (colCount <= 3) cw += 2;
-    cw = Math.max(36, Math.min(59, cw));
-    ch = Math.round(cw * 1.38);
-    const maxStack = columns.reduce((m, c) => Math.max(m, c.cards.length), 1);
-    const maxColH = Math.max(ch + 16, Math.round(winH * 0.44));
-    const rawVs = Math.max(15, Math.round(cw * 0.36));
-    vs =
-      maxStack > 1
-        ? Math.max(13, Math.min(rawVs, Math.floor((maxColH - ch) / (maxStack - 1))))
-        : rawVs;
-    rankFont = Math.max(13, Math.round(cw * 0.34));
-    suitFont = Math.max(11, Math.round(cw * 0.27));
-    centerFont = Math.round(cw * 0.56);
-    badgeFont = Math.max(9, Math.round(cw * 0.21));
-    avail = Math.max(280, winW - 24);
+    // 手牌可用宽度（页面左右各 8px 内边距）
+    avail = Math.max(240, winW - 16);
+    // 手牌区高度预算：给顶部 HUD、牌桌、操作栏、底部 dock 留出空间
+    const handBudgetH = Math.max(92, Math.min(Math.round(winH * 0.46), winH - 152));
+    availH = Math.max(66, handBudgetH - 30);
     gap = 6;
     buffer = 4;
+    const baseCw = Math.max(38, Math.min(58, Math.round(Math.min(winH * 0.148, winW * 0.072))));
+    // 列数多时限制宽度，列很长时同步缩小牌宽，保证总宽/总高都不会冲出屏幕
+    const widthLimitCw = Math.floor(avail / (1 + Math.max(0, colCount - 1) * 0.42));
+    const heightLimitCw = Math.floor(Math.max(30, availH - buffer) / (1.38 + Math.max(0, maxStack - 1) * 0.34));
+    cw = Math.max(20, Math.min(baseCw, widthLimitCw, heightLimitCw));
+    if (colCount <= 4) cw = Math.min(58, cw + 3, widthLimitCw, heightLimitCw + 4);
+    cw = Math.max(20, Math.min(58, cw));
+    ch = Math.max(26, Math.round(cw * 1.38));
+    const rawVs = Math.max(8, Math.round(cw * 0.36));
+    if (maxStack > 1) {
+      const fitVs = Math.floor(Math.max(4, availH - ch - buffer) / (maxStack - 1));
+      vs = Math.max(3, Math.min(rawVs, fitVs));
+    } else {
+      vs = rawVs;
+    }
+    rankFont = Math.max(9, Math.round(cw * 0.34));
+    suitFont = Math.max(8, Math.round(cw * 0.27));
+    centerFont = Math.round(cw * 0.56);
+    badgeFont = Math.max(7, Math.round(cw * 0.21));
   } else {
     unit = 'rpx';
-    if (colCount <= 8) {
-      cw = 78;
-      vs = 44;
-    } else if (colCount <= 10) {
-      cw = 66;
-      vs = 40;
-    } else if (colCount <= 12) {
-      cw = 58;
-      vs = 38;
-    } else {
-      cw = 50;
-      vs = 36;
-    }
-    ch = Math.round(cw * 1.38);
-    rankFont = Math.max(20, Math.round(cw * 0.35));
-    suitFont = Math.max(18, Math.round(cw * 0.3));
-    centerFont = Math.round(cw * 0.6);
-    badgeFont = Math.max(16, Math.round(cw * 0.24));
-    avail = 716;
+    const winW = Math.max(320, Number(opts.windowWidth) || 375);
+    const winH = Math.max(480, Number(opts.windowHeight) || 667);
+    const winHrpx = Math.round((winH / winW) * 750);
+    avail = 718;
+    // 竖屏手牌高度预算：避免长牌组（同花顺/多张自组列）把操作栏或底栏顶出屏幕
+    const handBudgetH = Math.max(260, Math.min(Math.round(winHrpx * 0.34), Math.round(winHrpx * 0.46)));
+    availH = Math.max(200, handBudgetH - 44);
     gap = 8;
     buffer = 10;
+    let baseCw;
+    if (colCount <= 8) baseCw = 78;
+    else if (colCount <= 10) baseCw = 66;
+    else if (colCount <= 12) baseCw = 58;
+    else baseCw = 50;
+    const widthLimitCw = Math.floor(avail / (1 + Math.max(0, colCount - 1) * 0.42));
+    const heightLimitCw = Math.floor(Math.max(36, availH - buffer) / (1.38 + Math.max(0, maxStack - 1) * 0.34));
+    cw = Math.max(24, Math.min(baseCw, widthLimitCw, heightLimitCw));
+    if (colCount <= 4) cw = Math.min(baseCw, cw + 4, widthLimitCw);
+    cw = Math.max(24, cw);
+    ch = Math.round(cw * 1.38);
+    const rawVs = cw <= 58 ? 38 : 44;
+    if (maxStack > 1) {
+      const fitVs = Math.floor(Math.max(4, availH - ch - buffer) / (maxStack - 1));
+      vs = Math.max(4, Math.min(rawVs, fitVs));
+    } else {
+      vs = rawVs;
+    }
+    rankFont = Math.max(16, Math.round(cw * 0.35));
+    suitFont = Math.max(14, Math.round(cw * 0.3));
+    centerFont = Math.round(cw * 0.6);
+    badgeFont = Math.max(13, Math.round(cw * 0.24));
   }
+
+  // 总宽度严格适配可视宽度：列数再多也按可用宽度压缩叠压步长
   let step = cw + gap;
   if (colCount > 1) {
-    step = Math.min(cw + gap, Math.floor((avail - cw) / (colCount - 1)));
+    const fitStep = Math.floor((avail - cw) / (colCount - 1));
+    step = Math.min(cw + gap, Math.max(4, fitStep));
   }
-  if (isLandscape) step = Math.max(Math.floor(cw * 0.54), step);
   const overlap = cw - step;
 
   return columns.map((col, colIdx) => {

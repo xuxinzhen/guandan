@@ -43,7 +43,7 @@
   </view>
 </template>
 
-<view class="game {{tableShake ? 'table-shake' : ''}} {{isLandscape ? 'is-landscape' : ''}}">
+<view class="game {{tableShake ? 'table-shake' : ''}} {{isLandscape ? 'is-landscape' : ''}}" style="{{gameStyle}}">
   <view class="felt"></view>
   <view class="felt-spotlight"></view>
   <view class="felt-frame"></view>
@@ -139,6 +139,16 @@
         <template is="zoneTpl" data="{{zone: right.zone, zoneClass: 'zone-side'}}" />
       </view>
     </view>
+
+    <!-- 出牌特效：跟随出牌玩家的出牌区，不再固定盖在画面正中 -->
+    <view class="vfx vfx-slot-{{vfx.slot}}" wx:if="{{vfx}}">
+      <view class="vfx-flash vfx-flash-{{vfx.kind}}"></view>
+      <view class="vfx-stage">
+        <view class="vfx-ring vfx-ring-{{vfx.kind}}"></view>
+        <view class="vfx-title vfx-title-{{vfx.kind}}">{{vfx.title}}</view>
+        <view class="vfx-sub" wx:if="{{vfx.subtitle}}">{{vfx.subtitle}}</view>
+      </view>
+    </view>
   </view>
 
   <!-- 操作按钮 -->
@@ -209,7 +219,7 @@
   </view>
 
   <!-- 底部工具条 -->
-  <view class="dock">
+  <view class="dock" style="{{dockStyle}}">
     <view class="dock-me" wx:if="{{isLandscape}}">
       <view class="dock-me-avatar">
         <image class="dock-me-avatar-img" wx:if="{{myAvatar}}" src="{{myAvatar}}" mode="aspectFill" />
@@ -271,13 +281,7 @@
     </view>
   </view>
 
-  <!-- 出牌特效 -->
-  <view class="vfx" wx:if="{{vfx}}">
-    <view class="vfx-flash vfx-flash-{{vfx.kind}}"></view>
-    <view class="vfx-ring vfx-ring-{{vfx.kind}}"></view>
-    <view class="vfx-title vfx-title-{{vfx.kind}}">{{vfx.title}}</view>
-    <view class="vfx-sub" wx:if="{{vfx.subtitle}}">{{vfx.subtitle}}</view>
-  </view>
+  <!-- 出牌特效已内置于牌桌区域，按出牌座位定位 -->
 
   <!-- 结算弹窗 -->
   <view class="modal-mask" wx:if="{{roundResult}}">

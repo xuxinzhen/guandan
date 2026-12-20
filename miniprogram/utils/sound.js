@@ -87,6 +87,18 @@ class SoundEngine {
     this.audioOptionsSet = false;
     this.interruptionBound = false;
 
+    // 音频自愈：BGM 轮询看门狗 / 语音卡死看门狗 / 错误重建
+    this.audioWatchTimer = null;
+    this.bgmRetryTimer = null;
+    this.bgmRestartTimer = null;
+    this.bgmErrorCount = 0;
+    this.bgmLastTime = -1;
+    this.bgmStallTicks = 0;
+    this.voiceWatchTimer = null;
+    this.voiceStartedAt = 0;
+    this.voicePlaySeq = 0;
+    this.voiceErrorCount = 0;
+
     // WebAudio SFX
     this.audioCtx = null;
     this.sfxGain = null;
@@ -153,6 +165,75 @@ class SoundEngine {
     this.listenInterruptions();
     this.ensureSfxContext();
     this.resumeSfxContext();
+    this.startAudioWatchdog();
+  }
+
+  /** 周期性自愈：Android 上 InnerAudioContext / WebAudio 偶发静默失效时自动恢复 */
+  startAudioWatchdog() {
+    if (this.audioWatchTimer || !hasWx()) return;
+    try {
+      this.audioWatchTimer = setInterval(() => this.audioWatchdogTick(), 2500);
+      if (this.audioWatchTimer && typeof this.audioWatchTimer.unref === 'function') {
+        this.audioWatchTimer.unref();
+      }
+    } catch (e) {
+      this.audioWatchTimer = null;
+    }
+  }
+
+  audioWatchdogTick() {
+    // WebAudio 上下文被系统挂起时主动唤醒
+    if (this.audioCtx) {
+      try {
+        if (this.audioCtx.state === 'suspended' || this.audioCtx.state === 'interrupted') {
+          this.resumeSfxContext();
+        } else if (this.audioCtx.state === 'closed') {
+          this.audioCtx = null;
+          this.sfxGain = null;
+          this.sfxUnavailable = false;
+          this.ensureSfxContext();
+        }
+      } catch (e) {}
+    }
+    if (!this.unlocked || this.pausedByHide || this.systemInterrupted) return;
+    if (this.bgmEnabled && this.bgmVolume > 0) {
+      let needRestart = false;
+      if (!this.bgmCtx || !this.bgmPlaying) {
+        needRestart = !this.bgmPlaying;
+      } else {
+        try {
+          if (this.bgmCtx.paused === true) needRestart = true;
+          // 部分 Android 机型 paused 标志不准：音乐进度连续多拍不前进视为卡死
+          const curTime = Number(this.bgmCtx.currentTime);
+          if (!needRestart && isFinite(curTime)) {
+            if (this.bgmLastTime >= 0 && Math.abs(curTime - this.bgmLastTime) < 0.02) {
+              this.bgmStallTicks += 1;
+            } else {
+              this.bgmStallTicks = 0;
+            }
+            this.bgmLastTime = curTime;
+            if (this.bgmStallTicks >= 3) {
+              this.bgmStallTicks = 0;
+              this.bgmLastTime = -1;
+              needRestart = true;
+              // 进度卡死时直接重建实例
+              this.resetBgmCtx();
+            }
+          }
+        } catch (e) {}
+      }
+      if (needRestart) {
+        this.bgmPlaying = false;
+        this.startBgm(true);
+      }
+    }
+    // 语音看门狗：单条语音回调丢失时主动释放，避免后续语音永远排队
+    if (this.activeVoiceKey && this.voiceStartedAt && Date.now() - this.voiceStartedAt > 7000) {
+      this.activeVoiceKey = null;
+      this.voiceStartedAt = 0;
+      this.clearVoiceWatch();
+      this.flushQueuedVoice();
+    }
   }
 
   loadPersistedMix() {
@@ -246,6 +327,7 @@ class SoundEngine {
     this.ensureAudioOptions();
     this.ensureSfxContext();
     this.resumeSfxContext();
+    this.startAudioWatchdog();
     if (this.bgmEnabled && this.bgmVolume > 0) this.startBgm();
   }
 
@@ -259,10 +341,17 @@ class SoundEngine {
     this.pausedByHide = false;
     this.systemInterrupted = false;
     this.ensureAudioOptions();
+    this.startAudioWatchdog();
     this.resumeSfxContext();
-    if (this.unlocked && this.bgmEnabled && this.bgmVolume > 0 && !this.bgmPlaying) {
-      // 后台切回：从暂停处继续播放（若暂停标志未及时更新也能恢复）
-      this.startBgm(true);
+    if (this.unlocked && this.bgmEnabled && this.bgmVolume > 0) {
+      // 后台切回：只要没有真的在播就续播（兼容部分 Android 机型暂停事件丢失）
+      let needResume = !this.bgmPlaying;
+      if (!needResume && this.bgmCtx) {
+        try {
+          if (this.bgmCtx.paused === true) needResume = true;
+        } catch (e) {}
+      }
+      if (needResume) this.startBgm(true);
     }
   }
 
@@ -287,31 +376,82 @@ class SoundEngine {
       ctx.loop = true;
       ctx.volume = this.effectiveBgmGain();
       ctx.onPlay(() => {
+        if (this.bgmCtx !== ctx) return;
         this.bgmPlaying = true;
+        this.bgmErrorCount = 0;
+        this.bgmLastTime = -1;
+        this.bgmStallTicks = 0;
       });
       ctx.onPause(() => {
+        if (this.bgmCtx !== ctx) return;
         this.bgmPlaying = false;
       });
       ctx.onStop(() => {
+        if (this.bgmCtx !== ctx) return;
         this.bgmPlaying = false;
       });
       ctx.onEnded(() => {
+        if (this.bgmCtx !== ctx) return;
         this.bgmPlaying = false;
         // loop 失效兜底：按需续播（不掐断正在播放的实例）
         if (this.canPlayBgm()) {
-          setTimeout(() => {
-            if (this.canPlayBgm()) this.startBgm(true);
-          }, 40);
+          if (this.bgmRestartTimer) clearTimeout(this.bgmRestartTimer);
+          this.bgmRestartTimer = setTimeout(() => {
+            this.bgmRestartTimer = null;
+            if (this.canPlayBgm() && (!this.bgmCtx || !this.bgmPlaying)) {
+              this.bgmPlaying = false;
+              this.startBgm(true);
+            }
+          }, 60);
+          if (this.bgmRestartTimer && typeof this.bgmRestartTimer.unref === 'function') {
+            this.bgmRestartTimer.unref();
+          }
         }
       });
       ctx.onError(() => {
+        if (this.bgmCtx !== ctx) return;
+        // 音频实例失效（如系统回收、解码异常）：销毁重建并退避续播，避免 BGM 突然消失
         this.bgmPlaying = false;
+        this.bgmCtx = null;
+        this.bgmErrorCount += 1;
+        try {
+          if (typeof ctx.destroy === 'function') ctx.destroy();
+        } catch (e) {}
+        const delay = Math.min(5000, 250 * Math.pow(2, Math.min(4, this.bgmErrorCount)));
+        this.scheduleBgmRecovery(delay);
       });
       this.bgmCtx = ctx;
     } catch (e) {
       this.bgmCtx = null;
     }
     return this.bgmCtx;
+  }
+
+  scheduleBgmRecovery(delay) {
+    if (this.bgmRetryTimer) return;
+    const wait = Math.max(80, Number(delay) || 300);
+    this.bgmRetryTimer = setTimeout(() => {
+      this.bgmRetryTimer = null;
+      if (!this.canPlayBgm()) return;
+      this.bgmPlaying = false;
+      this.startBgm(true);
+    }, wait);
+    if (this.bgmRetryTimer && typeof this.bgmRetryTimer.unref === 'function') {
+      this.bgmRetryTimer.unref();
+    }
+  }
+
+  resetBgmCtx() {
+    const ctx = this.bgmCtx;
+    this.bgmCtx = null;
+    this.bgmPlaying = false;
+    this.bgmLastTime = -1;
+    this.bgmStallTicks = 0;
+    if (ctx) {
+      try {
+        if (typeof ctx.destroy === 'function') ctx.destroy();
+      } catch (e) {}
+    }
   }
 
   startBgm(forceRestart) {
@@ -338,11 +478,18 @@ class SoundEngine {
       ctx.play();
     } catch (e) {
       this.bgmPlaying = false;
+      this.scheduleBgmRecovery(400);
     }
   }
 
   pauseBgm() {
     this.bgmPlaying = false;
+    this.bgmLastTime = -1;
+    this.bgmStallTicks = 0;
+    if (this.bgmRestartTimer) {
+      clearTimeout(this.bgmRestartTimer);
+      this.bgmRestartTimer = null;
+    }
     if (!this.bgmCtx) return;
     try {
       this.bgmCtx.pause();
@@ -356,6 +503,13 @@ class SoundEngine {
     const ctx = this.audioCtx;
     if (!ctx) return;
     try {
+      if (ctx.state === 'closed') {
+        this.audioCtx = null;
+        this.sfxGain = null;
+        this.sfxUnavailable = false;
+        this.ensureSfxContext();
+        return;
+      }
       if (typeof ctx.resume === 'function' && (ctx.state === 'suspended' || ctx.state === 'interrupted')) {
         const ret = ctx.resume();
         if (ret && typeof ret.catch === 'function') ret.catch(() => {});
@@ -374,18 +528,72 @@ class SoundEngine {
       const ctx = wx.createInnerAudioContext({ useWebAudioImplement: false });
       ctx.volume = this.effectiveVoiceGain();
       ctx.onEnded(() => {
-        this.activeVoiceKey = null;
-        this.flushQueuedVoice();
+        if (this.voiceCtx !== ctx) return;
+        this.finishVoicePlayback(false);
       });
       ctx.onError(() => {
-        this.activeVoiceKey = null;
-        this.flushQueuedVoice();
+        if (this.voiceCtx !== ctx) return;
+        this.finishVoicePlayback(true);
       });
+      // 显式 stop 也会触发 onStop：不要把新一次播报的状态清掉，这里不作处理
       this.voiceCtx = ctx;
     } catch (e) {
       this.voiceCtx = null;
     }
     return this.voiceCtx;
+  }
+
+  /** 语音播放结束（正常或失败）后的清理与队列续播 */
+  finishVoicePlayback(failed) {
+    if (!failed && this.activeVoiceKey && this.voiceStartedAt && Date.now() - this.voiceStartedAt < 150) {
+      // 旧实例被 stop 后迟到的 onEnded，忽略，避免误清刚开启的新播报
+      return;
+    }
+    this.clearVoiceWatch();
+    this.activeVoiceKey = null;
+    this.voiceStartedAt = 0;
+    if (failed) {
+      this.voiceErrorCount += 1;
+      // 语音上下文损坏时重建，避免一次异常后长期无声
+      this.resetVoiceCtx();
+    } else {
+      this.voiceErrorCount = 0;
+    }
+    this.flushQueuedVoice();
+  }
+
+  resetVoiceCtx() {
+    const ctx = this.voiceCtx;
+    this.voiceCtx = null;
+    if (ctx) {
+      try {
+        if (typeof ctx.destroy === 'function') ctx.destroy();
+      } catch (e) {}
+    }
+  }
+
+  clearVoiceWatch() {
+    if (this.voiceWatchTimer) {
+      clearTimeout(this.voiceWatchTimer);
+      this.voiceWatchTimer = null;
+    }
+  }
+
+  /** 单条语音最长约 5 秒；超时仍未收到 onEnded 时主动释放，防止语音永久卡死 */
+  armVoiceWatch(key) {
+    this.clearVoiceWatch();
+    const seq = this.voicePlaySeq;
+    this.voiceWatchTimer = setTimeout(() => {
+      this.voiceWatchTimer = null;
+      if (this.voicePlaySeq !== seq) return;
+      if (this.activeVoiceKey !== key) return;
+      this.activeVoiceKey = null;
+      this.voiceStartedAt = 0;
+      this.flushQueuedVoice();
+    }, 7000);
+    if (this.voiceWatchTimer && typeof this.voiceWatchTimer.unref === 'function') {
+      this.voiceWatchTimer.unref();
+    }
   }
 
   isHighPriorityVoice(key) {
@@ -406,6 +614,7 @@ class SoundEngine {
 
   stopActiveVoice() {
     this.queuedVoiceKey = null;
+    this.clearVoiceWatch();
     if (this.queueTimer) {
       clearTimeout(this.queueTimer);
       this.queueTimer = null;
@@ -418,6 +627,7 @@ class SoundEngine {
       }
     }
     this.activeVoiceKey = null;
+    this.voiceStartedAt = 0;
   }
 
   flushQueuedVoice() {
@@ -427,8 +637,10 @@ class SoundEngine {
     if (this.queueTimer) clearTimeout(this.queueTimer);
     this.queueTimer = setTimeout(() => {
       this.queueTimer = null;
+      if (this.activeVoiceKey) return;
       this.playVoiceKeyNow(nextKey);
     }, 60);
+    if (this.queueTimer && typeof this.queueTimer.unref === 'function') this.queueTimer.unref();
   }
 
   playVoiceKey(key) {
@@ -436,10 +648,18 @@ class SoundEngine {
     const ctx = this.ensureVoiceCtx();
     if (!ctx) return;
     if (this.activeVoiceKey) {
-      // 高优先级播报不被“不出”打断
-      if (this.isHighPriorityVoice(this.activeVoiceKey) && this.isPassVoice(key)) return;
-      this.queuedVoiceKey = key;
-      return;
+      // 兜底：即使 onEnded 丢失，也不能让 activeVoiceKey 永久占位
+      if (this.voiceStartedAt && Date.now() - this.voiceStartedAt > 7000) {
+        this.clearVoiceWatch();
+        this.activeVoiceKey = null;
+        this.voiceStartedAt = 0;
+      } else {
+        // 高优先级播报不被“不出”打断
+        if (this.isHighPriorityVoice(this.activeVoiceKey) && this.isPassVoice(key)) return;
+        this.queuedVoiceKey = key;
+        if (!this.voiceWatchTimer) this.armVoiceWatch(this.activeVoiceKey);
+        return;
+      }
     }
     this.playVoiceKeyNow(key);
   }
@@ -448,14 +668,20 @@ class SoundEngine {
     if (!this.voiceEnabled || this.voiceVolume <= 0 || !key) return;
     const ctx = this.ensureVoiceCtx();
     if (!ctx) return;
+    this.voicePlaySeq += 1;
     this.activeVoiceKey = key;
+    this.voiceStartedAt = Date.now();
+    this.armVoiceWatch(key);
     try {
       ctx.stop();
       ctx.src = `${VOICE_BASE}/${this.voicePack || DEFAULT_VOICE_PACK}/${key}.mp3`;
       ctx.volume = this.effectiveVoiceGain();
       ctx.play();
     } catch (e) {
+      this.clearVoiceWatch();
       this.activeVoiceKey = null;
+      this.voiceStartedAt = 0;
+      this.resetVoiceCtx();
     }
   }
 
@@ -629,7 +855,14 @@ class SoundEngine {
   // ==================== WebAudio 合成音效 ====================
 
   ensureSfxContext() {
-    if (this.audioCtx || this.sfxUnavailable) return this.audioCtx;
+    if (this.sfxUnavailable) return null;
+    if (this.audioCtx) {
+      try {
+        if (this.audioCtx.state !== 'closed') return this.audioCtx;
+      } catch (e) {}
+      this.audioCtx = null;
+      this.sfxGain = null;
+    }
     if (!hasWx() || typeof wx.createWebAudioContext !== 'function') {
       this.sfxUnavailable = true;
       return null;
@@ -672,6 +905,8 @@ class SoundEngine {
 
   playTone(freq, duration, type, volume, delay, endFreq) {
     if (!this.sfxEnabled || this.sfxVolume <= 0) return;
+    this.ensureSfxContext();
+    this.resumeSfxContext();
     const ctx = this.audioCtx;
     if (!ctx || !this.sfxGain) return;
     try {
@@ -697,6 +932,8 @@ class SoundEngine {
 
   playNoiseBurst(duration, filterFreq, volume, delay, q) {
     if (!this.sfxEnabled || this.sfxVolume <= 0) return;
+    this.ensureSfxContext();
+    this.resumeSfxContext();
     const ctx = this.audioCtx;
     if (!ctx || !this.sfxGain || !this.noiseBuffer) return;
     try {

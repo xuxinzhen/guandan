@@ -55,6 +55,27 @@ function getWindowMetrics(overrides) {
   const capsuleInsetRight = Math.min(rawInset, Math.round(windowWidth * 0.35));
   const isLandscape = windowWidth > windowHeight;
 
+  // 底部手势区/系统导航栏高度（Android 横屏时用于抬高底栏，避免被小白条遮挡）
+  let safeBottomInset = 0;
+  try {
+    const sa = info.safeArea;
+    const screenH = Number(info.screenHeight) || 0;
+    if (sa && screenH > 0 && Number(sa.bottom) > 0) {
+      const raw = Math.round(screenH - Number(sa.bottom));
+      if (raw > 0 && raw <= 60) safeBottomInset = raw;
+    }
+    const insets = info.safeAreaInsets;
+    if (insets && Number(insets.bottom) > 0) {
+      const b = Math.round(Number(insets.bottom));
+      if (b > 0 && b <= 60) safeBottomInset = Math.max(safeBottomInset, b);
+    }
+  } catch (e) {
+    safeBottomInset = 0;
+  }
+
+  const screenW = Number(info.screenWidth) || Math.max(windowWidth, windowHeight);
+  const screenH = Number(info.screenHeight) || Math.min(windowWidth, windowHeight);
+
   return {
     windowWidth,
     windowHeight,
@@ -65,6 +86,8 @@ function getWindowMetrics(overrides) {
     capsuleHeight,
     capsuleLeft,
     capsuleInsetRight,
+    safeBottomInset,
+    screenShortSide: Math.max(0, Math.round(Math.min(screenW, screenH))),
     // 自定义导航栏内容起始位置（与胶囊按钮同一行对齐）
     navTop: Math.max(4, Math.round(capsuleTop)),
     navRowHeight: Math.max(32, Math.round(capsuleHeight)),

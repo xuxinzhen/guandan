@@ -1026,10 +1026,12 @@ page {
 
 .hand-row {
   width: 100%;
+  max-width: 100%;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   padding: 10rpx 0 46rpx;
+  box-sizing: border-box;
 }
 
 .hcol {
@@ -1360,15 +1362,16 @@ page {
   color: #e7efe9;
 }
 
-/* ---------- 中央提示 ---------- */
+/* ---------- 中央提示（提示建议/系统通知统一靠下，避免遮挡操作按钮） ---------- */
 .notice {
   position: fixed;
   left: 50%;
-  top: 44%;
-  transform: translate(-50%, -50%);
+  top: auto;
+  bottom: calc(118rpx + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
   z-index: 40;
   max-width: 600rpx;
-  padding: 16rpx 28rpx;
+  padding: 14rpx 26rpx;
   border-radius: 18rpx;
   background: rgba(4, 12, 9, 0.92);
   border: 2rpx solid rgba(251, 191, 36, 0.4);
@@ -1421,9 +1424,9 @@ page {
   color: #d9e6de;
 }
 
-/* ---------- 出牌特效 ---------- */
+/* ---------- 出牌特效（定位在出牌玩家对应的出牌区，不再固定屏幕正中央） ---------- */
 .vfx {
-  position: fixed;
+  position: absolute;
   left: 0;
   top: 0;
   right: 0;
@@ -1434,6 +1437,39 @@ page {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+}
+
+.vfx-slot-top {
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 2rpx;
+}
+
+.vfx-slot-bottom {
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 2rpx;
+}
+
+.vfx-slot-left {
+  align-items: flex-start;
+  justify-content: center;
+  padding-left: 6rpx;
+}
+
+.vfx-slot-right {
+  align-items: flex-end;
+  justify-content: center;
+  padding-right: 6rpx;
+}
+
+.vfx-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
 }
 
 .vfx-flash {
@@ -1468,7 +1504,7 @@ page {
 .vfx-ring {
   position: absolute;
   left: 50%;
-  top: 46%;
+  top: 50%;
   width: 220rpx;
   height: 220rpx;
   margin-left: -110rpx;
@@ -1496,6 +1532,7 @@ page {
   color: #fde68a;
   text-shadow: 0 0 28rpx rgba(251, 191, 36, 0.75), 0 8rpx 0 rgba(120, 53, 15, 0.85), 0 12rpx 30rpx rgba(0, 0, 0, 0.55);
   animation: vfxTitle 0.95s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
+  white-space: nowrap;
 }
 
 .vfx-title-bomb,
@@ -1516,6 +1553,44 @@ page {
   color: #fff7e6;
   text-shadow: 0 4rpx 14rpx rgba(0, 0, 0, 0.7);
   animation: vfxSub 1s ease-out forwards;
+}
+
+/* 左右两侧出牌区较窄：字号与光环同步缩小，避免压到中间牌桌或出界 */
+.vfx-slot-left .vfx-title,
+.vfx-slot-right .vfx-title {
+  font-size: 56rpx;
+  letter-spacing: 2rpx;
+}
+
+.vfx-slot-left .vfx-title-bomb,
+.vfx-slot-right .vfx-title-bomb,
+.vfx-slot-left .vfx-title-four_jokers,
+.vfx-slot-right .vfx-title-four_jokers {
+  font-size: 66rpx;
+}
+
+.vfx-slot-left .vfx-title-straight_flush,
+.vfx-slot-right .vfx-title-straight_flush {
+  font-size: 54rpx;
+}
+
+.vfx-slot-left .vfx-sub,
+.vfx-slot-right .vfx-sub {
+  margin-top: 2rpx;
+  max-width: 170rpx;
+  font-size: 19rpx;
+  letter-spacing: 0;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.vfx-slot-left .vfx-ring,
+.vfx-slot-right .vfx-ring {
+  width: 130rpx;
+  height: 130rpx;
+  margin-left: -65rpx;
+  margin-top: -65rpx;
+  border-width: 4rpx;
 }
 
 /* ---------- 结算弹窗 ---------- */
@@ -2101,6 +2176,10 @@ page {
   padding-right: env(safe-area-inset-right);
   padding-bottom: 0;
   background: #0a2119;
+}
+
+.game.is-landscape .felt {
+  bottom: -60px;
 }
 
 .game.is-landscape .felt-frame {
@@ -2850,12 +2929,13 @@ page {
 
 /* 提示、级牌、特效 */
 .game.is-landscape .notice {
-  top: 42%;
-  max-width: 60vw;
-  padding: 6px 14px;
+  top: auto;
+  bottom: 42px;
+  max-width: 70vw;
+  padding: 5px 12px;
   border-radius: 9px;
   border-width: 1px;
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .game.is-landscape .level-intro {
@@ -2882,6 +2962,24 @@ page {
   border-width: 3px;
 }
 
+.game.is-landscape .vfx-slot-top {
+  justify-content: flex-start;
+  padding-top: 0;
+}
+
+.game.is-landscape .vfx-slot-bottom {
+  justify-content: flex-end;
+  padding-bottom: 0;
+}
+
+.game.is-landscape .vfx-slot-left {
+  padding-left: 2px;
+}
+
+.game.is-landscape .vfx-slot-right {
+  padding-right: 2px;
+}
+
 .game.is-landscape .vfx-title {
   font-size: 50px;
   letter-spacing: 4px;
@@ -2900,6 +2998,41 @@ page {
   margin-top: 2px;
   font-size: 13px;
   letter-spacing: 1px;
+}
+
+.game.is-landscape .vfx-slot-left .vfx-title,
+.game.is-landscape .vfx-slot-right .vfx-title {
+  font-size: 28px;
+  letter-spacing: 1px;
+}
+
+.game.is-landscape .vfx-slot-left .vfx-title-bomb,
+.game.is-landscape .vfx-slot-right .vfx-title-bomb,
+.game.is-landscape .vfx-slot-left .vfx-title-four_jokers,
+.game.is-landscape .vfx-slot-right .vfx-title-four_jokers {
+  font-size: 34px;
+}
+
+.game.is-landscape .vfx-slot-left .vfx-title-straight_flush,
+.game.is-landscape .vfx-slot-right .vfx-title-straight_flush {
+  font-size: 27px;
+}
+
+.game.is-landscape .vfx-slot-left .vfx-sub,
+.game.is-landscape .vfx-slot-right .vfx-sub {
+  max-width: 132px;
+  font-size: 10px;
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+
+.game.is-landscape .vfx-slot-left .vfx-ring,
+.game.is-landscape .vfx-slot-right .vfx-ring {
+  width: 68px;
+  height: 68px;
+  margin-left: -34px;
+  margin-top: -34px;
+  border-width: 2px;
 }
 
 /* 弹窗 */

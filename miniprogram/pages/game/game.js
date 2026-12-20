@@ -144,6 +144,8 @@ Page({
     isLandscape: false,
     hudStyle: '',
     hudRowStyle: '',
+    dockStyle: '',
+    gameStyle: '',
     turnTimerOn: false,
     turnSec: 0,
     turnHurry: false,
@@ -212,6 +214,7 @@ Page({
     this._layout = layout;
     this._isLandscape = layout.isLandscape;
     const hudStyles = this.buildHudStyles(layout, this._isLandscape);
+    this.applySystemChrome();
 
     // 受邀对局：直接点开分享卡片进入牌桌，或从大厅"应邀开局"进入
     const invitedBy = this.resolveInvitedBy(query);
@@ -225,6 +228,8 @@ Page({
       isLandscape: this._isLandscape,
       hudStyle: hudStyles.hudStyle,
       hudRowStyle: hudStyles.hudRowStyle,
+      dockStyle: this.buildDockStyle(layout, this._isLandscape),
+      gameStyle: this.buildGameStyle(layout, this._isLandscape),
     });
     // 首次从竖屏大厅进入横屏牌桌时，窗口尺寸与胶囊坐标是异步旋转完成的：
     // 注册尺寸监听并短暂轮询校准，避免首帧按竖屏旧尺寸计算导致页面显示不全。
@@ -726,6 +731,50 @@ Page({
 
   // ==================== 全屏 / 横竖屏布局 ====================
 
+  /** 让页面容器背景与牌桌深色底一致，减少系统手势区与页面之间的色差 */
+  applySystemChrome() {
+    if (typeof wx === 'undefined') return;
+    try {
+      if (typeof wx.setBackgroundColor === 'function') {
+        wx.setBackgroundColor({
+          backgroundColor: '#0a2119',
+          backgroundColorBottom: '#0a2119',
+          backgroundColorTop: '#0a2119',
+        });
+      }
+    } catch (e) {}
+    try {
+      if (typeof wx.setNavigationBarColor === 'function') {
+        wx.setNavigationBarColor({
+          frontColor: '#ffffff',
+          backgroundColor: '#0a2119',
+          animation: { duration: 0, timingFunc: 'linear' },
+        });
+      }
+    } catch (e) {}
+  },
+
+  /** 底部工具条留白：横屏时按 Android 手势区高度抬高，避免按钮被手势条覆盖 */
+  buildDockStyle(layout, isLandscape) {
+    if (!isLandscape) return '';
+    const safeBottom = Math.max(0, Math.min(36, Math.round(Number(layout && layout.safeBottomInset) || 0)));
+    return `padding-bottom:${Math.max(3, safeBottom + 3)}px;`;
+  },
+
+  /**
+   * 横屏沉浸式铺底：窗口高度若未包含系统手势区，向下多铺一截同色背景，
+   * 让手势区不再露出一条纯黑底；内容盒高度保持不变，底栏不会被挤出屏幕。
+   */
+  buildGameStyle(layout, isLandscape) {
+    if (!isLandscape) return '';
+    const shortSide = Math.round(Number(layout && layout.screenShortSide) || 0);
+    const winH = Math.round(Number(layout && layout.windowHeight) || 0);
+    if (!shortSide || !winH) return '';
+    const bleed = Math.max(0, Math.min(56, shortSide - winH));
+    if (bleed <= 0) return '';
+    return `bottom:-${bleed}px;height:auto;padding-bottom:${bleed}px;`;
+  },
+
   buildHudStyles(layout, isLandscape) {
     const rightPad = Math.max(0, Math.round(layout.capsuleInsetRight || 0));
     if (isLandscape) {
@@ -764,6 +813,8 @@ Page({
       isLandscape: next.isLandscape,
       hudStyle: styles.hudStyle,
       hudRowStyle: styles.hudRowStyle,
+      dockStyle: this.buildDockStyle(next, next.isLandscape),
+      gameStyle: this.buildGameStyle(next, next.isLandscape),
     });
     if (this._state) this.refreshView();
   },
@@ -839,12 +890,14 @@ Page({
   },
 
   onShow() {
+    this.applySystemChrome();
     this.applyLayout(ui.getWindowMetrics());
     this.startLayoutSettle(1800);
   },
 
   onReady() {
     // 横屏旋转完成后再校准一次窗口与胶囊位置，消除底部黑边
+    this.applySystemChrome();
     this.applyLayout(ui.getWindowMetrics());
     this.startLayoutSettle(2000);
     if (this._layoutRecalcTimer) clearTimeout(this._layoutRecalcTimer);
@@ -1229,7 +1282,20 @@ Page({
     if (state.jiefengNotice && state.jiefengNotice !== this._prevJiefeng) {
       soundEngine.playJiefengChime();
       soundEngine.playEventVoice('jiefeng');
-      this.triggerVfx({ kind: 'jiefeng', title: '接风成功', subtitle: state.jiefengNotice }, 1050, false);
+      const jfSeat =
+        state.currentTurn !== null && state.currentTurn !== undefined
+          ? state.currentTurn
+          : state.lastComboSeat;
+      this.triggerVfx(
+        {
+          kind: 'jiefeng',
+          slot: this.seatSlotOf(jfSeat, state),
+          title: '接风成功',
+          subtitle: state.jiefengNotice,
+        },
+        1050,
+        false
+      );
     }
     this._prevJiefeng = state.jiefengNotice;
 
@@ -1356,6 +1422,20 @@ Page({
     this._hintActive = false;
   },
 
+  /** 计算座位相对当前玩家的牌桌方位：bottom / right / top / left */
+  seatSlotOf(seatIndex, state) {
+    const st = state || this._state;
+    const mySeat = st ? st.mySeat : 0;
+    const anchor = mySeat === 0 || mySeat === 1 || mySeat === 2 || mySeat === 3 ? mySeat : 0;
+    const seat = Number(seatIndex);
+    if (!isFinite(seat)) return 'bottom';
+    const rel = ((seat - anchor) % 4 + 4) % 4;
+    if (rel === 0) return 'bottom';
+    if (rel === 1) return 'right';
+    if (rel === 2) return 'top';
+    return 'left';
+  },
+
   detectActionEvents(state) {
     let newestTs = this._prevActionTs;
     let newestSeat = null;
@@ -1371,37 +1451,38 @@ Page({
     const act = newestSeat.lastAction;
     const actorName = String(newestSeat.name || '').replace(/\s*\(.*?\)/, '');
     const levelRank = state.currentLevelRank;
+    const slot = this.seatSlotOf(newestSeat.seatIndex, state);
 
     if (act.type === 'play' && act.combo) {
       const combo = act.combo;
       if (combo.type === 'four_jokers') {
         soundEngine.playFourJokersBlast();
         soundEngine.playComboVoice(combo, levelRank);
-        this.triggerVfx({ kind: 'four_jokers', title: '天王炸', subtitle: `${actorName} 霸气清场` }, 1150, true);
+        this.triggerVfx({ kind: 'four_jokers', slot, title: '天王炸', subtitle: `${actorName} 霸气清场` }, 1150, true);
       } else if (combo.type === 'straight_flush') {
         soundEngine.playStraightFlushFanfare();
         soundEngine.playComboVoice(combo, levelRank);
-        this.triggerVfx({ kind: 'straight_flush', title: '同花顺', subtitle: `${actorName} 绝杀同花` }, 1050, true);
+        this.triggerVfx({ kind: 'straight_flush', slot, title: '同花顺', subtitle: `${actorName} 绝杀同花` }, 1050, true);
       } else if (combo.type === 'bomb') {
         soundEngine.playBomb();
         soundEngine.playComboVoice(combo, levelRank);
-        this.triggerVfx({ kind: 'bomb', title: `${combo.cards.length}炸`, subtitle: `${actorName} 炸翻全场` }, 980, true);
+        this.triggerVfx({ kind: 'bomb', slot, title: `${combo.cards.length}炸`, subtitle: `${actorName} 炸翻全场` }, 980, true);
       } else if (combo.type === 'straight') {
         soundEngine.playStraightSweep();
         soundEngine.playComboVoice(combo, levelRank);
-        this.triggerVfx({ kind: 'straight', title: '顺子' }, 860, false);
+        this.triggerVfx({ kind: 'straight', slot, title: '顺子' }, 860, false);
       } else if (combo.type === 'tube') {
         soundEngine.playStraightSweep();
         soundEngine.playComboVoice(combo, levelRank);
-        this.triggerVfx({ kind: 'tube', title: '三连对' }, 860, false);
+        this.triggerVfx({ kind: 'tube', slot, title: '三连对' }, 860, false);
       } else if (combo.type === 'plate') {
         soundEngine.playStraightSweep();
         soundEngine.playComboVoice(combo, levelRank);
-        this.triggerVfx({ kind: 'plate', title: '钢板' }, 860, false);
+        this.triggerVfx({ kind: 'plate', slot, title: '钢板' }, 860, false);
       } else if (combo.type === 'full_house') {
         soundEngine.playCardSnap();
         soundEngine.playComboVoice(combo, levelRank);
-        this.triggerVfx({ kind: 'full_house', title: '三带二' }, 760, false);
+        this.triggerVfx({ kind: 'full_house', slot, title: '三带二' }, 760, false);
       } else {
         soundEngine.playCardSnap();
         soundEngine.playComboVoice(combo, levelRank);
@@ -1448,8 +1529,9 @@ Page({
   triggerVfx(vfx, duration, shake) {
     if (this._vfxTimer) clearTimeout(this._vfxTimer);
     if (this._vfxRafTimer) clearTimeout(this._vfxRafTimer);
+    const payload = Object.assign({ slot: 'bottom' }, vfx);
     const apply = () => {
-      this.setData({ vfx: Object.assign({ key: Date.now() }, vfx) });
+      this.setData({ vfx: Object.assign({ key: Date.now() }, payload) });
     };
     if (this.data.vfx) {
       this.setData({ vfx: null });

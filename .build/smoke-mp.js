@@ -431,6 +431,78 @@ const assert = (cond, msg) => {
   const colWidth = Number(String(game.data.columns[0].style).match(/width:([\d.]+)px/)[1]);
   assert(colWidth > 20 && colWidth < 60, '横屏单列宽度适配: ' + colWidth + 'px');
 
+  console.log('[牌桌] 长牌组 / 多列手牌自适应不出屏');
+  const gvMod = require(path.join(MP, 'utils/gameView.js'));
+  const makeTestCards = (n) =>
+    Array.from({ length: n }, (_, i) => ({
+      id: 't' + i,
+      suit: ['spades', 'hearts', 'clubs', 'diamonds'][i % 4],
+      rank: 2 + (i % 13),
+    }));
+  const parseStyleNum = (style, key, unit) => {
+    const m = String(style).match(new RegExp(key + ':(-?[\\d.]+)' + unit));
+    return m ? Number(m[1]) : 0;
+  };
+  const longHand = makeTestCards(27);
+  const longIds = longHand.slice(0, 16).map((c) => c.id);
+  const longCols = gvMod.buildHandVM(longHand, 2, 'rank', [longIds], new Set(), null, {
+    landscape: true,
+    windowWidth: 844,
+    windowHeight: 390,
+  });
+  let longMaxH = 0;
+  let longTotalW = 0;
+  longCols.forEach((col, idx) => {
+    const h = parseStyleNum(col.style, 'height', 'px');
+    const w = parseStyleNum(col.style, 'width', 'px');
+    const ml = parseStyleNum(col.style, 'margin-left', 'px');
+    if (h > longMaxH) longMaxH = h;
+    longTotalW += idx === 0 ? w : w + ml;
+  });
+  assert(longCols[0].cards.length >= 10, '存在超长自组列: ' + longCols[0].cards.length + ' 张');
+  assert(longMaxH <= Math.round(390 * 0.46), '横屏长牌组高度受控不出屏: ' + longMaxH + 'px');
+  assert(longTotalW <= 844, '横屏手牌总宽不超出窗口: ' + Math.round(longTotalW) + 'px');
+  const manyIds = longHand.slice(0, 22).map((c) => [c.id]);
+  const manyCols = gvMod.buildHandVM(longHand, 2, 'rank', manyIds, new Set(), null, {
+    landscape: true,
+    windowWidth: 667,
+    windowHeight: 375,
+  });
+  let manyW = 0;
+  manyCols.forEach((col, idx) => {
+    const w = parseStyleNum(col.style, 'width', 'px');
+    const ml = parseStyleNum(col.style, 'margin-left', 'px');
+    manyW += idx === 0 ? w : w + ml;
+  });
+  assert(manyCols.length >= 16, '手动多列手牌已生成: ' + manyCols.length + ' 列');
+  assert(manyW <= 667, '小屏横屏多列总宽不超出窗口: ' + Math.round(manyW) + 'px');
+  const portCols = gvMod.buildHandVM(longHand, 2, 'rank', [longIds], new Set(), null, {
+    landscape: false,
+    windowWidth: 375,
+    windowHeight: 667,
+  });
+  const portH = Math.max.apply(null, portCols.map((c) => parseStyleNum(c.style, 'height', 'rpx')));
+  assert(portH <= Math.round((667 / 375) * 750 * 0.34), '竖屏长牌组高度受控不出屏: ' + portH + 'rpx');
+
+  console.log('[牌桌] 出牌特效定位到出牌座位');
+  assert(
+    game.seatSlotOf(0, { mySeat: 0 }) === 'bottom' &&
+      game.seatSlotOf(1, { mySeat: 0 }) === 'right' &&
+      game.seatSlotOf(2, { mySeat: 0 }) === 'top' &&
+      game.seatSlotOf(3, { mySeat: 0 }) === 'left',
+    '四个座位方位映射正确'
+  );
+  game.setData({ vfx: null });
+  game.triggerVfx({ kind: 'bomb', slot: game.seatSlotOf(3, { mySeat: 0 }), title: '4炸' }, 500, false);
+  assert(game.data.vfx && game.data.vfx.slot === 'left', '左侧对手出牌特效定位在左侧出牌区');
+  game.setData({ vfx: null });
+  game.triggerVfx({ kind: 'bomb', slot: game.seatSlotOf(2, { mySeat: 0 }), title: '4炸' }, 500, false);
+  assert(game.data.vfx && game.data.vfx.slot === 'top', '对家出牌特效定位在顶部出牌区');
+  game.setData({ vfx: null });
+  game.triggerVfx({ kind: 'bomb', title: '4炸' }, 500, false);
+  assert(game.data.vfx && game.data.vfx.slot === 'bottom', '未指定座位时默认定位底部出牌区');
+  game.setData({ vfx: null });
+
   console.log('[牌桌] 首次进入横屏的旋转过渡（无 onResize 也能自动校准）');
   mockWindow.windowWidth = 375;
   mockWindow.windowHeight = 667;
@@ -457,6 +529,35 @@ const assert = (cond, msg) => {
   assert(staleMetrics.isLandscape === true, '按覆盖后的窗口尺寸判定横屏');
   assert(staleMetrics.capsuleInsetRight > 0 && staleMetrics.capsuleInsetRight <= 140, '旧胶囊坐标被识别并回退为安全留白: ' + staleMetrics.capsuleInsetRight);
   global.wx.getMenuButtonBoundingClientRect = origRect;
+
+  console.log('[牌桌] Android 横屏手势区适配');
+  const origGetWindowInfo = global.wx.getWindowInfo;
+  global.wx.getWindowInfo = () => ({
+    windowWidth: 844,
+    windowHeight: 360,
+    screenWidth: 844,
+    screenHeight: 390,
+    statusBarHeight: 0,
+    safeArea: { bottom: 366 },
+    safeAreaInsets: { bottom: 24 },
+  });
+  const gestureMetrics = uiUtil.getWindowMetrics();
+  assert(
+    gestureMetrics.safeBottomInset >= 20 && gestureMetrics.safeBottomInset <= 36,
+    '已读取底部手势区高度: ' + gestureMetrics.safeBottomInset + 'px'
+  );
+  assert(gestureMetrics.screenShortSide === 390, '横屏屏幕短边尺寸正确: ' + gestureMetrics.screenShortSide);
+  const gestureDockStyle = game.buildDockStyle(gestureMetrics, true);
+  assert(
+    gestureDockStyle.indexOf('padding-bottom:') === 0 && parseInt(gestureDockStyle.match(/padding-bottom:(\d+)px/)[1], 10) > 20,
+    '横屏底栏按手势区自动抬高: ' + gestureDockStyle
+  );
+  const gestureGameStyle = game.buildGameStyle(gestureMetrics, true);
+  assert(
+    gestureGameStyle.indexOf('bottom:-30px') !== -1 && gestureGameStyle.indexOf('padding-bottom:30px') !== -1,
+    '横屏底部背景向下延展铺满手势区: ' + gestureGameStyle
+  );
+  global.wx.getWindowInfo = origGetWindowInfo;
 
   console.log('[牌桌] 出牌倒计时与超时自动托管');
   const eng = game._engine;

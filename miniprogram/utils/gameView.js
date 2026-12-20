@@ -142,9 +142,10 @@ function buildPlateVM(seat, isTeammate, isTurn) {
   };
 }
 
-function buildBubbles(recentChats, now) {
+function buildBubbles(recentChats, now, anchor) {
   const result = { top: null, left: null, right: null, bottom: null };
   if (!recentChats || recentChats.length === 0) return result;
+  const base = anchor === 0 || anchor === 1 || anchor === 2 || anchor === 3 ? anchor : 0;
   const latest = {};
   for (let i = 0; i < recentChats.length; i++) {
     const msg = recentChats[i];
@@ -167,11 +168,11 @@ function buildBubbles(recentChats, now) {
       moodClass,
     };
   };
-  // 底部为玩家自己（0 号位），右侧为下家（1），顶部为对家（2），左侧为上家（3）
-  result.bottom = mapSeat(0);
-  result.right = mapSeat(1);
-  result.top = mapSeat(2);
-  result.left = mapSeat(3);
+  // 底部为玩家自己（anchor 号位），右侧为下家（anchor+1），顶部为对家（anchor+2），左侧为上家（anchor+3）
+  result.bottom = mapSeat(base);
+  result.right = mapSeat((base + 1) % 4);
+  result.top = mapSeat((base + 2) % 4);
+  result.left = mapSeat((base + 3) % 4);
   return result;
 }
 
@@ -330,7 +331,11 @@ function buildStraightFlushInfo(hand, levelRank, viewingTeammate) {
 function buildRoundResultVM(state) {
   const result = state.lastRoundResult;
   if (!result) return null;
-  const humanTeam = getSeatTeam(0);
+  const humanSeat =
+    state.mySeat === 0 || state.mySeat === 1 || state.mySeat === 2 || state.mySeat === 3
+      ? state.mySeat
+      : 0;
+  const humanTeam = getSeatTeam(humanSeat);
   const humanWin = result.winningTeam === humanTeam;
   const order = result.finishOrder.map((seatIdx, pos) => {
     const seat = state.seats[seatIdx];

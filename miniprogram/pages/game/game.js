@@ -56,7 +56,9 @@ function readMatchOptions() {
   if ([2, 5, 10, 14].indexOf(startingLevel) === -1) startingLevel = 2;
   const tributeRaw = readStorage('guandan_enable_tribute', true);
   const enableTribute = tributeRaw !== false && tributeRaw !== '0';
-  return { playerName: name, difficulty, startingLevel, enableTribute };
+  const seatRaw = Number(readStorage('guandan_my_seat', 0));
+  const humanSeat = seatRaw === 1 || seatRaw === 2 || seatRaw === 3 ? seatRaw : 0;
+  return { playerName: name, difficulty, startingLevel, enableTribute, humanSeat };
 }
 
 function readStats() {
@@ -624,7 +626,9 @@ Page({
     if (!result) return;
     const stats = readStats();
     stats.rounds += 1;
-    const humanTeam = getSeatTeam(0);
+    const seatRaw = state && state.mySeat;
+    const mySeat = seatRaw === 1 || seatRaw === 2 || seatRaw === 3 ? seatRaw : 0;
+    const humanTeam = getSeatTeam(mySeat);
     if (result.winningTeam === humanTeam) stats.wins += 1;
     if (result.matchWinner) {
       stats.matches += 1;
@@ -874,7 +878,7 @@ Page({
     const autoMeta = view.currentAutoGroupMeta(this._autoMode);
     const sfInfo = view.buildStraightFlushInfo(state.myHand, levelRank, viewingTeammate);
     const bubbleNow = Date.now();
-    const bubbles = view.buildBubbles(state.recentChats, bubbleNow);
+    const bubbles = view.buildBubbles(state.recentChats, bubbleNow, anchor);
     const topSeat = state.seats[topIdx];
     const leftSeat = state.seats[leftIdx];
     const rightSeat = state.seats[rightIdx];

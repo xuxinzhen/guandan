@@ -17,6 +17,43 @@ const LEVEL_OPTIONS = [
   { value: 14, label: 'A' },
 ];
 
+// 四个座位：0 南 / 1 东 / 2 北 / 3 西；南、北为红队，东、西为蓝队
+const SEAT_META = [
+  { index: 0, compass: '南', team: 'red', teamLabel: '红队', posClass: 'seat-south' },
+  { index: 1, compass: '东', team: 'blue', teamLabel: '蓝队', posClass: 'seat-east' },
+  { index: 2, compass: '北', team: 'red', teamLabel: '红队', posClass: 'seat-north' },
+  { index: 3, compass: '西', team: 'blue', teamLabel: '蓝队', posClass: 'seat-west' },
+];
+
+function normalizeSeat(value) {
+  const n = Number(value);
+  return n === 1 || n === 2 || n === 3 ? n : 0;
+}
+
+/** 生成首页四人桌座位视图：真人只有自己，其余位置自动由 AI 补位 */
+function buildSeatBoard(mySeat, nickName, difficulty) {
+  const me = normalizeSeat(mySeat);
+  const myTeam = SEAT_META[me].team;
+  const diffShort = (DIFF_META[difficulty] || DIFF_META.medium).short;
+  const name = String(nickName || '我').slice(0, 8);
+  return SEAT_META.map((s) => {
+    const isMe = s.index === me;
+    const isAlly = !isMe && s.team === myTeam;
+    return {
+      index: s.index,
+      compass: s.compass,
+      posClass: s.posClass,
+      teamClass: s.team === 'red' ? 'seat-team-red' : 'seat-team-blue',
+      isMe,
+      roleLabel: isMe ? '我' : isAlly ? '队友' : '对手',
+      roleClass: isMe ? 'seat-role-me' : isAlly ? 'seat-role-ally' : 'seat-role-rival',
+      occupant: isMe ? name : 'AI 补位',
+      occupantClass: isMe ? 'seat-occupant-me' : 'seat-occupant-ai',
+      subLabel: isMe ? `${s.teamLabel} · 已入座` : `${s.teamLabel} · ${diffShort}AI`,
+    };
+  });
+}
+
 function readOption(key, fallback) {
   try {
     const v = wx.getStorageSync(key);
@@ -74,9 +111,14 @@ Page({
     pageTop: 24,
     capsuleInset: 100,
     versionText: version.getVersionText(),
+    mySeat: 0,
+    mySeatCompass: '南',
+    seatBoard: [],
+    invitedBy: '',
   },
 
   onLoad() {
+    this._justAcceptedInvite = false;
     const layout = ui.getWindowMetrics();
     const pageTop = Math.max(24, layout.statusBarHeight + 12);
     const savedDiff = readOption('guandan_difficulty', 'medium');
@@ -85,6 +127,7 @@ Page({
     if (!LEVEL_OPTIONS.some((l) => l.value === startingLevel)) startingLevel = 2;
     const tributeRaw = readOption('guandan_enable_tribute', true);
     const enableTribute = tributeRaw !== false && tributeRaw !== '0';
+    const mySeat = normalizeSeat(readOption('guandan_my_seat', 0));
 
     // 开启"转发给好友"与"分享到朋友圈"菜单
     try {
@@ -98,8 +141,11 @@ Page({
       enableTribute,
       pageTop,
       capsuleInset: layout.capsuleInsetRight,
+      mySeat,
+      mySeatCompass: SEAT_META[mySeat].compass,
     });
     this.refreshUser();
+    this.refreshSeatBoard();
     this.refreshInvite();
     this.refreshAudio();
     this.refreshStats();
@@ -147,6 +193,7 @@ Page({
           user: user.buildUserVM(res.profile),
           cloudSyncing: false,
         });
+        this.refreshSeatBoard();
         this.setCloudNotice(res.warning || '');
         this.refreshStats();
         this.refreshInvite();
@@ -162,12 +209,37 @@ Page({
     const app = getApp();
     if (app && app.globalData) app.globalData.user = profile;
     this.setData({ user: user.buildUserVM(profile) });
+    this.refreshSeatBoard();
+  },
+
+  /** 重建首页四人桌座位视图（我的座位、昵称、AI 难度变化时调用） */
+  refreshSeatBoard(nextSeat) {
+    const mySeat = normalizeSeat(nextSeat !== undefined ? nextSeat : this.data.mySeat);
+    const nickName = (this.data.user && this.data.user.nickName) || '我';
+    this.setData({
+      mySeat,
+      mySeatCompass: SEAT_META[mySeat].compass,
+      seatBoard: buildSeatBoard(mySeat, nickName, this.data.difficulty),
+    });
+  },
+
+  onPickSeat(e) {
+    const raw = Number(e && e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset.index : NaN);
+    if (!SEAT_META.some((s) => s.index === raw)) return;
+    if (raw === this.data.mySeat) return;
+    soundEngine.unlockAudio();
+    soundEngine.playSelect();
+    save('guandan_my_seat', raw);
+    this.refreshSeatBoard(raw);
+    const meta = SEAT_META[raw];
+    wx.showToast({ title: `已入座${meta.compass}位 · ${meta.teamLabel}`, icon: 'none' });
   },
 
   applyProfileResult(res, okTitle) {
     const app = getApp();
     if (app && app.globalData) app.globalData.user = res.profile;
     this.setData({ user: user.buildUserVM(res.profile) });
+    this.refreshSeatBoard();
     if (res.error) {
       this.setCloudNotice(res.error.message || '云端同步失败，已先保存在本机');
       wx.showToast({ title: `${okTitle}，云端待同步`, icon: 'none' });
@@ -188,6 +260,7 @@ Page({
         const app = getApp();
         if (app && app.globalData) app.globalData.user = res.profile;
         this.setData({ user: user.buildUserVM(res.profile), loggingIn: false });
+        this.refreshSeatBoard();
         if (res.error) {
           this.setCloudNotice(res.error.message || '微信登录失败，请重试');
           wx.showToast({ title: '微信登录失败', icon: 'none' });
@@ -267,6 +340,7 @@ Page({
             const app = getApp();
             if (app && app.globalData) app.globalData.user = out.profile;
             this.setData({ user: user.buildUserVM(out.profile) });
+            this.refreshSeatBoard();
             if (out.error) {
               this.setCloudNotice(out.error.message || '退出登录失败，请稍后重试');
               wx.showToast({ title: '退出失败，请稍后重试', icon: 'none' });
@@ -292,8 +366,10 @@ Page({
     if (pending && pending.from && !invite.isConsumed(pending)) {
       banner = { show: true, from: pending.from, invite: pending.invite || 'GUANDAN' };
     }
+    const inviter = invite.readInvitedBy();
     this.setData({
       inviteBanner: banner,
+      invitedBy: inviter && inviter.from ? inviter.from : '',
       inviteLog: invite.buildInviteLogVM(),
       shareCount: invite.readShareCount(),
     });
@@ -329,20 +405,23 @@ Page({
     invite
       .acceptInvite({ invite: banner.invite, from: banner.from })
       .then((accepted) => {
+        this._justAcceptedInvite = true;
         this.setData({
           inviteBanner: { show: false, from: '', invite: '' },
+          invitedBy: banner.from,
           inviteLog: accepted.vmLog || invite.buildInviteLogVM(),
         });
         if (accepted.warning) this.setCloudNotice(accepted.warning);
-        wx.showToast({ title: `已应邀，与${banner.from}隔空切磋`, icon: 'none' });
+        wx.showToast({ title: `已应邀入座，选个位置与${banner.from}切磋`, icon: 'none' });
         this.saveOptions();
-        wx.navigateTo({ url: '/pages/game/game' });
       })
       .catch(() => {
-        this.setData({ inviteBanner: { show: false, from: '', invite: '' } });
-        this.setCloudNotice('应邀记录同步失败，已按本机记录开局');
-        this.saveOptions();
-        wx.navigateTo({ url: '/pages/game/game' });
+        this._justAcceptedInvite = true;
+        this.setData({
+          inviteBanner: { show: false, from: '', invite: '' },
+          invitedBy: banner.from,
+        });
+        this.setCloudNotice('应邀记录同步失败，已按本机记录入座');
       });
   },
 
@@ -422,6 +501,7 @@ Page({
     soundEngine.unlockAudio();
     soundEngine.playSelect();
     this.setData({ difficulty: key, diffDesc: DIFF_META[key].desc });
+    this.refreshSeatBoard();
     save('guandan_difficulty', key);
   },
 
@@ -512,8 +592,13 @@ Page({
 
   onStart() {
     soundEngine.unlockAudio();
-    // 主动开局：清除上一局遗留的"应邀"标记
-    invite.clearInvitedBy();
+    // 应邀后的第一次开局保留受邀标识，让牌桌显示邀请人；之后主动开局清除上一局遗留的应邀标记
+    if (this._justAcceptedInvite) {
+      this._justAcceptedInvite = false;
+    } else {
+      invite.clearInvitedBy();
+      if (this.data.invitedBy) this.setData({ invitedBy: '' });
+    }
     this.saveOptions();
     wx.navigateTo({ url: '/pages/game/game' });
   },

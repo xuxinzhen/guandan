@@ -18,7 +18,7 @@
       <text class="section-title">基本牌局与搭档</text>
     </view>
     <text class="para">使用两副完整扑克牌共 <text class="num">108</text> 张，四人每人 <text class="num">27</text> 张。面对面的两位玩家为固定队友：<text class="red-text">南与北为红队</text>，<text class="blue-text">东与西为蓝队</text>。</text>
-    <text class="para">您固定坐南位（红队），其余三席由 AI 牌友补位；也可以点「邀请」把牌桌分享给微信好友或群聊，好友点开分享卡片即可应邀开局，与您隔空切磋同一套规则。</text>
+    <text class="para">大厅可选坐东南西北任一位置（面对面的对位为你的队友：南与北同队、东与西同队），其余三席由 AI 牌友自动补位；也可以点「邀请微信好友来入座」把牌桌分享给微信好友或群聊，好友点开分享卡片即可应邀，在大厅选择自己的位置后开局。</text>
   </view>
 
   <view class="section">

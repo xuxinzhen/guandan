@@ -279,6 +279,16 @@ const assert = (cond, msg) => {
   assert(index.data.user.nickName.length > 0, '已有默认昵称: ' + index.data.user.nickName);
   assert(/^v\d+\.\d+\.\d+$/.test(index.data.versionText), '首页版本号: ' + index.data.versionText);
   assert(index.data.capsuleInset > 0, '首页右上角版本号避让胶囊: ' + index.data.capsuleInset + 'px');
+  assert(index.data.seatBoard.length === 4, '四人桌座位已生成: ' + index.data.seatBoard.length + ' 席');
+  assert(index.data.mySeat === 0 && index.data.seatBoard[0].isMe === true, '默认入座南位');
+  assert(index.data.seatBoard[2].roleLabel === '队友' && index.data.seatBoard[1].roleLabel === '对手', '默认北位为队友、东位为对手');
+  assert(index.data.seatBoard.filter((s) => s.occupant === 'AI 补位').length === 3, '其余三席默认显示 AI 补位');
+  index.onPickSeat({ currentTarget: { dataset: { index: 1 } } });
+  assert(index.data.mySeat === 1 && index.data.mySeatCompass === '东', '可自选入座东位');
+  assert(index.data.seatBoard[3].roleLabel === '队友' && index.data.seatBoard[0].roleLabel === '对手', '入座东位后西位为队友、南位为对手');
+  assert(storage.guandan_my_seat === 1, '选座结果已保存: guandan_my_seat=' + storage.guandan_my_seat);
+  index.onPickSeat({ currentTarget: { dataset: { index: 0 } } });
+  assert(index.data.mySeat === 0 && index.data.seatBoard[2].roleLabel === '队友', '可切回南位');
 
   console.log('[大厅] 微信登录与云端档案');
   index.onWechatLogin();
@@ -325,7 +335,8 @@ const assert = (cond, msg) => {
   index.onInviteAccept();
   await wait(30);
   assert(index.data.inviteBanner.show === false, '应邀后横幅关闭');
-  assert(calls.indexOf('navigateTo:/pages/game/game') !== -1, '应邀后进入牌桌');
+  assert(index.data.invitedBy === '老周', '应邀后留在本页组队并显示邀请人: ' + index.data.invitedBy);
+  assert(calls.indexOf('navigateTo:/pages/game/game') === -1, '应邀后不直接跳牌桌，先在本页选座组队');
   assert(index.data.inviteLog.length >= 1 && index.data.inviteLog[0].from === '老周', '应邀记录写入列表');
   assert(fakeCloud.state.accepts.length === 1, '应邀记录写入云端 invite_accepts');
   assert(
@@ -401,6 +412,28 @@ const assert = (cond, msg) => {
   game.onToggleManaged();
   assert(game.data.isManaged === false, '可手动取消托管');
   assert(game.data.turnTimerOn === true && game.data.turnSec === 30, '取消托管后重新开始 30 秒倒计时');
+
+  console.log('[牌桌] 自选座位（引擎 + 牌桌视角）');
+  const { GameEngine } = require(path.join(MP, 'utils/gameEngine.js'));
+  const engEast = new GameEngine({ playerName: '测试牌友', humanSeat: 1 }, () => {});
+  const stEast = engEast.getState();
+  assert(stEast.mySeat === 1, '引擎按选座把真人放在东位');
+  assert(stEast.seats[1].occupiedBy === 'human' && stEast.seats[1].compassLabel === '东', '东位为真人且方位为东');
+  assert(
+    stEast.seats[0].occupiedBy === 'bot' && stEast.seats[2].occupiedBy === 'bot' && stEast.seats[3].occupiedBy === 'bot',
+    '其余三席自动由 AI 补位'
+  );
+  assert(engEast.room.hands[1].length === 27, '东位手牌 27 张');
+  assert(stEast.seats[1].team === 'blue' && stEast.seats[3].team === 'blue', '东位属蓝队，西位为对家队友');
+  engEast.destroy();
+  storage.guandan_my_seat = 2;
+  const gameNorth = instantiate(pageCfg);
+  gameNorth.onLoad({});
+  assert(gameNorth.data.myCompass === '北', '选北位后牌桌显示方位: ' + gameNorth.data.myCompass);
+  assert(gameNorth.data.myTeamClass === 'team-red', '北位属红队: ' + gameNorth.data.myTeamClass);
+  assert(gameNorth.data.myName === '淮安小牌王', '北位玩家昵称正确: ' + gameNorth.data.myName);
+  gameNorth.onUnload();
+  delete storage.guandan_my_seat;
 
   game.onUnload();
 

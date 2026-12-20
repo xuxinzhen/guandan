@@ -305,7 +305,7 @@ async function joinRoomByCode(code, preferredSeat, name) {
       continue;
     }
     const refreshed = await fetchSeats(room.id);
-    const seat = normalizeSeatRow(seatRow);
+    const seat = seatRow;
     saveActiveRoom({ roomId: room.id, code: room.code, seatIndex: seat.seatIndex });
     return {
       ok: true,

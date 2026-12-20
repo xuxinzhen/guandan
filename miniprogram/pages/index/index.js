@@ -298,6 +298,10 @@ Page({
         startMain = '等待房主开始';
         startSub = `房主 ${(this._room && this._room.hostName) || '好友'} 点击开始后自动进入牌桌`;
       }
+    } else if (this.data.user && this.data.user.loggedIn) {
+      // 已登录但还没开桌：先创建联机牌桌，邀请好友入座后再开局
+      startMain = '创建牌桌';
+      startSub = `${nick} · 先开桌邀请好友入座，再点开始发牌 · 空位 AI 补位`;
     }
     this.setData({ startMain, startSub });
   },
@@ -492,9 +496,23 @@ Page({
         const roomInfo = infoRes.ok ? infoRes.room : null;
         const uid = room.currentUid();
         const seats = seatRes.ok ? seatRes.seats : [];
-        if (!roomInfo || roomInfo.status !== 'waiting' || !seats.some((s) => s.ownerId === uid)) {
+        const hasSeat = seats.some((s) => s.ownerId === uid);
+        if (!roomInfo || roomInfo.status === 'closed' || !hasSeat) {
           room.clearActiveRoom();
           if (this._room) this.clearRoomState();
+          return;
+        }
+        if (roomInfo.status === 'playing') {
+          // 牌局进行中：好友回到小程序时自动回到联机牌桌；房主异常退出后旧牌桌直接结束
+          if (roomInfo.hostId === uid) {
+            room.closeRoom(roomId, true);
+            room.clearActiveRoom();
+            this.clearRoomState();
+            this.setCloudNotice('上一张联机牌桌已结束，可重新创建牌桌邀请好友');
+            return;
+          }
+          this.applyRoomState(roomInfo, seats);
+          this.enterGameFromLobby();
           return;
         }
         this.applyRoomState(roomInfo, seats);
@@ -1150,42 +1168,9 @@ Page({
       return;
     }
 
-    // 登录后未创建牌桌：先创建一张牌桌再立即开始（好友仍可凭牌桌号加入等待中的牌桌；开局后空位 AI 补位）
+    // 登录后未创建牌桌：先创建一张等待中的牌桌并留在组队大厅，邀请好友入座后再点开始发牌
     if (room.isLoggedIn()) {
-      this.setData({ roomBusy: true });
-      const settings = this.collectSettings();
-      room
-        .createRoom({
-          name: this.data.user.nickName || user.ensureUser().nickName,
-          seatIndex: this.data.mySeat,
-          settings,
-        })
-        .then((created) => {
-          if (!created.ok) {
-            this.setData({ roomBusy: false });
-            this.setCloudNotice((created.error || '创建牌桌失败') + '，已按单机开局');
-            this.navigateLocalGame();
-            return null;
-          }
-          return room.startRoom(created.room.id, settings).then((started) => {
-            this.setData({ roomBusy: false });
-            if (!started.ok) {
-              this.setCloudNotice(started.error || '开始牌局失败，请稍后重试');
-              room.closeRoom(created.room.id, true);
-              return;
-            }
-            this._room = started.room || created.room;
-            this._roomSeats = [created.seat];
-            if (this._justAcceptedInvite) this._justAcceptedInvite = false;
-            else invite.clearInvitedBy();
-            this.enterGameFromLobby();
-          });
-        })
-        .catch(() => {
-          this.setData({ roomBusy: false });
-          this.setCloudNotice('联机牌桌连接失败，已按单机开局');
-          this.navigateLocalGame();
-        });
+      this.onCreateRoom();
       return;
     }
 

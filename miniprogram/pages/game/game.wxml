@@ -69,7 +69,7 @@
   <!-- 联机牌桌标识 -->
   <view class="invite-ribbon online-ribbon" wx:if="{{onlineMode && !onlineLoading && !onlineError}}">
     <text class="invite-ribbon-dot online-ribbon-dot">联</text>
-    <text class="invite-ribbon-text online-ribbon-text" wx:if="{{onlineRole === 'host'}}">联机牌桌 {{roomCode}} · 你是房主，点「邀请」好友入座同一张牌桌</text>
+    <text class="invite-ribbon-text online-ribbon-text" wx:if="{{onlineRole === 'host'}}">联机牌桌 {{roomCode}} · 你是房主 · 好友操作实时同步到牌桌</text>
     <text class="invite-ribbon-text online-ribbon-text" wx:else>联机牌桌 {{roomCode}} · 房主 {{onlineHostName}} · 已连接实时同步</text>
   </view>
 

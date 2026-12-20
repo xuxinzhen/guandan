@@ -859,11 +859,8 @@ Page({
   onShareAppMessage() {
     const profile = user.ensureUser();
     const rr = this.data.roundResult;
-    const roomCode = this.data.onlineMode ? this.data.roomCode || this._roomCode || '' : '';
     let title = `${profile.nickName} 正在打 ${this.data.levelLabel} 级掼蛋，邀你入桌切磋`;
-    if (roomCode) {
-      title = `${profile.nickName} 在掼蛋牌社开了牌桌 ${roomCode}，点开直接入座一起打`;
-    } else if (rr && rr.isMatchOver) {
+    if (rr && rr.isMatchOver) {
       title = `${profile.nickName} 过 A 赢下整场掼蛋，敢来应战吗？`;
     } else if (rr) {
       title = `${profile.nickName} 刚在掼蛋牌社打完一局，邀你上桌过 A`;
@@ -877,13 +874,12 @@ Page({
       .catch(() => {});
     return {
       title,
-      path: invite.buildSharePath('/pages/index/index', profile, 'game', roomCode),
+      path: invite.buildSharePath('/pages/index/index', profile, 'game'),
     };
   },
 
   onShareTimeline() {
     const profile = user.ensureUser();
-    const roomCode = this.data.onlineMode ? this.data.roomCode || this._roomCode || '' : '';
     invite
       .recordShare()
       .then((res) => {
@@ -891,10 +887,8 @@ Page({
       })
       .catch(() => {});
     return {
-      title: roomCode
-        ? `${profile.nickName} 的联机牌桌 ${roomCode}，点开入座一起掼蛋`
-        : `${profile.nickName} 邀你来掼蛋牌社，两副牌逢人配`,
-      query: invite.buildShareQuery(profile, 'game', roomCode),
+      title: `${profile.nickName} 邀你来掼蛋牌社，两副牌逢人配`,
+      query: invite.buildShareQuery(profile, 'game'),
     };
   },
 
@@ -1822,12 +1816,11 @@ Page({
     const online = Boolean(this.data.onlineMode);
     const isHost = online && this.data.onlineRole === 'host';
     if (online) {
-      const other = this.data.onlineHostName ? `房主 ${this.data.onlineHostName}` : '房主';
       this.setData({
         confirmTitle: isHost ? '确认解散牌桌并退出？' : '确认离开当前联机牌桌？',
         confirmDesc: isHost
           ? `你是本桌房主，离开后牌桌将解散，其他好友会被请回大厅。`
-          : `离开后你的座位将由 AI 托管，仍可重新点开邀请卡片入座；${other} 的牌局不会中断。`,
+          : `离开后你的座位将由 AI 自动托管，本局牌局继续进行；想再一起玩可在下一桌重新入座。`,
       });
     } else {
       this.setData({

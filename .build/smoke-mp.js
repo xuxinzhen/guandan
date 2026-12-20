@@ -79,6 +79,9 @@ function createFakeCloud() {
         }
         return { data: [], error: null };
       }
+      if (table === 'game_rooms' || table === 'game_room_seats' || table === 'game_room_views' || table === 'game_room_actions') {
+        return { data: [], error: null };
+      }
       return { data: null, error: { code: '42P01', message: 'unknown table' } };
     };
     const api = {
@@ -95,8 +98,32 @@ function createFakeCloud() {
         ctx.payload = payload;
         return api;
       },
+      upsert(payload) {
+        ctx.action = 'update';
+        ctx.payload = payload;
+        return api;
+      },
+      delete() {
+        ctx.action = 'delete';
+        return api;
+      },
       eq(col, val) {
         ctx.filterId = val;
+        return api;
+      },
+      gt() {
+        return api;
+      },
+      in() {
+        return api;
+      },
+      is() {
+        return api;
+      },
+      order() {
+        return api;
+      },
+      limit() {
         return api;
       },
       maybeSingle() {
@@ -172,7 +199,7 @@ function createFakeCloud() {
 const fakeCloud = createFakeCloud();
 const origLoad = Module._load;
 Module._load = function (request, parent, isMain) {
-  if (request === './cloud.js' && parent && /utils[\\/](user|invite)\.js$/.test(parent.filename)) {
+  if (request === './cloud.js' && parent && /utils[\\/](user|invite|room)\.js$/.test(parent.filename)) {
     return fakeCloud.moduleExports;
   }
   return origLoad.apply(this, arguments);
@@ -412,6 +439,13 @@ const assert = (cond, msg) => {
   game.onToggleManaged();
   assert(game.data.isManaged === false, '可手动取消托管');
   assert(game.data.turnTimerOn === true && game.data.turnSec === 30, '取消托管后重新开始 30 秒倒计时');
+  assert(Boolean(game.data.seatClocks && game.data.seatClocks.bottom && game.data.seatClocks.bottom.on), '自己回合底部表盘倒计时已开启');
+  eng.room.currentTurn = 1;
+  eng.broadcast();
+  assert(Boolean(game.data.seatClocks && game.data.seatClocks.right && game.data.seatClocks.right.on), '下家回合右侧表盘倒计时已开启');
+  game.onPickVoicePack({ currentTarget: { dataset: { pack: 'dongbei' } } });
+  assert(game.data.voicePack === 'dongbei', '牌桌内可切换东北女声语音包: ' + game.data.voicePackName);
+  game.onPickVoicePack({ currentTarget: { dataset: { pack: 'sweet' } } });
 
   console.log('[牌桌] 自选座位（引擎 + 牌桌视角）');
   const { GameEngine } = require(path.join(MP, 'utils/gameEngine.js'));

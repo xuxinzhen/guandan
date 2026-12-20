@@ -125,6 +125,16 @@ assert(bgm.pauseCalls === 2 && soundEngine.getMixState().bgmEnabled === false, '
 soundEngine.toggleBgm();
 assert(soundEngine.getMixState().bgmEnabled === true && bgm.playCalls === 4, '重新开启音乐恢复播放: ' + bgm.playCalls);
 
+console.log('[多风格女声切换]');
+soundEngine.setVoicePack('taiwan', true);
+assert(soundEngine.getVoicePack() === 'taiwan', '切换至软萌台妹语音包');
+const vAfterTaiwan = voiceCtxs();
+assert(vAfterTaiwan.some((c) => c.src.indexOf('/voice/taiwan/') !== -1), '语音路径指向 taiwan 目录');
+soundEngine.setVoicePack('cantonese', true);
+const vAfterCant = voiceCtxs();
+assert(vAfterCant.some((c) => c.src.indexOf('/voice/cantonese/') !== -1), '语音路径指向 cantonese 目录');
+assert(bgm.playCalls === 4 && bgm.pauseCalls === 2, '切换女声语音包不会打断背景音乐');
+
 if (failed) {
   console.log('背景音乐测试存在失败项');
   process.exit(1);

@@ -1,12 +1,17 @@
 <template name="plateTpl">
-  <view class="plate {{plate.isTurn ? 'plate-turn' : ''}}">
-    <view class="avatar {{plate.avatarClass}}">{{plate.compass}}</view>
-    <view class="plate-info">
-      <text class="plate-role {{plate.roleClass}}">{{plate.roleLabel}}</text>
-      <text class="plate-name">{{plate.shortName}}</text>
-      <text class="plate-status">{{plate.statusText}}</text>
+  <view class="plate-wrap">
+    <view class="plate {{plate.isTurn ? 'plate-turn' : ''}}">
+      <view class="avatar {{plate.avatarClass}}">{{plate.compass}}</view>
+      <view class="plate-info">
+        <text class="plate-role {{plate.roleClass}}">{{plate.roleLabel}}</text>
+        <text class="plate-name">{{plate.shortName}}</text>
+        <text class="plate-status">{{plate.statusText}}</text>
+      </view>
+      <view class="plate-count {{plate.countClass}}">{{plate.countText}}</view>
     </view>
-    <view class="plate-count {{plate.countClass}}">{{plate.countText}}</view>
+    <view class="seat-clock {{clock.hurry ? 'seat-clock-hurry' : ''}}" wx:if="{{clock && clock.on}}">
+      <text class="seat-clock-num font-mono-num">{{clock.sec}}</text>
+    </view>
   </view>
 </template>
 
@@ -16,13 +21,18 @@
     <view class="zone-chip" wx:elif="{{zone.kind === 'text'}}">{{zone.text}}</view>
     <view class="zone-cards {{zone.isBomb ? 'zone-burst' : 'zone-pop'}}" wx:else>
       <view
-        class="zcard {{card.red ? 'zcard-red' : ''}} {{card.wild ? 'zcard-wild' : ''}} {{card.isLevel ? 'zcard-level' : ''}} {{card.isFirst ? '' : 'zcard-overlap'}}"
+        class="zcard {{card.red ? 'zcard-red' : ''}} {{card.wild ? 'zcard-wild' : ''}} {{card.isLevel ? 'zcard-level' : ''}}"
         wx:for="{{zone.cards}}"
         wx:key="id"
         wx:for-item="card"
+        style="{{card.zStyle}}"
       >
-        <text class="zcard-rank" style="font-size:{{card.zRankFont}}">{{card.rankText}}</text>
-        <text class="zcard-suit" style="font-size:{{card.zSuitFont}}">{{card.suitSym}}</text>
+        <view class="zcard-corner">
+          <text class="zcard-rank" style="font-size:{{card.zRankFont}}">{{card.zCornerRank}}</text>
+          <text class="zcard-suit" style="font-size:{{card.zSuitFont}}">{{card.suitSym}}</text>
+        </view>
+        <text class="zcard-wm" style="font-size:{{card.zWmFont}}">{{card.suitSym}}</text>
+        <text class="zcard-wild-tag" wx:if="{{card.wild}}">配</text>
       </view>
       <view class="zone-banner {{zone.isBomb ? 'banner-bomb' : ''}}" wx:if="{{zone.bannerText}}">{{zone.bannerText}}</view>
     </view>
@@ -31,6 +41,7 @@
 
 <view class="game {{tableShake ? 'table-shake' : ''}} {{isLandscape ? 'is-landscape' : ''}}">
   <view class="felt"></view>
+  <view class="felt-spotlight"></view>
   <view class="felt-frame"></view>
 
   <!-- 顶部信息栏（全屏自定义导航，顶部安全距离由布局指标计算） -->
@@ -53,6 +64,7 @@
     <view class="hud-utils">
       <view class="util-btn {{bgmOn ? 'util-amber' : ''}}" bindtap="onToggleBgm">{{bgmOn ? '音乐 开' : '音乐 关'}}</view>
       <view class="util-btn {{soundOn ? 'util-green' : ''}}" bindtap="onToggleSound">{{soundOn ? '声音 开' : '声音 关'}}</view>
+      <view class="util-btn util-voice" bindtap="onOpenAudioPanel">语音·{{voicePackName}}</view>
       <view class="util-btn {{audioPanelOpen ? 'util-sky' : ''}}" bindtap="onOpenAudioPanel">音量</view>
       <button class="util-btn util-share" open-type="share">邀请</button>
       <view class="util-btn" bindtap="goRules">规则</view>
@@ -92,7 +104,7 @@
     <!-- 对家（上） -->
     <view class="seat-top">
       <view class="bubble {{bubbles.top.moodClass}}" wx:if="{{bubbles.top}}">{{bubbles.top.text}}</view>
-      <template is="plateTpl" data="{{plate: top.plate}}" />
+      <template is="plateTpl" data="{{plate: top.plate, clock: seatClocks.top}}" />
       <template is="zoneTpl" data="{{zone: top.zone, zoneClass: 'zone-center'}}" />
     </view>
 
@@ -100,7 +112,7 @@
     <view class="mid-row">
       <view class="side side-left">
         <view class="bubble bubble-side {{bubbles.left.moodClass}}" wx:if="{{bubbles.left}}">{{bubbles.left.text}}</view>
-        <template is="plateTpl" data="{{plate: left.plate}}" />
+        <template is="plateTpl" data="{{plate: left.plate, clock: seatClocks.left}}" />
         <template is="zoneTpl" data="{{zone: left.zone, zoneClass: 'zone-side'}}" />
       </view>
 
@@ -119,33 +131,30 @@
 
       <view class="side side-right">
         <view class="bubble bubble-side {{bubbles.right.moodClass}}" wx:if="{{bubbles.right}}">{{bubbles.right.text}}</view>
-        <template is="plateTpl" data="{{plate: right.plate}}" />
+        <template is="plateTpl" data="{{plate: right.plate, clock: seatClocks.right}}" />
         <template is="zoneTpl" data="{{zone: right.zone, zoneClass: 'zone-side'}}" />
       </view>
     </view>
   </view>
 
   <!-- 操作按钮 -->
-  <view class="action-bar" wx:if="{{actionMode !== 'none'}}">
-    <!-- 出牌倒计时：超时自动切换 AI 托管 -->
-    <view class="turn-timer {{turnHurry ? 'turn-timer-hurry' : ''}}" wx:if="{{turnTimerOn}}">
-      <text class="turn-timer-label">出牌倒计时</text>
-      <text class="turn-timer-num font-mono-num">{{turnSec}}s</text>
-    </view>
-    <view class="action-managed" wx:if="{{actionMode === 'managed'}}">
-      <text class="managed-text">AI 托管代打中</text>
-      <view class="pill pill-amber pill-sm" bindtap="onToggleManaged">取消托管</view>
-    </view>
-    <view class="action-tribute" wx:elif="{{actionMode === 'tribute'}}">
+  <view class="action-bar" wx:if="{{actionMode !== 'none' && actionMode !== 'managed'}}">
+    <view class="action-tribute" wx:if="{{actionMode === 'tribute'}}">
       <view class="pill {{selectedCount === 1 ? 'pill-amber' : 'pill-disabled'}}" bindtap="onTributeConfirm">{{tributeLabel}}</view>
     </view>
     <view class="action-cantbeat" wx:elif="{{actionMode === 'cantbeat'}}">
+      <view class="my-clock {{turnHurry ? 'my-clock-hurry' : ''}}" wx:if="{{turnTimerOn}}">
+        <text class="my-clock-num font-mono-num">{{turnSec}}</text>
+      </view>
       <view class="pill pill-amber pill-big" bindtap="onPass">要不起</view>
       <text class="action-hint">{{autoPass ? '没有大过上家的牌 · 即将自动过牌' : '没有大过上家的牌'}}</text>
     </view>
     <view class="action-normal" wx:elif="{{actionMode === 'follow' || actionMode === 'lead'}}">
       <view class="pill pill-amber" wx:if="{{actionMode === 'follow'}}" bindtap="onPass">不出</view>
       <view class="pill pill-blue" bindtap="onHint">提示</view>
+      <view class="my-clock {{turnHurry ? 'my-clock-hurry' : ''}}" wx:if="{{turnTimerOn}}">
+        <text class="my-clock-num font-mono-num">{{turnSec}}</text>
+      </view>
       <view class="pill {{canSubmit ? 'pill-green' : 'pill-disabled'}}" bindtap="onPlay">{{playLabel}}</view>
     </view>
   </view>
@@ -179,6 +188,20 @@
         <view class="hcol-dissolve" wx:if="{{col.isManual}}" data-manual-idx="{{col.manualIdx}}" catchtap="onDissolveManual">×</view>
       </view>
     </view>
+
+    <!-- 醒目托管遮罩：随时一键接手 -->
+    <view class="managed-veil" wx:if="{{isManaged && (isPlaying || isTribute)}}" catchtap="onToggleManaged">
+      <view class="managed-banner">
+        <view class="managed-banner-left">
+          <view class="managed-dot"></view>
+          <view class="managed-copy">
+            <text class="managed-title">AI 托管代打中</text>
+            <text class="managed-sub">点击任意处立即恢复手动出牌</text>
+          </view>
+        </view>
+        <view class="managed-takeover-btn">立即接手</view>
+      </view>
+    </view>
   </view>
 
   <!-- 底部工具条 -->
@@ -188,6 +211,7 @@
       <text class="dock-me-name">{{myName}}</text>
       <text class="dock-me-count font-mono-num" wx:if="{{myCount > 0}}">{{myCount}}张</text>
       <text class="dock-me-count" wx:else>已出完</text>
+      <text class="dock-me-managed" wx:if="{{isManaged}}" bindtap="onToggleManaged">托管中·接手</text>
     </view>
     <view class="dock-btn dock-chat {{chatOpen ? 'dock-on-amber' : ''}}" bindtap="onToggleChat">语音</view>
     <view class="dock-btn dock-sf {{sfCount > 0 ? 'dock-sf-on' : ''}}" bindtap="onPickStraightFlush">
@@ -207,8 +231,18 @@
   <!-- 搞笑语音面板 -->
   <view class="chat-panel" wx:if="{{chatOpen}}" catchtap="noop">
     <view class="chat-head">
-      <text class="chat-title">搞笑语音 · 全桌播报</text>
+      <text class="chat-title">搞笑语音 · {{voicePackName}}</text>
       <text class="chat-close" bindtap="onCloseChat">关闭</text>
+    </view>
+    <view class="chat-pack-bar">
+      <view
+        class="chat-pack-pill {{voicePack === p.id ? 'chat-pack-pill-on' : ''}}"
+        wx:for="{{voicePacks}}"
+        wx:key="id"
+        wx:for-item="p"
+        data-pack="{{p.id}}"
+        bindtap="onPickVoicePack"
+      >{{p.name}}</view>
     </view>
     <scroll-view scroll-y class="chat-list">
       <view class="chat-item" wx:for="{{chatLines}}" wx:key="idx" data-idx="{{item.idx}}" bindtap="onSendChat">
@@ -339,6 +373,28 @@
             <text class="font-mono-num">{{sfxOn ? sfxPct + '%' : '静音'}}</text>
           </view>
           <slider class="audio-slider" min="0" max="100" step="1" value="{{sfxPct}}" activeColor="#38bdf8" backgroundColor="#1e3a5f" block-size="18" data-channel="sfx" bindchange="onSliderChange" />
+        </view>
+      </view>
+      <view class="voice-pack-section">
+        <view class="voice-pack-head">
+          <text class="voice-pack-title">真人女声语音包</text>
+          <text class="voice-pack-tip">点选即时试听</text>
+        </view>
+        <view class="voice-pack-grid">
+          <view
+            class="voice-pack-card {{voicePack === p.id ? 'voice-pack-active' : ''}}"
+            wx:for="{{voicePacks}}"
+            wx:key="id"
+            wx:for-item="p"
+            data-pack="{{p.id}}"
+            bindtap="onPickVoicePack"
+          >
+            <view class="voice-pack-top">
+              <text class="voice-pack-name">{{p.name}}</text>
+              <text class="voice-pack-tag">{{p.tag}}</text>
+            </view>
+            <text class="voice-pack-desc">{{p.desc}}</text>
+          </view>
         </view>
       </view>
     </view>

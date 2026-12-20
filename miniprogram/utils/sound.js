@@ -9,6 +9,14 @@
 const BGM_SRC = '/assets/audio/bgm_guandan.mp3';
 const VOICE_BASE = '/assets/audio/voice';
 
+const VOICE_PACKS = [
+  { id: 'sweet', name: '甜美少女', dialect: '普通话', desc: '清甜活泼女声' },
+  { id: 'taiwan', name: '软萌台妹', dialect: '台湾腔', desc: '温柔软糯甜妹' },
+  { id: 'dongbei', name: '俏皮东北', dialect: '东北话', desc: '爽朗搞笑女声' },
+  { id: 'cantonese', name: '温柔粤语', dialect: '粤语', desc: '港味甜美女声' },
+];
+const DEFAULT_VOICE_PACK = 'sweet';
+
 const BGM_MAX_GAIN = 0.48;
 const VOICE_MAX_GAIN = 1.0;
 const SFX_MAX_GAIN = 0.8;
@@ -20,6 +28,7 @@ const DEFAULT_AUDIO_MIX = {
   bgmVolume: 0.5,
   voiceVolume: 0.92,
   sfxVolume: 0.65,
+  voicePack: DEFAULT_VOICE_PACK,
 };
 
 const CHIME_NOTES = {
@@ -64,6 +73,7 @@ class SoundEngine {
     this.bgmVolume = DEFAULT_AUDIO_MIX.bgmVolume;
     this.voiceVolume = DEFAULT_AUDIO_MIX.voiceVolume;
     this.sfxVolume = DEFAULT_AUDIO_MIX.sfxVolume;
+    this.voicePack = DEFAULT_VOICE_PACK;
 
     this.bgmCtx = null;
     this.voiceCtx = null;
@@ -167,6 +177,10 @@ class SoundEngine {
     if (bv !== null) this.bgmVolume = bv;
     if (vv !== null) this.voiceVolume = vv;
     if (sv !== null) this.sfxVolume = sv;
+    const savedPack = readStorage('guandan_voice_pack');
+    if (savedPack && VOICE_PACKS.some((p) => p.id === savedPack)) {
+      this.voicePack = savedPack;
+    }
   }
 
   persistMix() {
@@ -176,6 +190,7 @@ class SoundEngine {
     writeStorage('guandan_bgm_vol', this.bgmVolume.toFixed(2));
     writeStorage('guandan_voice_vol', this.voiceVolume.toFixed(2));
     writeStorage('guandan_sfx_vol', this.sfxVolume.toFixed(2));
+    writeStorage('guandan_voice_pack', this.voicePack);
   }
 
   effectiveBgmGain() {
@@ -190,6 +205,27 @@ class SoundEngine {
     return this.sfxEnabled ? this.sfxVolume * SFX_MAX_GAIN : 0;
   }
 
+  getVoicePacks() {
+    return VOICE_PACKS.slice();
+  }
+
+  getVoicePack() {
+    return this.voicePack || DEFAULT_VOICE_PACK;
+  }
+
+  setVoicePack(packId, withPreview) {
+    this.unlockAudio();
+    if (!VOICE_PACKS.some((p) => p.id === packId)) return this.getMixState();
+    this.voicePack = packId;
+    if (!this.voiceEnabled) this.voiceEnabled = true;
+    this.persistMix();
+    if (withPreview !== false) {
+      this.stopActiveVoice();
+      this.playVoiceKeyNow('chat_tea');
+    }
+    return this.getMixState();
+  }
+
   getMixState() {
     return {
       bgmEnabled: this.bgmEnabled,
@@ -198,6 +234,7 @@ class SoundEngine {
       bgmVolume: this.bgmVolume,
       voiceVolume: this.voiceVolume,
       sfxVolume: this.sfxVolume,
+      voicePack: this.voicePack,
     };
   }
 
@@ -414,7 +451,7 @@ class SoundEngine {
     this.activeVoiceKey = key;
     try {
       ctx.stop();
-      ctx.src = `${VOICE_BASE}/${key}.mp3`;
+      ctx.src = `${VOICE_BASE}/${this.voicePack || DEFAULT_VOICE_PACK}/${key}.mp3`;
       ctx.volume = this.effectiveVoiceGain();
       ctx.play();
     } catch (e) {
@@ -425,7 +462,7 @@ class SoundEngine {
   previewVoice() {
     if (!this.voiceEnabled || this.voiceVolume <= 0) return;
     if (this.activeVoiceKey) return;
-    this.playVoiceKeyNow('s_14');
+    this.playVoiceKeyNow('p_14');
   }
 
   playComboVoice(combo, levelRank) {
@@ -574,6 +611,7 @@ class SoundEngine {
     this.bgmVolume = DEFAULT_AUDIO_MIX.bgmVolume;
     this.voiceVolume = DEFAULT_AUDIO_MIX.voiceVolume;
     this.sfxVolume = DEFAULT_AUDIO_MIX.sfxVolume;
+    this.voicePack = DEFAULT_VOICE_PACK;
     this.syncSfxGain();
     this.persistMix();
     if (this.bgmCtx) {
@@ -779,4 +817,6 @@ const soundEngine = new SoundEngine();
 module.exports = {
   soundEngine,
   DEFAULT_AUDIO_MIX,
+  VOICE_PACKS,
+  DEFAULT_VOICE_PACK,
 };

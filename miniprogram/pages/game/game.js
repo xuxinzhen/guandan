@@ -1,7 +1,7 @@
 const core = require('../../utils/core.js');
 const { GameEngine } = require('../../utils/gameEngine.js');
 const view = require('../../utils/gameView.js');
-const { soundEngine } = require('../../utils/sound.js');
+const { soundEngine, VOICE_PACKS } = require('../../utils/sound.js');
 const user = require('../../utils/user.js');
 const invite = require('../../utils/invite.js');
 const room = require('../../utils/room.js');
@@ -127,6 +127,9 @@ Page({
     bgmPct: 50,
     voicePct: 92,
     sfxPct: 65,
+    voicePack: 'sweet',
+    voicePackName: '甜美娇俏',
+    voicePacks: VOICE_PACKS,
     myName: '',
     myCount: 0,
     myCompass: '南',
@@ -138,6 +141,7 @@ Page({
     turnTimerOn: false,
     turnSec: 0,
     turnHurry: false,
+    seatClocks: { top: null, left: null, right: null, bottom: null },
     // 联机牌桌
     onlineMode: false,
     onlineRole: 'local',
@@ -187,7 +191,10 @@ Page({
     this._turnCountdownTimer = null;
     this._turnTimerOn = false;
     this._turnKey = '';
+    this._turnSeat = null;
+    this._turnIsHuman = false;
     this._turnDeadline = 0;
+    this._layoutRecalcTimer = null;
 
     // 全屏沉浸式 + 横屏适配：读取状态栏/胶囊与窗口尺寸
     const layout = ui.getWindowMetrics();
@@ -757,11 +764,16 @@ Page({
   },
 
   onReady() {
-    // 横屏旋转完成后再校准一次窗口与胶囊位置
+    // 横屏旋转完成后再校准一次窗口与胶囊位置，消除底部黑边
     this.applyLayout(ui.getWindowMetrics());
+    if (this._layoutRecalcTimer) clearTimeout(this._layoutRecalcTimer);
+    this._layoutRecalcTimer = setTimeout(() => {
+      this._layoutRecalcTimer = null;
+      this.applyLayout(ui.getWindowMetrics());
+    }, 180);
   },
 
-  // ==================== 出牌倒计时 ====================
+  // ==================== 出牌倒计时（四席全覆盖） ====================
 
   buildTurnKey(state) {
     return [
@@ -774,28 +786,71 @@ Page({
     ].join('|');
   },
 
+  buildSeatClocks(activeSeatIdx, sec, hurry) {
+    const clocks = { top: null, left: null, right: null, bottom: null };
+    if (activeSeatIdx === null || activeSeatIdx === undefined || !this._state) return clocks;
+    const mySeat = this._state.mySeat;
+    const anchor =
+      mySeat === 0 || mySeat === 1 || mySeat === 2 || mySeat === 3 ? mySeat : 0;
+    const rel = (activeSeatIdx - anchor + 4) % 4;
+    const entry = { on: true, sec, hurry: Boolean(hurry) };
+    if (rel === 0) clocks.bottom = entry;
+    else if (rel === 1) clocks.right = entry;
+    else if (rel === 2) clocks.top = entry;
+    else if (rel === 3) clocks.left = entry;
+    return clocks;
+  },
+
   syncTurnCountdown(state, isMyTurn, isManaged) {
+    const turnSeat = state.currentTurn;
+    const seatObj =
+      turnSeat === 0 || turnSeat === 1 || turnSeat === 2 || turnSeat === 3
+        ? state.seats[turnSeat]
+        : null;
     const active = Boolean(
-      isMyTurn && !isManaged && state.phase === 'playing' && state.myHand.length > 0
+      state.phase === 'playing' &&
+        seatObj &&
+        seatObj.finishedOrder === null &&
+        !(isMyTurn && isManaged) &&
+        !(isMyTurn && state.myHand.length === 0)
     );
     if (!active) {
       this.stopTurnCountdown();
-      if (this.data.turnTimerOn || this.data.turnSec !== 0 || this.data.turnHurry) {
-        this.setData({ turnTimerOn: false, turnSec: 0, turnHurry: false });
+      const sc = this.data.seatClocks;
+      const hasClock = Boolean(
+        this.data.turnTimerOn ||
+          this.data.turnSec !== 0 ||
+          this.data.turnHurry ||
+          (sc && (sc.top || sc.left || sc.right || sc.bottom))
+      );
+      if (hasClock) {
+        this.setData({
+          turnTimerOn: false,
+          turnSec: 0,
+          turnHurry: false,
+          seatClocks: { top: null, left: null, right: null, bottom: null },
+        });
       }
       return;
     }
     const key = this.buildTurnKey(state);
-    if (this._turnTimerOn && this._turnKey === key) return;
-    this.startTurnCountdown(key);
+    if (this._turnTimerOn && this._turnKey === key && this._turnSeat === turnSeat) return;
+    this.startTurnCountdown(key, turnSeat, Boolean(isMyTurn && !isManaged));
   },
 
-  startTurnCountdown(key) {
+  startTurnCountdown(key, turnSeat, isHumanActive) {
     this.stopTurnCountdown();
     this._turnTimerOn = true;
     this._turnKey = key;
+    this._turnSeat = turnSeat;
+    this._turnIsHuman = Boolean(isHumanActive);
     this._turnDeadline = Date.now() + TURN_TIME_LIMIT_SEC * 1000;
-    this.setData({ turnTimerOn: true, turnSec: TURN_TIME_LIMIT_SEC, turnHurry: false });
+    this.setData({
+      turnTimerOn: Boolean(isHumanActive),
+      turnSec: isHumanActive ? TURN_TIME_LIMIT_SEC : 0,
+      turnHurry: false,
+      seatClocks: this.buildSeatClocks(turnSeat, TURN_TIME_LIMIT_SEC, false),
+    });
     this._turnCountdownTimer = setInterval(() => {
       this.tickTurnCountdown();
     }, 250);
@@ -806,15 +861,32 @@ Page({
     const now = Date.now();
     const left = Math.max(0, Math.ceil((this._turnDeadline - now) / 1000));
     const hurry = left <= 10 && left > 0;
-    if (left !== this.data.turnSec || hurry !== Boolean(this.data.turnHurry)) {
-      this.setData({ turnSec: left, turnHurry: hurry });
+    const patch = {};
+    if (this._turnIsHuman) {
+      if (left !== this.data.turnSec || hurry !== Boolean(this.data.turnHurry)) {
+        patch.turnSec = left;
+        patch.turnHurry = hurry;
+        patch.seatClocks = this.buildSeatClocks(this._turnSeat, left, hurry);
+      }
+    } else {
+      const sc = this.data.seatClocks;
+      const cur = sc && (sc.top || sc.left || sc.right || sc.bottom);
+      if (!cur || cur.sec !== left || cur.hurry !== hurry) {
+        patch.seatClocks = this.buildSeatClocks(this._turnSeat, left, hurry);
+      }
     }
-    if (now >= this._turnDeadline) this.onTurnTimeout();
+    if (Object.keys(patch).length > 0) this.setData(patch);
+    if (now >= this._turnDeadline) {
+      if (this._turnIsHuman) this.onTurnTimeout();
+      else this.stopTurnCountdown();
+    }
   },
 
   stopTurnCountdown() {
     this._turnTimerOn = false;
     this._turnKey = '';
+    this._turnSeat = null;
+    this._turnIsHuman = false;
     if (this._turnCountdownTimer) {
       clearInterval(this._turnCountdownTimer);
       this._turnCountdownTimer = null;
@@ -823,7 +895,12 @@ Page({
 
   onTurnTimeout() {
     this.stopTurnCountdown();
-    this.setData({ turnTimerOn: false, turnSec: 0, turnHurry: false });
+    this.setData({
+      turnTimerOn: false,
+      turnSec: 0,
+      turnHurry: false,
+      seatClocks: { top: null, left: null, right: null, bottom: null },
+    });
     if (!this._state) return;
     const state = this._state;
     const mySeat = state.mySeat;
@@ -912,6 +989,7 @@ Page({
       '_noticeTimer',
       '_chatTimer',
       '_shakeTimer',
+      '_layoutRecalcTimer',
     ];
     keys.forEach((k) => {
       if (this[k]) {
@@ -925,6 +1003,8 @@ Page({
 
   refreshAudio() {
     const mix = soundEngine.getMixState();
+    const packId = soundEngine.getVoicePack();
+    const pack = VOICE_PACKS.find((p) => p.id === packId) || VOICE_PACKS[0];
     this.setData({
       bgmOn: mix.bgmEnabled,
       soundOn: mix.voiceEnabled || mix.sfxEnabled,
@@ -933,7 +1013,20 @@ Page({
       bgmPct: Math.round(mix.bgmVolume * 100),
       voicePct: Math.round(mix.voiceVolume * 100),
       sfxPct: Math.round(mix.sfxVolume * 100),
+      voicePack: pack.id,
+      voicePackName: pack.name,
+      voicePacks: VOICE_PACKS,
     });
+  },
+
+  onPickVoicePack(e) {
+    const packId = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.pack;
+    if (!packId) return;
+    soundEngine.unlockAudio();
+    soundEngine.setVoicePack(packId, true);
+    this.refreshAudio();
+    const pack = VOICE_PACKS.find((p) => p.id === packId);
+    if (pack) this.showNotice(`已切换为「${pack.name}」女声`, 1600);
   },
 
   onToggleBgm() {
@@ -1247,7 +1340,8 @@ Page({
       this._chatTimer = setTimeout(() => {
         this._chatTimer = null;
         if (!this._state) return;
-        this.setData({ bubbles: view.buildBubbles(this._state.recentChats, Date.now()) });
+        const anchor = this._state.mySeat !== null ? this._state.mySeat : 0;
+        this.setData({ bubbles: view.buildBubbles(this._state.recentChats, Date.now(), anchor) });
       }, 5000);
     }
   },

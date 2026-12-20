@@ -571,15 +571,36 @@ const assert = (cond, msg) => {
     '已读取底部手势区高度: ' + gestureMetrics.safeBottomInset + 'px'
   );
   assert(gestureMetrics.screenShortSide === 390, '横屏屏幕短边尺寸正确: ' + gestureMetrics.screenShortSide);
+  // 窗口已止于系统导航栏上沿（360 + 24 < 390）：页面再垫一次安全区只会白浪费一条空带
+  assert(
+    gestureMetrics.bottomOverlap === 0,
+    '窗口未压进手势区时重叠高度为 0: ' + gestureMetrics.bottomOverlap
+  );
   const gestureDockStyle = game.buildDockStyle(gestureMetrics, true);
   assert(
-    gestureDockStyle.indexOf('padding-bottom:') === 0 && parseInt(gestureDockStyle.match(/padding-bottom:(\d+)px/)[1], 10) > 20,
-    '横屏底栏按手势区自动抬高: ' + gestureDockStyle
+    gestureDockStyle.indexOf('padding-bottom:2px') !== -1 && gestureDockStyle.indexOf('--dock-safe:0px') !== -1,
+    '窗口不含手势区时底栏贴底摆放，不再白白抬高: ' + gestureDockStyle
   );
   const gestureGameStyle = game.buildGameStyle(gestureMetrics, true);
+  assert(gestureGameStyle === '', '不再把 .game 拉出手势区（CSS 画不进系统栏）: ' + gestureGameStyle);
+
+  // 另一种机型：页面窗口铺满整屏、手势条压在页面上（windowHeight == screenHeight）
+  global.wx.getWindowInfo = () => ({
+    windowWidth: 844,
+    windowHeight: 390,
+    screenWidth: 844,
+    screenHeight: 390,
+    statusBarHeight: 0,
+    safeArea: { bottom: 366 },
+    safeAreaInsets: { bottom: 24 },
+  });
+  const overlayMetrics = uiUtil.getWindowMetrics();
+  assert(overlayMetrics.safeBottomInset === 24, '铺满屏机型读取到底部安全区: ' + overlayMetrics.safeBottomInset);
+  assert(overlayMetrics.bottomOverlap === 24, '页面压进手势区时重叠高度=24: ' + overlayMetrics.bottomOverlap);
+  const overlayDockStyle = game.buildDockStyle(overlayMetrics, true);
   assert(
-    gestureGameStyle.indexOf('bottom:-30px') !== -1 && gestureGameStyle.indexOf('padding-bottom:30px') !== -1,
-    '横屏底部背景向下延展铺满手势区: ' + gestureGameStyle
+    overlayDockStyle.indexOf('padding-bottom:26px') !== -1 && overlayDockStyle.indexOf('--dock-safe:24px') !== -1,
+    '压进手势区时底栏垫出安全高度并让牌桌透出手势区: ' + overlayDockStyle
   );
   global.wx.getWindowInfo = origGetWindowInfo;
 

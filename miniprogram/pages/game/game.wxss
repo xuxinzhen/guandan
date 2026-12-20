@@ -3097,14 +3097,27 @@ page {
 
 /* 底部工具条：通透贴底，彻底零黑边 */
 .game.is-landscape .dock {
+  position: relative;
   width: 100%;
   box-sizing: border-box;
   gap: 5px;
   padding: 2px 10px 3px;
-  background: linear-gradient(180deg, rgba(8, 28, 20, 0.58) 0%, rgba(5, 18, 13, 0.92) 100%);
-  border-top: 1px solid rgba(251, 191, 36, 0.2);
+  background: transparent;
   align-items: center;
   z-index: 12;
+}
+/* 底栏底纹只铺到按钮区，底部安全区（--dock-safe）留给牌桌绒面透出，手势条不再压着一块黑底 */
+.game.is-landscape .dock::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: var(--dock-safe, 0px);
+  background: linear-gradient(180deg, rgba(8, 28, 20, 0.58) 0%, rgba(5, 18, 13, 0.92) 100%);
+  border-top: 1px solid rgba(251, 191, 36, 0.2);
+  z-index: -1;
+  pointer-events: none;
 }
 
 .game.is-landscape .dock-right {

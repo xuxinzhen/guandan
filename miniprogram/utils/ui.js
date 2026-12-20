@@ -76,6 +76,17 @@ function getWindowMetrics(overrides) {
   const screenW = Number(info.screenWidth) || Math.max(windowWidth, windowHeight);
   const screenH = Number(info.screenHeight) || Math.min(windowWidth, windowHeight);
 
+  // 窗口底边实际压进底部安全区（手势条/系统导航栏）多少像素：
+  // - >0：页面画到了手势条下面，底栏必须自己垫出这段高度，否则按钮会被小白条压住；
+  // - =0：窗口本身已经止于系统导航栏上沿（Android 横屏常见），页面再怎么留白也画不进系统栏，
+  //       底栏再垫一次只会白白浪费一条黑带，应贴底摆放。
+  let bottomOverlap = 0;
+  if (safeBottomInset > 0 && screenH > 0 && windowHeight >= screenH - 8) {
+    bottomOverlap = Math.round(windowHeight + safeBottomInset - screenH);
+    if (bottomOverlap < 0) bottomOverlap = 0;
+    if (bottomOverlap > 40) bottomOverlap = 40;
+  }
+
   return {
     windowWidth,
     windowHeight,
@@ -87,6 +98,7 @@ function getWindowMetrics(overrides) {
     capsuleLeft,
     capsuleInsetRight,
     safeBottomInset,
+    bottomOverlap,
     screenShortSide: Math.max(0, Math.round(Math.min(screenW, screenH))),
     // 自定义导航栏内容起始位置（与胶囊按钮同一行对齐）
     navTop: Math.max(4, Math.round(capsuleTop)),

@@ -810,22 +810,19 @@ Page({
 
   buildDockStyle(layout, isLandscape) {
     if (!isLandscape) return '';
-    const safeBottom = Math.max(0, Math.min(36, Math.round(Number(layout && layout.safeBottomInset) || 0)));
-    return `padding-bottom:${Math.max(3, safeBottom + 3)}px;`;
+    // 只避让窗口真正压到的底部安全区；窗口已止于系统导航栏上沿时贴底摆放，不再浪费一条空带。
+    const overlap = Math.max(0, Math.min(36, Math.round(Number(layout && layout.bottomOverlap) || 0)));
+    const pad = overlap > 0 ? overlap + 2 : 2;
+    return `padding-bottom:${pad}px;--dock-safe:${overlap}px;`;
   },
 
   /**
-   * 横屏沉浸式铺底：窗口高度若未包含系统手势区，向下多铺一截同色背景，
-   * 让手势区不再露出一条纯黑底；内容盒高度保持不变，底栏不会被挤出屏幕。
+   * 横屏铺底：`.felt` 已固定向下延展 60px；窗口若不含手势区，CSS 画不进系统栏；
+   * 窗口若含手势区，`.felt` 的负延展已铺满。保留空实现覆盖旧内联 bottom/padding，
+   * 避免底栏内边距被二次叠加。
    */
   buildGameStyle(layout, isLandscape) {
-    if (!isLandscape) return '';
-    const shortSide = Math.round(Number(layout && layout.screenShortSide) || 0);
-    const winH = Math.round(Number(layout && layout.windowHeight) || 0);
-    if (!shortSide || !winH) return '';
-    const bleed = Math.max(0, Math.min(56, shortSide - winH));
-    if (bleed <= 0) return '';
-    return `bottom:-${bleed}px;height:auto;padding-bottom:${bleed}px;`;
+    return '';
   },
 
   applyLayout(layout) {
@@ -837,7 +834,8 @@ Page({
       prev.windowHeight !== next.windowHeight ||
       prev.isLandscape !== next.isLandscape ||
       prev.capsuleTop !== next.capsuleTop ||
-      prev.capsuleInsetRight !== next.capsuleInsetRight;
+      prev.capsuleInsetRight !== next.capsuleInsetRight ||
+      prev.bottomOverlap !== next.bottomOverlap;
     if (!changed) return;
     this._layout = next;
     this._isLandscape = next.isLandscape;

@@ -213,11 +213,12 @@ function buildBubbles(recentChats, now, anchor) {
 /**
  * 计算竖列手牌布局与每张牌的位置、尺寸、选中/禁用状态。
  */
-function positionForColumn(col, cards, cw, ch, vs, overlap, isFirstCol, unit, gap, buffer) {
+function positionForColumn(col, cards, cw, ch, vs, spacing, isFirstCol, unit, buffer) {
   const height = (cards.length - 1) * vs + ch + buffer;
   let style = `width:${cw}${unit};height:${height}${unit};`;
   if (!isFirstCol) {
-    style += overlap > 0 ? `margin-left:-${overlap}${unit};` : `margin-left:${gap}${unit};`;
+    // spacing 可为负（相邻列轻度重叠）或小于默认 gap，始终按适配后的步长排版
+    style += `margin-left:${spacing}${unit};`;
   }
   return style;
 }
@@ -250,8 +251,8 @@ function buildHandVM(hand, levelRank, autoMode, manualColumns, selectedSet, trib
     const winW = Math.max(320, Number(opts.windowWidth) || 844);
     const winH = Math.max(260, Number(opts.windowHeight) || 390);
     unit = 'px';
-    // 手牌可用宽度（页面左右各 8px 内边距）
-    avail = Math.max(240, winW - 16);
+    // 手牌可用宽度（页面左右各 10px 内边距，两侧再多留 2px 防止阴影贴边被裁）
+    avail = Math.max(240, winW - 24);
     // 手牌区高度预算：给顶部 HUD、牌桌、操作栏、底部 dock 留出空间
     const handBudgetH = Math.max(92, Math.min(Math.round(winH * 0.46), winH - 152));
     availH = Math.max(66, handBudgetH - 30);
@@ -311,13 +312,14 @@ function buildHandVM(hand, levelRank, autoMode, manualColumns, selectedSet, trib
     badgeFont = Math.max(13, Math.round(cw * 0.24));
   }
 
-  // 总宽度严格适配可视宽度：列数再多也按可用宽度压缩叠压步长
-  let step = cw + gap;
+  // 总宽度严格适配可视宽度：相邻列间距按可用宽度压缩（可为 0 或负值即重叠），
+  // 不再出现“间距受限但退回原始 gap”导致总宽超出屏幕、两端牌被裁掉的问题。
+  let spacing = gap;
   if (colCount > 1) {
     const fitStep = Math.floor((avail - cw) / (colCount - 1));
-    step = Math.min(cw + gap, Math.max(4, fitStep));
+    const step = Math.min(cw + gap, Math.max(4, fitStep));
+    spacing = step - cw;
   }
-  const overlap = cw - step;
 
   return columns.map((col, colIdx) => {
     const cards = col.cards.map((card, cardIdx) => {
@@ -351,7 +353,7 @@ function buildHandVM(hand, levelRank, autoMode, manualColumns, selectedSet, trib
       manualIdx: isManual ? Number(col.id.replace('manual_', '')) : -1,
       allSelected,
       badgeClass: allSelected ? 'badge-selected' : kindClass,
-      style: positionForColumn(col, col.cards, cw, ch, vs, overlap, colIdx === 0, unit, gap, buffer),
+      style: positionForColumn(col, col.cards, cw, ch, vs, spacing, colIdx === 0, unit, buffer),
       cards,
     };
   });

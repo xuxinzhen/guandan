@@ -220,7 +220,8 @@ page {
 .invite-ribbon {
   position: relative;
   z-index: 6;
-  margin: 10rpx 20rpx 0;
+  margin: 0;
+  align-self: stretch;
   padding: 8rpx 18rpx;
   border-radius: 999rpx;
   display: flex;
@@ -531,7 +532,8 @@ page {
 .plate-top-line {
   display: flex;
   align-items: center;
-  gap: 6rpx;
+  gap: 5rpx;
+  white-space: nowrap;
 }
 
 .plate-danger-tag {
@@ -686,8 +688,9 @@ page {
 }
 
 .plate-status {
-  font-size: 18rpx;
-  color: #90aba0;
+  font-size: 16rpx;
+  color: #9db6ab;
+  opacity: 0.92;
 }
 
 .plate-count {
@@ -1032,6 +1035,14 @@ page {
   flex-direction: column;
   align-items: center;
   gap: 8rpx;
+}
+
+.action-tribute-hint {
+  font-size: 21rpx;
+  font-weight: 700;
+  color: #fde68a;
+  letter-spacing: 1rpx;
+  white-space: nowrap;
 }
 
 .action-normal {
@@ -1391,15 +1402,15 @@ page {
 }
 
 .sf-red-on {
-  color: #f87171;
+  color: #fca5a5;
 }
 
 .sf-black-on {
-  color: #e5e7eb;
+  color: #f8fafc;
 }
 
 .sf-off {
-  color: rgba(255, 255, 255, 0.2);
+  color: rgba(214, 232, 223, 0.5);
 }
 
 /* ---------- 搞笑语音面板 ---------- */
@@ -2550,14 +2561,15 @@ page {
 }
 
 .game.is-landscape .mini-btn {
-  padding: 3px 8px;
+  padding: 4px 9px;
   border-radius: 8px;
   border-width: 1px;
-  font-size: 11px;
-  line-height: 1.2;
+  font-size: 11.5px;
+  line-height: 1.25;
 }
 
 .game.is-landscape .hud-utils {
+  order: 3;
   margin-left: auto;
   gap: 5px;
   flex-wrap: nowrap;
@@ -2565,24 +2577,29 @@ page {
 }
 
 .game.is-landscape .util-btn {
-  padding: 3px 8px;
+  padding: 4px 9px;
   border-radius: 999px;
   border-width: 1px;
-  font-size: 11px;
-  line-height: 1.2;
+  font-size: 11.5px;
+  line-height: 1.25;
   margin: 0;
 }
 
+/* 联机/受邀标识：横屏收进顶栏单行，不再压第二行盖住座位区 */
 .game.is-landscape .invite-ribbon {
-  position: absolute;
-  top: 34px;
-  left: 10px;
-  z-index: 20;
-  margin: 0;
-  padding: 2px 8px;
+  order: 2;
+  position: static;
+  z-index: auto;
+  margin: 0 0 0 2px;
+  padding: 3px 8px;
   gap: 5px;
   border-width: 1px;
-  max-width: 44vw;
+  align-self: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 230px;
+  height: 22px;
+  box-sizing: border-box;
 }
 
 .game.is-landscape .invite-ribbon-dot {
@@ -2597,6 +2614,7 @@ page {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  min-width: 0;
 }
 
 /* 记牌器浮层 */
@@ -2650,7 +2668,7 @@ page {
 .game.is-landscape .table {
   flex: 1;
   min-height: 0;
-  padding: 0 12px;
+  padding: 0 16px;
   overflow: visible;
   justify-content: space-between;
 }
@@ -2660,8 +2678,9 @@ page {
   justify-content: center;
   align-items: center;
   gap: 8px;
-  padding-top: 1px;
-  min-height: 30px;
+  /* 与顶栏拉开距离，避免队友牌匾看起来像工具栏的一部分 */
+  padding-top: 8px;
+  min-height: 36px;
 }
 
 .game.is-landscape .mid-row {
@@ -2941,8 +2960,8 @@ page {
 }
 
 .game.is-landscape .pill {
-  padding: 5px 18px;
-  font-size: 13px;
+  padding: 6px 20px;
+  font-size: 14px;
   border-width: 1px;
   letter-spacing: 0;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.5);
@@ -2960,6 +2979,20 @@ page {
 
 .game.is-landscape .action-normal {
   gap: 10px;
+}
+
+.game.is-landscape .action-tribute {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.game.is-landscape .action-tribute-hint {
+  font-size: 11.5px;
+  letter-spacing: 0;
+  max-width: 46vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .game.is-landscape .action-cantbeat {
@@ -2985,14 +3018,15 @@ page {
 
 /* 手牌区 */
 .game.is-landscape .hand-area {
-  padding: 0 8px;
+  padding: 0 10px;
   max-height: 50vh;
   z-index: 7;
   flex-shrink: 0;
 }
 
 .game.is-landscape .hand-row {
-  padding: 4px 0 15px;
+  /* 底部留 22px：容纳列标签（四炸/同花顺等）并与底栏保持 6–8px 呼吸间距 */
+  padding: 4px 0 22px;
   align-items: flex-end;
 }
 
@@ -3040,7 +3074,7 @@ page {
 }
 
 .game.is-landscape .hcol-badge {
-  bottom: -14px;
+  bottom: -15px;
   padding: 1px 6px;
   font-size: 9px;
   line-height: 1.25;
@@ -3125,18 +3159,18 @@ page {
 }
 
 .game.is-landscape .dock-btn {
-  padding: 3px 9px;
-  border-radius: 7px;
+  padding: 4px 12px;
+  border-radius: 8px;
   border-width: 1px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   flex-direction: row;
   gap: 3px;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .game.is-landscape .sf-suits {
-  font-size: 9px;
+  font-size: 10px;
   gap: 2px;
 }
 

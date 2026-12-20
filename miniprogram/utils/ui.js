@@ -51,7 +51,7 @@ function getWindowMetrics(overrides) {
     capsuleLeft = capLeft;
   }
   const capsuleBottom = capsuleTop + capsuleHeight;
-  const rawInset = Math.max(0, Math.round(windowWidth - capsuleLeft + 8));
+  const rawInset = Math.max(0, Math.round(windowWidth - capsuleLeft + 14));
   const capsuleInsetRight = Math.min(rawInset, Math.round(windowWidth * 0.35));
   const isLandscape = windowWidth > windowHeight;
 

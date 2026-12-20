@@ -500,6 +500,34 @@ const assert = (cond, msg) => {
   });
   assert(manyCols.length >= 16, '手动多列手牌已生成: ' + manyCols.length + ' 列');
   assert(manyW <= 667, '小屏横屏多列总宽不超出窗口: ' + Math.round(manyW) + 'px');
+  // 复现真机截图：800×360 横屏 14 列（13 个点数 + 王），此前因间距退回默认 gap 导致两端牌被裁
+  const suitCycle = ['spades', 'hearts', 'clubs', 'diamonds'];
+  const wideHand = [];
+  for (let r = 2; r <= 14; r++) {
+    wideHand.push({ id: 'w' + r, suit: suitCycle[r % 4], rank: r });
+  }
+  wideHand.push({ id: 'wj1', suit: 'joker', rank: 16 }, { id: 'wj2', suit: 'joker', rank: 17 });
+  for (let i = 0; i < 4; i++) wideHand.push({ id: 'wk' + i, suit: suitCycle[i], rank: 13 });
+  for (let i = 0; i < 3; i++) wideHand.push({ id: 'wa' + i, suit: suitCycle[i], rank: 14 });
+  const wideCols = gvMod.buildHandVM(wideHand, 4, 'rank', [], new Set(), null, {
+    landscape: true,
+    windowWidth: 800,
+    windowHeight: 360,
+  });
+  let wideW = 0;
+  let wideSpacingMin = 0;
+  wideCols.forEach((col, idx) => {
+    const w = parseStyleNum(col.style, 'width', 'px');
+    const ml = parseStyleNum(col.style, 'margin-left', 'px');
+    wideW += idx === 0 ? w : w + ml;
+    if (idx > 0 && ml < wideSpacingMin) wideSpacingMin = ml;
+  });
+  assert(wideCols.length >= 14, '真机 14 列手牌列数正确: ' + wideCols.length);
+  assert(
+    wideW + 20 <= 800,
+    '14 列手牌连同左右 10px 边距不超出 800px 屏幕: ' + Math.round(wideW) + 'px'
+  );
+  assert(wideSpacingMin >= 0, '列间距按适配步长收紧且不出现异常重叠: ' + wideSpacingMin + 'px');
   const portCols = gvMod.buildHandVM(longHand, 2, 'rank', [longIds], new Set(), null, {
     landscape: false,
     windowWidth: 375,

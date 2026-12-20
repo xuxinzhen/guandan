@@ -9,10 +9,10 @@
       <view class="plate-info">
         <view class="plate-top-line">
           <text class="plate-role {{plate.roleClass}}">{{plate.roleLabel}}</text>
+          <text class="plate-status">{{plate.statusText}}</text>
           <text class="plate-danger-tag" wx:if="{{plate.isDanger}}">{{plate.dangerLabel}}</text>
         </view>
         <text class="plate-name">{{plate.shortName}}</text>
-        <text class="plate-status">{{plate.statusText}}</text>
       </view>
       <view class="plate-count {{plate.countClass}} font-mono-num">{{plate.countText}}</view>
     </view>
@@ -76,19 +76,19 @@
       <view class="util-btn" bindtap="goRules">规则</view>
       <view class="util-btn util-exit" bindtap="onRequestExit">退出</view>
     </view>
-  </view>
 
-  <!-- 受邀对局标识 -->
-  <view class="invite-ribbon" wx:if="{{invitedBy && !onlineMode}}">
-    <text class="invite-ribbon-dot">邀</text>
-    <text class="invite-ribbon-text">应「{{invitedBy}}」之邀对局 · 打完可分享战绩邀好友来战</text>
-  </view>
+    <!-- 受邀对局标识（横屏并入顶栏单行，竖屏仍在工具行下方） -->
+    <view class="invite-ribbon" wx:if="{{invitedBy && !onlineMode}}">
+      <text class="invite-ribbon-dot">邀</text>
+      <text class="invite-ribbon-text">应「{{invitedBy}}」之邀对局 · 打完可分享战绩邀好友来战</text>
+    </view>
 
-  <!-- 联机牌桌标识 -->
-  <view class="invite-ribbon online-ribbon" wx:if="{{onlineMode && !onlineLoading && !onlineError}}">
-    <text class="invite-ribbon-dot online-ribbon-dot">联</text>
-    <text class="invite-ribbon-text online-ribbon-text" wx:if="{{onlineRole === 'host'}}">联机牌桌 {{roomCode}} · 房主 · 实时同步</text>
-    <text class="invite-ribbon-text online-ribbon-text" wx:else>联机牌桌 {{roomCode}} · 房主 {{onlineHostName}} · 实时同步</text>
+    <!-- 联机牌桌标识 -->
+    <view class="invite-ribbon online-ribbon" wx:if="{{onlineMode && !onlineLoading && !onlineError}}">
+      <text class="invite-ribbon-dot online-ribbon-dot">联</text>
+      <text class="invite-ribbon-text online-ribbon-text" wx:if="{{onlineRole === 'host'}}">联机牌桌 {{roomCode}} · 房主 · 实时同步</text>
+      <text class="invite-ribbon-text online-ribbon-text" wx:else>联机牌桌 {{roomCode}} · 房主 {{onlineHostName}} · 实时同步</text>
+    </view>
   </view>
 
   <!-- 记牌器浮层 -->
@@ -151,7 +151,8 @@
     </view>
 
     <view class="action-tribute" wx:if="{{actionMode === 'tribute'}}">
-      <view class="pill {{selectedCount === 1 ? 'pill-amber' : 'pill-disabled'}}" bindtap="onTributeConfirm">{{tributeLabel}}</view>
+      <text class="action-tribute-hint">{{tributeHint}}</text>
+      <view class="pill {{selectedCount === 1 ? 'pill-amber' : 'pill-disabled'}}" bindtap="onTributeConfirm">{{selectedCount === 1 ? tributeLabel : tributeLabel + ' · 未选牌'}}</view>
     </view>
     <view class="action-cantbeat" wx:elif="{{actionMode === 'cantbeat'}}">
       <view class="my-clock {{turnHurry ? 'my-clock-hurry' : ''}}" wx:if="{{turnTimerOn}}">

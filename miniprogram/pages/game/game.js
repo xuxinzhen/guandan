@@ -109,6 +109,7 @@ Page({
     selectedPreview: '',
     selectedPreviewOk: false,
     tributeLabel: '确认进贡',
+    tributeHint: '',
     selectedCount: 0,
     canRestore: false,
     autoBtnLabel: '一键理牌',
@@ -1729,6 +1730,11 @@ Page({
       selectedPreview,
       selectedPreviewOk,
       tributeLabel: tributeRole ? tributeRole.label : '确认进贡',
+      tributeHint: tributeRole
+        ? (tributeRole.mode === 'tribute'
+            ? '请点选 1 张最大的牌进贡（红桃级牌除外）'
+            : '请点选 1 张点数 ≤10 的牌还贡') + (this._selected.size === 1 ? ' · 已选好' : ' · 已选 ' + this._selected.size + '/1')
+        : '',
       columns,
       handEmpty: columns.length === 0,
       viewingTeammate,

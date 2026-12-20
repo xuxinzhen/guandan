@@ -85,10 +85,13 @@ function readConsumed() {
 function isConsumed(inv) {
   const key = inviteKey(inv);
   if (!key) return false;
+  // 带牌桌号的联机邀请不做一次性消费：好友退出后再次点开同一张卡片仍可重新入座
+  if (inv && cleanCode(inv.room)) return false;
   return readConsumed().indexOf(key) !== -1;
 }
 
 function markConsumed(inv) {
+  if (!inv || cleanCode(inv.room)) return;
   const key = inviteKey(inv);
   if (!key) return;
   const list = readConsumed().filter((k) => k !== key);

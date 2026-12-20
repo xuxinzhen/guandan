@@ -1317,6 +1317,64 @@ page {
   justify-content: center;
 }
 
+/* 刚才退出的牌桌：重新进入入口 */
+.recent-room {
+  margin-top: 14rpx;
+  padding: 18rpx 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  border-radius: 20rpx;
+  background: linear-gradient(180deg, rgba(18, 48, 36, 0.96) 0%, rgba(9, 26, 20, 0.96) 100%);
+  border: 2rpx solid rgba(56, 189, 248, 0.42);
+  box-shadow: 0 8rpx 20rpx rgba(0, 0, 0, 0.28);
+}
+
+.recent-room-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+  min-width: 0;
+}
+
+.recent-room-title {
+  font-size: 26rpx;
+  font-weight: 800;
+  color: #bae6fd;
+}
+
+.recent-room-sub {
+  font-size: 21rpx;
+  color: #9fc4c8;
+  line-height: 1.4;
+}
+
+.recent-room-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8rpx;
+  flex-shrink: 0;
+}
+
+.recent-room-back {
+  padding: 12rpx 24rpx;
+  border-radius: 999rpx;
+  font-size: 24rpx;
+  font-weight: 800;
+  color: #052e16;
+  background: linear-gradient(180deg, #7dd3fc 0%, #38bdf8 100%);
+  box-shadow: 0 6rpx 16rpx rgba(56, 189, 248, 0.3), inset 0 2rpx 0 rgba(255, 255, 255, 0.45);
+  white-space: nowrap;
+}
+
+.recent-room-ignore {
+  font-size: 20rpx;
+  color: #8aa39b;
+  padding: 2rpx 8rpx;
+}
+
 .room-action-danger {
   padding: 10rpx 28rpx;
   border-radius: 999rpx;

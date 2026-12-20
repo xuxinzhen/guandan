@@ -395,6 +395,30 @@ const assert = (cond, msg) => {
   assert(index.data.inviteBanner.show === false, '同一邀请不会再次弹出');
   assert(index.data.inviteLog.some((i) => i.from === '老周'), '合并后仍保留本机应邀记录');
 
+  console.log('[大厅] 联机牌桌邀请退出后可再次进入');
+  const inviteApi = require(path.join(MP, 'utils', 'invite.js'));
+  appInstance.captureInvite({ query: { invite: 'ABC234', from: encodeURIComponent('老周'), scene: 'lobby', room: 'ROOM88' } });
+  index.onShow();
+  await wait(30);
+  assert(
+    index.data.inviteBanner.show === true && index.data.inviteBanner.room === 'ROOM88',
+    '带牌桌号的联机邀请弹出横幅'
+  );
+  index.onInviteDismiss();
+  assert(
+    inviteApi.isConsumed({ invite: 'ABC234', from: '老周', room: 'ROOM88' }) === false,
+    '房间邀请不记为一次性消费'
+  );
+  appInstance.captureInvite({ query: { invite: 'ABC234', from: encodeURIComponent('老周'), scene: 'lobby', room: 'ROOM88' } });
+  index.onShow();
+  await wait(30);
+  assert(
+    index.data.inviteBanner.show === true && index.data.inviteBanner.room === 'ROOM88',
+    '退出后再次点开同一张联机邀请卡片仍可入座（不被消费拦下）'
+  );
+  index.onInviteDismiss();
+  inviteApi.dismissInvite();
+
   console.log('[牌桌] 加载与受邀标识');
   require(path.join(MP, 'pages/game/game.js'));
   const game = instantiate(pageCfg);

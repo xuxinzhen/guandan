@@ -391,6 +391,7 @@ Page({
   startHostGame(roomInfo, seats, options) {
     this._onlineRole = 'host';
     this._hostUid = roomInfo.hostId;
+    this._offlineManaged = {};
     const settings = room.normalizeSettings(roomInfo.settings);
     const seatSpecs = [0, 1, 2, 3].map((i) => {
       const row = seats.find((s) => s.seatIndex === i);
@@ -662,18 +663,47 @@ Page({
           this._hostSeats[s.ownerId] = s;
         });
         const now = Date.now();
+        if (!this._offlineManaged) this._offlineManaged = {};
+        // 牌局进行中可能有好友重新入座/迟到加入：把原本 AI 补位的座位切换为真人接管
+        res.seats.forEach((s) => {
+          if (!s || s.ownerId === this._hostUid) return;
+          const seatIdx = Number(s.seatIndex);
+          if (seatIdx < 0 || seatIdx > 3) return;
+          if (this._engine.isHumanSeatIndex(seatIdx)) return;
+          const joined = this._engine.addHumanSeat(seatIdx, {
+            name: s.name,
+            avatar: s.avatar,
+            isHost: false,
+          });
+          if (joined && joined.ok) {
+            delete this._offlineManaged[seatIdx];
+            this.showNotice(`${s.name || '牌友'} 加入牌桌`, 2600);
+          }
+        });
         for (let i = 0; i < 4; i++) {
           if (i === this._mySeat) continue;
           if (!this._engine.isHumanSeatIndex(i)) continue;
           const seat = this._engine.room.seats[i];
-          if (!seat || seat.isManaged) continue;
+          if (!seat) continue;
           const row = bySeat[i];
           const last = row ? Date.parse(row.lastSeenAt) : 0;
           const gone = !row || !Number.isFinite(last) || now - last > room.OFFLINE_MS;
           if (gone) {
-            const resManaged = this._engine.setManaged(true, i);
-            if (resManaged && resManaged.ok) {
-              this.showNotice(`${seat.name} 掉线，已自动切换为 AI 托管`, 2600);
+            if (!seat.isManaged) {
+              const resManaged = this._engine.setManaged(true, i);
+              if (resManaged && resManaged.ok) {
+                this._offlineManaged[i] = true;
+                this.showNotice(`${seat.name} 掉线，已自动切换为 AI 托管`, 2600);
+              }
+            }
+            continue;
+          }
+          // 好友重新进入牌桌（心跳恢复）：取消掉线托管，让好友能接着出牌
+          if (this._offlineManaged[i]) {
+            delete this._offlineManaged[i];
+            if (seat.isManaged) {
+              const back = this._engine.setManaged(false, i);
+              if (back && back.ok) this.showNotice(`${seat.name} 已重新连接`, 2400);
             }
           }
         }
@@ -729,7 +759,9 @@ Page({
       // 房主离开即解散牌桌，并清理本桌座位
       room.closeRoom(rid, true);
     } else {
-      room.leaveRoom(rid);
+      // 好友中途退出：进行中的牌桌保留座位，可从大厅「回到牌桌」或原邀请卡片重新进入续玩；
+      // 等待中的牌桌直接让出座位，之后仍可重新入座
+      room.leaveRoom(rid, { keepSeatWhenPlaying: true });
     }
     room.clearActiveRoom();
   },

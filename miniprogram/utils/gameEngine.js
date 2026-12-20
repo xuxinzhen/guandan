@@ -235,6 +235,35 @@ class GameEngine {
     return this.humanSeats.indexOf(seatIndex) !== -1;
   }
 
+  /**
+   * 联机中途加入（房主端）：把原本由 AI 代打的座位切换为真人座位，并广播新状态。
+   * 用于好友在牌局进行中重新入座 / 迟到加入空位。
+   */
+  addHumanSeat(seatIndex, spec) {
+    const room = this.room;
+    const idx = Number(seatIndex);
+    if (idx !== 0 && idx !== 1 && idx !== 2 && idx !== 3) return { ok: false, error: '座位无效' };
+    if (this.isHumanSeatIndex(idx)) return { ok: false, error: '该座位已是真人玩家' };
+    const seat = room.seats[idx];
+    if (!seat) return { ok: false, error: '座位不存在' };
+    const info = spec && typeof spec === 'object' ? spec : {};
+    const name = String(info.name || '').trim().slice(0, 12) || `牌友${idx + 1}`;
+    const wasBot = seat.occupiedBy !== 'human';
+    seat.occupiedBy = 'human';
+    seat.playerId = `player_${idx}`;
+    seat.name = name;
+    seat.avatar = normalizeSeatAvatar(info.avatar);
+    seat.isHost = Boolean(info.isHost);
+    seat.isManaged = false;
+    seat.connected = true;
+    this.humanSeats = this.humanSeats.concat([idx]).sort((a, b) => a - b);
+    this.botSeatList = [0, 1, 2, 3].filter((i) => this.humanSeats.indexOf(i) === -1);
+    // 若当前正轮到该座位且已经排了 AI 出牌定时器，取消它，由真人自己出牌
+    if (wasBot && room.currentTurn === idx) this.clearBotTimer();
+    this.broadcast();
+    return { ok: true, seat: idx };
+  }
+
   playCards(cardIds, seatIndex) {
     const room = this.room;
     const seatIdx = this.resolveSeat(seatIndex);

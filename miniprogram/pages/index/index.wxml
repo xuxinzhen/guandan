@@ -138,6 +138,18 @@
     </view>
     <view class="room-tip" wx:if="{{inRoom}}">{{lobbyHint}}</view>
 
+    <!-- 刚才退出的牌桌：可一键回到原房间（进行中牌桌保留原座位，可直接续玩） -->
+    <view class="recent-room" wx:if="{{!inRoom && recentRoom}}">
+      <view class="recent-room-info">
+        <text class="recent-room-title">刚才的牌桌 · {{recentRoom.code}}</text>
+        <text class="recent-room-sub">你坐{{recentRoom.seatLabel}}位 · 点「回到牌桌」重新进入</text>
+      </view>
+      <view class="recent-room-actions">
+        <view class="recent-room-back" bindtap="onRejoinRecentRoom">回到牌桌</view>
+        <view class="recent-room-ignore" bindtap="onDismissRecentRoom">忽略</view>
+      </view>
+    </view>
+
     <view class="invited-tip" wx:if="{{invitedBy && !inRoom}}">「{{invitedBy}}」邀请你入座，选个位置一起开局</view>
 
     <!-- 四个位置自选入座：展示真实头像 / AI 标识 -->

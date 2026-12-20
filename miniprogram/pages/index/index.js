@@ -164,6 +164,7 @@ Page({
     roomMemberCount: 0,
     roomBusy: false,
     lobbyHint: '',
+    recentRoom: null,
     startMain: '开始牌局',
     startSub: '',
   },
@@ -210,6 +211,7 @@ Page({
     this.refreshInvite();
     this.refreshAudio();
     this.refreshStats();
+    this.refreshRecentRoom();
     this.tryResumeRoom();
   },
 
@@ -219,6 +221,7 @@ Page({
     this.refreshAudio();
     this.refreshStats();
     this.restoreCloudSession();
+    this.refreshRecentRoom();
     this.tryResumeRoom();
   },
 
@@ -449,6 +452,10 @@ Page({
       patch.startingLevel = settings.startingLevel;
       patch.enableTribute = settings.enableTribute;
     }
+    if (this.data.inviteBanner && this.data.inviteBanner.show && this.data.inviteBanner.room === roomInfo.code) {
+      patch.inviteBanner = { show: false, from: '', invite: '', room: '' };
+    }
+    patch.recentRoom = null;
     this.setData(patch);
     this.updateStartMeta();
   },
@@ -465,14 +472,43 @@ Page({
       roomStatus: '',
       roomMemberCount: 0,
       lobbyHint: '',
+      recentRoom: null,
       roomBusy: false,
     });
     this.refreshSeatBoard();
   },
 
+  /** 读取"最近进入过的牌桌"，用于退出后重新回到刚才的房间 */
+  refreshRecentRoom() {
+    if (this._room) {
+      if (this.data.recentRoom) this.setData({ recentRoom: null });
+      return;
+    }
+    const recent = room.readRecentRoom();
+    if (!recent || !room.isLoggedIn()) {
+      if (this.data.recentRoom) this.setData({ recentRoom: null });
+      return;
+    }
+    // 超过 2 小时的旧牌桌不再提示
+    if (recent.savedAt && Date.now() - recent.savedAt > 2 * 3600 * 1000) {
+      room.clearRecentRoom();
+      this.setData({ recentRoom: null });
+      return;
+    }
+    this.setData({
+      recentRoom: {
+        roomId: recent.roomId,
+        code: recent.code,
+        seatIndex: recent.seatIndex,
+        seatLabel: SEAT_META[normalizeSeat(recent.seatIndex)].compass,
+      },
+    });
+  },
+
   handleRoomGone(message) {
     this.clearRoomState();
     room.clearActiveRoom();
+    room.clearRecentRoom();
     if (message) {
       this.setCloudNotice(message);
       wx.showToast({ title: message, icon: 'none' });
@@ -657,8 +693,9 @@ Page({
           }
           return;
         }
+        room.clearRecentRoom();
         this.applyRoomState(res.room, [res.seat]);
-        this.setData({ roomBusy: false });
+        this.setData({ roomBusy: false, recentRoom: null });
         this.startLobbyPolling();
         wx.showToast({ title: '牌桌已创建，邀请好友入座吧', icon: 'none' });
       })
@@ -706,10 +743,66 @@ Page({
         if (!res.confirm) return;
         room.leaveRoom(roomId).then(() => {
           this.clearRoomState();
-          wx.showToast({ title: '已离开牌桌', icon: 'none' });
+          this.refreshRecentRoom();
+          wx.showToast({ title: '已离开牌桌，可点「回到牌桌」重新进入', icon: 'none' });
         });
       },
     });
+  },
+
+  /** 重新进入刚才退出的牌桌（等待中可重新入座；进行中保留座位直接回到牌局） */
+  onRejoinRecentRoom() {
+    const recent = this.data.recentRoom || room.readRecentRoom();
+    if (!recent || !recent.code) {
+      this.refreshRecentRoom();
+      return;
+    }
+    if (this.data.roomBusy || this._rejoiningRoom) return;
+    if (!room.isLoggedIn()) {
+      this.promptLogin('微信登录后才能回到刚才的牌桌');
+      return;
+    }
+    soundEngine.unlockAudio();
+    soundEngine.playSelect();
+    this._rejoiningRoom = true;
+    this.setData({ roomBusy: true });
+    room
+      .joinRoomByCode(recent.code, recent.seatIndex, this.data.user.nickName)
+      .then((joined) => {
+        this._rejoiningRoom = false;
+        this.setData({ roomBusy: false });
+        if (!joined.ok) {
+          const msg = joined.error || '回到牌桌失败，请稍后重试';
+          if (!joined.room || /不存在|解散|开局|坐满|无效/.test(msg)) {
+            room.clearRecentRoom();
+            this.setData({ recentRoom: null });
+          }
+          this.setCloudNotice(msg);
+          wx.showToast({ title: msg, icon: 'none' });
+          return;
+        }
+        const seatIdx = normalizeSeat(joined.seat ? joined.seat.seatIndex : recent.seatIndex);
+        this.applyRoomState(joined.room, joined.seats && joined.seats.length ? joined.seats : [joined.seat]);
+        this.setData({ recentRoom: null });
+        this.startLobbyPolling();
+        if (joined.rejoin || joined.room.status === 'playing') {
+          wx.showToast({ title: `已回到牌桌${SEAT_META[seatIdx].compass}位`, icon: 'none' });
+          this.enterGameFromLobby();
+          return;
+        }
+        wx.showToast({ title: `已回到牌桌${SEAT_META[seatIdx].compass}位，等房主开局`, icon: 'none' });
+      })
+      .catch(() => {
+        this._rejoiningRoom = false;
+        this.setData({ roomBusy: false });
+        this.setCloudNotice('回到牌桌失败，请检查网络后重试');
+        wx.showToast({ title: '回到牌桌失败', icon: 'none' });
+      });
+  },
+
+  onDismissRecentRoom() {
+    room.clearRecentRoom();
+    this.setData({ recentRoom: null });
   },
 
   cleanupRoomForLogout() {
@@ -719,6 +812,8 @@ Page({
     else room.leaveRoom(roomId);
     this.clearRoomState();
     room.clearActiveRoom();
+    room.clearRecentRoom();
+    this.setData({ recentRoom: null });
   },
 
   scheduleSettingsSync() {
@@ -929,7 +1024,10 @@ Page({
     const app = getApp();
     const pending = (app && app.globalData && app.globalData.pendingInvite) || invite.readPendingInvite();
     let banner = { show: false, from: '', invite: '', room: '' };
-    if (pending && pending.from && !invite.isConsumed(pending)) {
+    const alreadyInRoom =
+      Boolean(this._room && pending && pending.room && this._room.code === pending.room) ||
+      Boolean(this.data.inRoom && pending && pending.room && this.data.roomCode === pending.room);
+    if (pending && pending.from && !alreadyInRoom && !invite.isConsumed(pending)) {
       banner = {
         show: true,
         from: pending.from,

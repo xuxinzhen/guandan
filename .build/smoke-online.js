@@ -68,10 +68,12 @@ function createFakeCloud() {
     let rows = store(table).filter((row) => matchFilters(row, q));
     if (table === 'game_room_seats') rows = rows;
     if (table === 'game_room_views') {
-      rows = rows.filter((row) =>
-        state.seats.some(
-          (s) => s.room_id === row.room_id && s.seat_index === row.seat_index && s.owner_id === cur
-        )
+      rows = rows.filter(
+        (row) =>
+          hostOf(row.room_id) === cur ||
+          state.seats.some(
+            (s) => s.room_id === row.room_id && s.seat_index === row.seat_index && s.owner_id === cur
+          )
       );
     }
     if (table === 'game_room_actions') {
@@ -110,7 +112,7 @@ function createFakeCloud() {
     }
     if (table === 'game_room_seats') {
       const room = roomOf(row.room_id);
-      if (!room || room.status !== 'waiting') return { error: rls() };
+      if (!room || (room.status !== 'waiting' && room.status !== 'playing')) return { error: rls() };
       row.id = state.nextSeatId++;
       row.owner_id = cur;
       row.joined_at = nowIso();
@@ -210,6 +212,16 @@ function createFakeCloud() {
         if (table === 'game_room_views' && hostOf(item.room_id) !== cur) return { error: rls() };
         const existing = state.views.find((v) => keys.every((k) => v[k] === item[k]));
         if (existing) {
+          // PostgreSQL: INSERT ... ON CONFLICT DO UPDATE 需要冲突行对当前角色 SELECT 可见
+          const visible =
+            hostOf(existing.room_id) === cur ||
+            state.seats.some(
+              (st) =>
+                st.room_id === existing.room_id &&
+                st.seat_index === existing.seat_index &&
+                st.owner_id === cur
+            );
+          if (!visible) return { error: rls() };
           Object.assign(existing, item, { updated_at: item.updated_at || nowIso() });
           out.push(existing);
         } else {
@@ -521,7 +533,12 @@ function actAs(profile) {
   });
   fakeCloud.state.session = { accessToken: 'mock-token', user: { id: 'uid_late', provider: 'wechat', isAnonymous: false } };
   const joinAfterStart = await roomApi.joinRoomByCode(roomCode, 3, '迟到路人');
-  assert(!joinAfterStart.ok, '开局后其他好友不能闯入牌桌: ' + joinAfterStart.error);
+  assert(
+    joinAfterStart.ok && joinAfterStart.rejoin === true && joinAfterStart.seat.seatIndex === 3,
+    '开局后好友可入座空位（原 AI 座位）中途加入'
+  );
+  await roomApi.leaveRoom(rid);
+  assert(fakeCloud.state.seats.filter((s) => s.room_id === rid).length === 2, '中途入座者离开后座位释放');
   actAs(PROFILE_GUEST);
   const closeByGuest = await roomApi.closeRoom(rid, true);
   assert(!closeByGuest.ok, '非房主不能解散牌桌: ' + closeByGuest.error);
@@ -720,19 +737,115 @@ function actAs(profile) {
   assert(hostEngine.room.seats[1].isManaged === true, '好友心跳超时后房主自动切换该座位为 AI 托管');
   assert(String(gameHost.data.notice).indexOf('掉线') !== -1, '房主端提示掉线托管: ' + gameHost.data.notice);
 
-  console.log('[联机] 离开与解散');
+  console.log('[联机] 退出后重回牌桌');
   actAs(PROFILE_GUEST);
   gameGuest.exitToLobby();
-  await wait(100);
-  assert(fakeCloud.state.seats.every((s) => s.owner_id !== 'uid_guest'), '好友离开后自己的座位被移除');
-  assert(roomApi.readActiveRoom() === null, '好友本机活动牌桌记录已清理');
+  await wait(120);
+  assert(fakeCloud.state.seats.some((s) => s.owner_id === 'uid_guest'), '好友在牌局中退出后保留原座位（可重新连接）');
+  assert(roomApi.readActiveRoom() === null, '好友退出后本机活动牌桌记录已清理（不会自动拉回牌局）');
+  const recentInfo = roomApi.readRecentRoom();
+  assert(
+    recentInfo && recentInfo.roomId === rid && recentInfo.code === roomCode,
+    '好友退出后记录最近牌桌，供大厅「回到牌桌」入口展示'
+  );
+  const rejoined = await roomApi.joinRoomByCode(roomCode, 1, '好友小周');
+  assert(
+    rejoined.ok && rejoined.alreadyIn === true && rejoined.rejoin === true && rejoined.seat.seatIndex === 1,
+    '好友可重新进入刚才的牌局并回到原座位'
+  );
+  // 重连后心跳恢复：房主端自动取消掉线托管
+  actAs(PROFILE_HOST);
+  const guestSeatBack = fakeCloud.state.seats.find((s) => s.room_id === rid && s.seat_index === 1);
+  const managedBeforeBack = hostEngine.room.seats[1].isManaged;
+  guestSeatBack.last_seen_at = new Date().toISOString();
+  gameHost.checkGuestPresence();
+  await wait(140);
+  assert(
+    managedBeforeBack === true && hostEngine.room.seats[1].isManaged === false,
+    '好友重新连接后房主自动取消 AI 托管'
+  );
+  assert(String(gameHost.data.notice).indexOf('重新连接') !== -1, '房主端提示好友重新连接: ' + gameHost.data.notice);
 
+  // 好友重新打开牌桌页（同座位重连）：能读取最新视图并继续对局
+  actAs(PROFILE_GUEST);
+  const backView = await roomApi.fetchView(rid, 1);
+  assert(backView.ok && backView.view && backView.view.state, '好友重连后能读取最新座位视图');
+  const gameGuestBack = instantiate(gameCfg);
+  gameGuestBack.onLoad({ room: String(rid), code: roomCode });
+  await wait(220);
+  gameGuestBack.clearOnlineTimers();
+  assert(
+    gameGuestBack.data.onlineMode === true &&
+      gameGuestBack.data.onlineRole === 'guest' &&
+      gameGuestBack.data.onlineLoading === false &&
+      !gameGuestBack.data.onlineError,
+    '好友从牌局退出后可重新进入同一张牌桌继续对局'
+  );
+  assert(gameGuestBack.data.roomCode === roomCode, '重连后牌桌号一致: ' + gameGuestBack.data.roomCode);
+  gameGuestBack.onUnload();
+  await wait(60);
+
+  console.log('[联机] 牌局进行中好友中途加入');
+  const PROFILE_LATE = {
+    uid: 'local_late',
+    cloudUid: 'uid_late',
+    nickName: '迟到小李',
+    avatarData: 'data:image/png;base64,bGF0ZQ==',
+    avatarUrl: '/saved/late.png',
+    inviteCode: 'LATEEE',
+    loginType: 'wechat',
+    loggedIn: true,
+    cloudSynced: true,
+    createdAt: Date.now(),
+    lastLoginAt: Date.now(),
+    loginCount: 1,
+  };
+  actAs(PROFILE_LATE);
+  const lateJoin = await roomApi.joinRoomByCode(roomCode, 2, '迟到小李');
+  assert(
+    lateJoin.ok && lateJoin.seat && lateJoin.seat.seatIndex === 2 && lateJoin.rejoin === true,
+    '牌局进行中好友可入座空位（原 AI 座位）'
+  );
+  actAs(PROFILE_HOST);
+  const guestSeatAlive = fakeCloud.state.seats.find((s) => s.room_id === rid && s.seat_index === 1);
+  if (guestSeatAlive) guestSeatAlive.last_seen_at = new Date().toISOString();
+  gameHost.checkGuestPresence();
+  await wait(320);
+  assert(
+    hostEngine.isHumanSeatIndex(2) && hostEngine.room.seats[2].occupiedBy === 'human',
+    '房主端把新入座的好友切换为真人接管 AI 座位'
+  );
+  assert(hostEngine.humanSeats.length === 3, '房主引擎真人座位增至 3 个: ' + hostEngine.humanSeats.join(','));
+  assert(String(gameHost.data.notice).indexOf('加入牌桌') !== -1, '房主端提示好友加入牌桌: ' + gameHost.data.notice);
+  const lateViewRow = fakeCloud.state.views.find((v) => v.room_id === rid && v.seat_index === 2);
+  assert(
+    Boolean(lateViewRow) && lateViewRow.state.mySeat === 2 && lateViewRow.state.myHand.length > 0,
+    '房主为中途加入的好友发布座位视图'
+  );
+  actAs(PROFILE_LATE);
+  const gameLate = instantiate(gameCfg);
+  gameLate.onLoad({ room: String(rid), code: roomCode });
+  await wait(220);
+  gameLate.clearOnlineTimers();
+  assert(
+    gameLate.data.onlineMode === true &&
+      gameLate.data.onlineRole === 'guest' &&
+      gameLate.data.onlineLoading === false &&
+      !gameLate.data.onlineError,
+    '中途加入的好友进入牌局成功'
+  );
+  assert(gameLate.data.myName === '迟到小李', '中途加入的好友昵称正确: ' + gameLate.data.myName);
+  gameLate.onUnload();
+  await wait(60);
+
+  console.log('[联机] 离开与解散');
   actAs(PROFILE_HOST);
   gameHost.exitToLobby();
-  await wait(100);
+  await wait(120);
   assert(fakeCloud.state.rooms.find((r) => r.id === rid).status === 'closed', '房主退出后牌桌置为 closed');
   assert(fakeCloud.state.seats.filter((s) => s.room_id === rid).length === 0, '房主解散时清理本桌座位');
   assert(roomApi.readActiveRoom() === null, '房主本机活动牌桌记录已清理');
+  assert(roomApi.readRecentRoom() === null, '房主解散后最近牌桌记录一并清除');
 
   console.log('[联机] 大厅快速开始先创建等待牌桌');
   actAs(PROFILE_HOST);

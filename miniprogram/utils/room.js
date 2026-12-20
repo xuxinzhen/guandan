@@ -9,6 +9,7 @@ const { cloud } = require('./cloud.js');
 const user = require('./user.js');
 
 const ACTIVE_KEY = 'guandan_active_room';
+const RECENT_KEY = 'guandan_recent_room';
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 // 轮询节奏（毫秒）
@@ -123,12 +124,49 @@ function localAvatarData() {
 
 function saveActiveRoom(info) {
   if (!info || !info.roomId) return;
+  const record = {
+    roomId: Number(info.roomId) || 0,
+    code: String(info.code || ''),
+    seatIndex: normalizeSeat(info.seatIndex),
+  };
   try {
-    wx.setStorageSync(ACTIVE_KEY, {
+    wx.setStorageSync(ACTIVE_KEY, record);
+  } catch (e) {}
+  // 同步记录"最近房间"，好友中途退出后大厅仍可一键回到刚才的牌桌
+  saveRecentRoom(record);
+}
+
+/** 记录最近进入过的牌桌（退出后用于重新进入） */
+function saveRecentRoom(info) {
+  if (!info || !info.roomId) return;
+  try {
+    wx.setStorageSync(RECENT_KEY, {
       roomId: Number(info.roomId) || 0,
       code: String(info.code || ''),
       seatIndex: normalizeSeat(info.seatIndex),
+      savedAt: Date.now(),
     });
+  } catch (e) {}
+}
+
+function readRecentRoom() {
+  try {
+    const raw = wx.getStorageSync(RECENT_KEY);
+    if (!raw || typeof raw !== 'object' || !Number(raw.roomId) || !String(raw.code || '')) return null;
+    return {
+      roomId: Number(raw.roomId),
+      code: String(raw.code || ''),
+      seatIndex: normalizeSeat(raw.seatIndex),
+      savedAt: Number(raw.savedAt) || 0,
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+function clearRecentRoom() {
+  try {
+    wx.removeStorageSync(RECENT_KEY);
   } catch (e) {}
 }
 
@@ -260,7 +298,8 @@ async function fetchSeats(roomId) {
 
 /**
  * 好友通过牌桌号加入：自动选 preferredSeat 或第一个空位；已在该房间则直接返回原座位。
- * 返回 { ok, room, seat, seats, error }
+ * 等待中与进行中的牌桌都允许入座：进行中入座空位后，房主端会把该 AI 座位切换为真人接管。
+ * 返回 { ok, room, seat, seats, alreadyIn?, rejoin?, error }
  */
 async function joinRoomByCode(code, preferredSeat, name) {
   const uid = currentUid();
@@ -295,9 +334,19 @@ async function joinRoomByCode(code, preferredSeat, name) {
           }
         } catch (e) {}
       }
-      return { ok: true, room, seat: mine, seats, alreadyIn: true, error: '' };
+      return {
+        ok: true,
+        room,
+        seat: mine,
+        seats,
+        alreadyIn: true,
+        rejoin: room.status === 'playing',
+        error: '',
+      };
     }
-    if (room.status !== 'waiting') return { ok: false, error: '这张牌桌已经开局了，等下一桌再一起玩' };
+    if (room.status !== 'waiting' && room.status !== 'playing') {
+      return { ok: false, error: '这张牌桌已解散，可以让房主重新创建' };
+    }
     const occupied = {};
     seats.forEach((s) => {
       occupied[s.seatIndex] = true;
@@ -340,6 +389,7 @@ async function joinRoomByCode(code, preferredSeat, name) {
       room,
       seat,
       seats: refreshed.ok ? refreshed.seats : [seat],
+      rejoin: room.status === 'playing',
       error: '',
     };
   }
@@ -437,24 +487,49 @@ async function touchSeat(roomId) {
   }
 }
 
-/** 离开牌桌（删除自己的座位行；RLS 只允许删除自己的） */
-async function leaveRoom(roomId) {
+/**
+ * 离开牌桌。
+ * - 默认删除自己的座位（等待大厅里退出，让出位置）；
+ * - options.keepSeatWhenPlaying 为 true 且房间已开局（或状态未知）时保留座位：
+ *   好友中途退出牌桌后仍可凭"回到刚才的牌桌"或同一邀请卡片重新进入，房主端会自动托管/恢复；
+ * - 同时把房间记为"最近房间"，清掉自动恢复用的 active 标记。
+ * 返回 Promise<{ ok, keptSeat, roomStatus, code }>
+ */
+async function leaveRoom(roomId, options) {
   const uid = currentUid();
   const id = Number(roomId);
+  const opts = options && typeof options === 'object' ? options : {};
+  const active = readActiveRoom();
+  let roomInfo = null;
   if (id) {
     try {
-      if (uid) {
-        await cloud.database
-          .from('game_room_seats')
-          .delete()
-          .eq('room_id', id)
-          .eq('owner_id', uid);
-      }
+      const info = await fetchRoomById(id);
+      if (info && info.ok && info.room) roomInfo = info.room;
     } catch (e) {}
   }
-  const active = readActiveRoom();
-  if (!active || active.roomId === id) clearActiveRoom();
-  return { ok: true };
+  const status = roomInfo ? roomInfo.status : '';
+  const code = roomInfo ? roomInfo.code : active && active.roomId === id ? active.code : '';
+  const keepSeat =
+    Boolean(opts.keepSeatWhenPlaying) && (status === 'playing' || !roomInfo);
+  if (id && status !== 'closed') {
+    saveRecentRoom({
+      roomId: id,
+      code,
+      seatIndex: active && active.roomId === id ? active.seatIndex : 0,
+    });
+  }
+  if (id && uid && !keepSeat) {
+    try {
+      await cloud.database
+        .from('game_room_seats')
+        .delete()
+        .eq('room_id', id)
+        .eq('owner_id', uid);
+    } catch (e) {}
+  }
+  const cur = readActiveRoom();
+  if (!cur || cur.roomId === id) clearActiveRoom();
+  return { ok: true, keptSeat: keepSeat, roomStatus: status, code };
 }
 
 /** 房主解散牌桌（置为 closed） */
@@ -479,6 +554,8 @@ async function closeRoom(roomId, deleteSeats) {
     }
     const active = readActiveRoom();
     if (!active || active.roomId === id) clearActiveRoom();
+    const recent = readRecentRoom();
+    if (recent && recent.roomId === id) clearRecentRoom();
     return { ok: true, error: '' };
   } catch (e) {
     return { ok: false, error: friendly(e, '解散牌桌失败') };
@@ -513,16 +590,21 @@ async function startRoom(roomId, settings) {
   if (!uid || !id) return { ok: false, error: '牌桌信息无效' };
   const clean = normalizeSettings(settings);
   try {
+    // 不依赖 update().select() 的返回行数：只要无报错，再回读确认状态已置为 playing
     const res = await cloud.database
       .from('game_rooms')
       .update({ status: 'playing', settings: clean, updated_at: nowIso() })
       .eq('id', id)
-      .eq('host_id', uid)
-      .select();
+      .eq('host_id', uid);
     if (res && res.error) return { ok: false, error: friendly(res.error, '开始牌局失败，请重试') };
-    const row = rowsOf(res)[0];
-    if (!row) return { ok: false, error: '只有房主可以开始牌局，或牌桌已解散' };
-    return { ok: true, room: normalizeRoom(row), error: '' };
+    const check = await fetchRoomById(id);
+    if (check.ok && check.room && check.room.status === 'playing') {
+      return { ok: true, room: check.room, error: '' };
+    }
+    if (check.ok && check.room && check.room.hostId && check.room.hostId !== uid) {
+      return { ok: false, error: '只有房主可以开始牌局，请刷新大厅后重试' };
+    }
+    return { ok: false, error: '开始牌局未生效，请检查网络后重试' };
   } catch (e) {
     return { ok: false, error: friendly(e, '开始牌局失败，请重试') };
   }
@@ -711,6 +793,9 @@ module.exports = {
   saveActiveRoom,
   readActiveRoom,
   clearActiveRoom,
+  saveRecentRoom,
+  readRecentRoom,
+  clearRecentRoom,
   createRoom,
   fetchRoomById,
   fetchRoomByCode,

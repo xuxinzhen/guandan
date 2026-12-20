@@ -386,6 +386,33 @@ const assert = (cond, msg) => {
   const colWidth = Number(String(game.data.columns[0].style).match(/width:([\d.]+)px/)[1]);
   assert(colWidth > 20 && colWidth < 60, '横屏单列宽度适配: ' + colWidth + 'px');
 
+  console.log('[牌桌] 首次进入横屏的旋转过渡（无 onResize 也能自动校准）');
+  mockWindow.windowWidth = 375;
+  mockWindow.windowHeight = 667;
+  mockWindow.statusBarHeight = 20;
+  const gameFirst = instantiate(pageCfg);
+  gameFirst.onLoad({});
+  assert(gameFirst.data.isLandscape === false, '首帧仍按竖屏指标渲染');
+  // 模拟页面旋转完成：窗口指标变为横屏，但不触发 onResize，交给布局校准轮询兜底
+  mockWindow.windowWidth = 844;
+  mockWindow.windowHeight = 390;
+  mockWindow.statusBarHeight = 0;
+  await wait(720);
+  assert(gameFirst.data.isLandscape === true, '旋转完成后自动切换横屏布局');
+  assert(/px/.test(gameFirst.data.columns[0].style), '旋转后手牌自动改用 px 布局: ' + gameFirst.data.columns[0].style);
+  const insetMatch = String(gameFirst.data.hudStyle).match(/padding-right:(\d+)px/);
+  assert(insetMatch && Number(insetMatch[1]) > 0 && Number(insetMatch[1]) <= 140, '横屏 HUD 右侧安全留白合理: ' + gameFirst.data.hudStyle);
+  gameFirst.onUnload();
+
+  console.log('[牌桌] 旋转首帧胶囊坐标滞后保护');
+  const origRect = global.wx.getMenuButtonBoundingClientRect;
+  global.wx.getMenuButtonBoundingClientRect = () => ({ top: 24, left: 280, right: 367, width: 87, height: 32, bottom: 56 });
+  const uiUtil = require(path.join(MP, 'utils/ui.js'));
+  const staleMetrics = uiUtil.getWindowMetrics({ windowWidth: 844, windowHeight: 390 });
+  assert(staleMetrics.isLandscape === true, '按覆盖后的窗口尺寸判定横屏');
+  assert(staleMetrics.capsuleInsetRight > 0 && staleMetrics.capsuleInsetRight <= 140, '旧胶囊坐标被识别并回退为安全留白: ' + staleMetrics.capsuleInsetRight);
+  global.wx.getMenuButtonBoundingClientRect = origRect;
+
   console.log('[牌桌] 出牌倒计时与超时自动托管');
   const eng = game._engine;
   eng.clearBotTimer();

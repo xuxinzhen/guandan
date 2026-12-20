@@ -188,6 +188,11 @@ Page({
     this._turnTimerOn = false;
     this._turnKey = '';
     this._turnDeadline = 0;
+    this._layoutSettleTimer = null;
+    this._layoutSettleUntil = 0;
+    this._settleStart = 0;
+    this._settleRefreshed = false;
+    this._windowResizeHandler = null;
 
     // 全屏沉浸式 + 横屏适配：读取状态栏/胶囊与窗口尺寸
     const layout = ui.getWindowMetrics();
@@ -208,6 +213,10 @@ Page({
       hudStyle: hudStyles.hudStyle,
       hudRowStyle: hudStyles.hudRowStyle,
     });
+    // 首次从竖屏大厅进入横屏牌桌时，窗口尺寸与胶囊坐标是异步旋转完成的：
+    // 注册尺寸监听并短暂轮询校准，避免首帧按竖屏旧尺寸计算导致页面显示不全。
+    this.bindWindowResize();
+    this.startLayoutSettle(2600);
 
     const options = readMatchOptions();
     if (query && query.room) {
@@ -740,25 +749,85 @@ Page({
     if (this._state) this.refreshView();
   },
 
-  onResize(res) {
-    const layout = ui.getWindowMetrics();
-    if (res && res.size) {
-      const w = Number(res.size.windowWidth);
-      const h = Number(res.size.windowHeight);
-      if (w > 0) layout.windowWidth = w;
-      if (h > 0) layout.windowHeight = h;
-      layout.isLandscape = layout.windowWidth > layout.windowHeight;
+  bindWindowResize() {
+    if (typeof wx === 'undefined' || typeof wx.onWindowResize !== 'function') return;
+    if (this._windowResizeHandler) return;
+    this._windowResizeHandler = (res) => {
+      this.onResize(res);
+      this.startLayoutSettle(1400);
+    };
+    try {
+      wx.onWindowResize(this._windowResizeHandler);
+    } catch (e) {
+      this._windowResizeHandler = null;
     }
+  },
+
+  unbindWindowResize() {
+    if (
+      this._windowResizeHandler &&
+      typeof wx !== 'undefined' &&
+      typeof wx.offWindowResize === 'function'
+    ) {
+      try {
+        wx.offWindowResize(this._windowResizeHandler);
+      } catch (e) {}
+    }
+    this._windowResizeHandler = null;
+  },
+
+  /** 横屏旋转/全屏过渡期间持续校准窗口指标，直到尺寸稳定或超时 */
+  startLayoutSettle(durationMs) {
+    const ttl = Number(durationMs) > 0 ? Number(durationMs) : 1800;
+    const until = Date.now() + ttl;
+    this._layoutSettleUntil = Math.max(this._layoutSettleUntil || 0, until);
+    if (!this._settleStart) this._settleStart = Date.now();
+    if (this._layoutSettleTimer) return;
+    this.settleLayoutTick();
+    this._layoutSettleTimer = setInterval(() => this.settleLayoutTick(), 120);
+  },
+
+  stopLayoutSettle() {
+    if (this._layoutSettleTimer) {
+      clearInterval(this._layoutSettleTimer);
+      this._layoutSettleTimer = null;
+    }
+  },
+
+  settleLayoutTick() {
+    if (Date.now() >= (this._layoutSettleUntil || 0)) {
+      this.stopLayoutSettle();
+      return;
+    }
+    this.applyLayout(ui.getWindowMetrics());
+    // 过渡稳定后再强制重算一次手牌布局，兜底首帧用旧窗口尺寸算出的 rpx 列样式
+    if (!this._settleRefreshed && Date.now() - this._settleStart >= 520) {
+      this._settleRefreshed = true;
+      if (this._state) this.refreshView();
+    }
+  },
+
+  onResize(res) {
+    const size = res && res.size;
+    const overrides = size
+      ? {
+          windowWidth: Number(size.windowWidth) || 0,
+          windowHeight: Number(size.windowHeight) || 0,
+        }
+      : undefined;
+    const layout = ui.getWindowMetrics(overrides);
     this.applyLayout(layout);
   },
 
   onShow() {
     this.applyLayout(ui.getWindowMetrics());
+    this.startLayoutSettle(1800);
   },
 
   onReady() {
-    // 横屏旋转完成后再校准一次窗口与胶囊位置
+    // 横屏旋转完成后再次校准窗口与胶囊位置
     this.applyLayout(ui.getWindowMetrics());
+    this.startLayoutSettle(2000);
   },
 
   // ==================== 出牌倒计时 ====================
@@ -895,6 +964,8 @@ Page({
   onUnload() {
     this.stopTurnCountdown();
     this.clearAllTimers();
+    this.stopLayoutSettle();
+    this.unbindWindowResize();
     this.cleanupOnlineOnExit();
     if (this._engine) {
       this._engine.destroy();

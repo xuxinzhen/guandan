@@ -417,10 +417,14 @@ const assert = (cond, msg) => {
   }
 };
 
+const AVATAR_HOST = 'data:image/png;base64,aG9zdGF2YXRhcg==';
+const AVATAR_GUEST = 'data:image/png;base64,Z3Vlc3RhdmF0YXI=';
 const PROFILE_HOST = {
   uid: 'local_host',
   cloudUid: 'uid_host',
   nickName: '房主阿明',
+  avatarData: AVATAR_HOST,
+  avatarUrl: '/saved/host.png',
   inviteCode: 'HOSTAA',
   loginType: 'wechat',
   loggedIn: true,
@@ -433,6 +437,8 @@ const PROFILE_GUEST = {
   uid: 'local_guest',
   cloudUid: 'uid_guest',
   nickName: '好友小周',
+  avatarData: AVATAR_GUEST,
+  avatarUrl: '/saved/guest.png',
   inviteCode: 'GUESTB',
   loginType: 'wechat',
   loggedIn: true,
@@ -462,6 +468,7 @@ function actAs(profile) {
   const rid = created.room.id;
   const roomCode = created.room.code;
   assert(created.seat && created.seat.seatIndex === 0 && created.seat.ownerId === 'uid_host', '房主自动入座 0 位');
+  assert(created.seat.avatar === AVATAR_HOST, '房主座位携带可跨设备显示的头像');
 
   const parsed = inviteApi.parseInviteOptions({ invite: 'ABC234', from: encodeURIComponent('房主阿明'), room: roomCode });
   assert(parsed && parsed.room === roomCode, '分享卡片解析带牌桌号: ' + (parsed && parsed.room));
@@ -477,12 +484,27 @@ function actAs(profile) {
   }
   assert(joined.ok && joined.room && joined.seat.seatIndex === 1, '好友凭牌桌号自动入座空位 1 位');
   assert(joined.seats.length === 2, '牌桌共有 2 位真人');
+  assert(joined.seat.avatar === AVATAR_GUEST, '好友入座携带自己的头像');
+  assert(joined.seats.find((s) => s.seatIndex === 0).avatar === AVATAR_HOST, '好友能读到房主座位头像');
   const dupJoin = await roomApi.joinRoomByCode(roomCode, 2, '好友小周');
   assert(dupJoin.ok && dupJoin.alreadyIn === true && dupJoin.seat.seatIndex === 1, '同一好友重复加入保持原座位');
   const move = await roomApi.moveSeat(rid, 2, '好友小周');
   assert(move.ok && move.seatIndex === 2, '等待开局前好友可自选换到 2 位');
   const movedBack = await roomApi.moveSeat(rid, 1, '好友小周');
   assert(movedBack.ok && movedBack.seatIndex === 1, '好友可再换回 1 位');
+  const movedSeats = await roomApi.fetchSeats(rid);
+  assert(
+    movedSeats.ok && movedSeats.seats.find((s) => s.ownerId === 'uid_guest').avatar === AVATAR_GUEST,
+    '换座后头像保留'
+  );
+  const tmpAvatar = 'data:image/png;base64,dG1wYXZhdGFy';
+  const updAvatar = await roomApi.updateMyAvatar(rid, tmpAvatar);
+  const afterAvatar = await roomApi.fetchSeats(rid);
+  assert(
+    updAvatar.ok && afterAvatar.ok && afterAvatar.seats.find((s) => s.ownerId === 'uid_guest').avatar === tmpAvatar,
+    '大厅里更换头像同步到牌桌座位'
+  );
+  await roomApi.updateMyAvatar(rid, AVATAR_GUEST);
 
   actAs(PROFILE_HOST);
   const started = await roomApi.startRoom(rid, { difficulty: 'medium', startingLevel: 2, enableTribute: true });
@@ -524,6 +546,17 @@ function actAs(profile) {
     '引擎识别 2 个真人座位: ' + hostEngine.humanSeats.join(',')
   );
   assert(hostEngine.room.seats[2].occupiedBy === 'bot' && hostEngine.room.seats[3].occupiedBy === 'bot', '空余 2 席由 AI 自动补位');
+  assert(
+    hostEngine.room.seats[0].avatar === AVATAR_HOST &&
+      hostEngine.room.seats[1].avatar === AVATAR_GUEST &&
+      hostEngine.room.seats[2].avatar === '',
+    '引擎各真人座位带各自头像，AI 座位留空'
+  );
+  assert(gameHost.data.myAvatar === AVATAR_HOST, '房主牌桌底部显示自己的头像');
+  assert(
+    [gameHost.data.top.plate, gameHost.data.left.plate, gameHost.data.right.plate].some((p) => p.avatar === AVATAR_GUEST),
+    '房主牌桌座位显示好友头像'
+  );
   assert(fakeCloud.state.views.length === 2, '房主向云端发布 2 个座位视图: ' + fakeCloud.state.views.length);
 
   const viewHost = fakeCloud.state.views.find((v) => v.seat_index === 0);
@@ -533,6 +566,13 @@ function actAs(profile) {
   assert(viewGuest.state.mySeat === 1 && guestHandIds.length === 27, '好友视图是 1 号位视角且手牌 27 张');
   assert(hostHandIds.every((id) => guestHandIds.indexOf(id) === -1), '好友视图中不含房主手牌（按座位脱敏）');
   assert(viewHost.state.teammateHand.length === 0 && viewGuest.state.teammateHand.length === 0, '联机模式不泄露队友手牌');
+  assert(
+    viewGuest.state.seats[1].avatar === AVATAR_GUEST &&
+      viewHost.state.seats[1].avatar === AVATAR_GUEST &&
+      viewHost.state.seats[2].avatar === '',
+    '云端视图携带各座位头像（AI 座位为空）'
+  );
+  assert(viewGuest.state.seats[0].avatar === AVATAR_HOST, '好友视图可读取房主座位头像');
 
   actAs(PROFILE_GUEST);
   const peekHostSeat = await roomApi.fetchView(rid, 0);
@@ -547,6 +587,10 @@ function actAs(profile) {
   assert(gameGuest.data.onlineMode === true && gameGuest.data.onlineRole === 'guest', '好友牌桌进入联机模式');
   assert(gameGuest.data.onlineLoading === false && gameGuest.data.onlineError === '', '好友端加载到牌局状态并进入牌桌');
   assert(gameGuest.data.myName === '好友小周', '好友端视角昵称为自己: ' + gameGuest.data.myName);
+  assert(gameGuest.data.myAvatar === AVATAR_GUEST, '好友牌桌底部显示自己的头像');
+  const guestPlates = [gameGuest.data.top.plate, gameGuest.data.left.plate, gameGuest.data.right.plate];
+  assert(guestPlates.some((p) => p.avatar === AVATAR_HOST), '好友牌桌显示房主头像');
+  assert(guestPlates.some((p) => p.isBot && p.avatarText === 'AI' && p.avatar === ''), '好友牌桌 AI 座位显示 AI 徽标');
   assert(gameGuest.data.columns.length > 0 && gameGuest.data.myCount === 27, '好友端渲染 27 张手牌');
   assert(gameGuest._engine === null, '好友端不运行权威引擎');
 

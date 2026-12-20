@@ -109,8 +109,19 @@ function buildZoneVM(seat, levelRank, landscape) {
   };
 }
 
+function firstGlyph(str) {
+  const text = String(str || '');
+  if (!text) return '牌';
+  const code = text.charCodeAt(0);
+  if (code >= 0xd800 && code <= 0xdbff && text.length > 1) return text.slice(0, 2);
+  return text.slice(0, 1);
+}
+
 function buildPlateVM(seat, isTeammate, isTurn) {
   const shortName = String(seat.name || '').replace(/\s*\(.*?\)/, '');
+  const isBot = seat.occupiedBy === 'bot';
+  const avatar = typeof seat.avatar === 'string' ? seat.avatar : '';
+  const avatarText = isBot ? 'AI' : firstGlyph(shortName);
   const isRed = seat.team === 'red';
   let statusText = '已就座';
   if (seat.isManaged) statusText = '托管中';
@@ -130,6 +141,9 @@ function buildPlateVM(seat, isTeammate, isTurn) {
   return {
     compass: seat.compassLabel,
     shortName,
+    avatar,
+    avatarText,
+    isBot,
     isRed,
     roleLabel: isTeammate ? '队友' : '对手',
     roleClass: isTeammate ? 'role-mate' : 'role-opp',

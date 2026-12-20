@@ -42,6 +42,12 @@ function cloneSeat(seat) {
   return Object.assign({}, seat);
 }
 
+function normalizeSeatAvatar(value) {
+  const s = typeof value === 'string' ? value.trim() : '';
+  if (!s || s.length > 90000) return '';
+  return s;
+}
+
 function createSeat(seatIndex, difficulty, spec) {
   const cfg = spec || {};
   const isHumanSeat = Boolean(cfg.isHuman);
@@ -56,6 +62,7 @@ function createSeat(seatIndex, difficulty, spec) {
     occupiedBy: isHumanSeat ? 'human' : 'bot',
     playerId: isHumanSeat ? `player_${seatIndex}` : `bot_${seatIndex}`,
     name: isHumanSeat ? humanName : botName,
+    avatar: isHumanSeat ? normalizeSeatAvatar(cfg.avatar) : '',
     connected: true,
     isHost: Boolean(cfg.isHost),
     botDifficulty: difficulty,
@@ -80,6 +87,7 @@ function resolveSeatSpecs(opts) {
       return {
         isHuman,
         name: isHuman ? String(src.name || '').trim().slice(0, 12) || fallbackName : '',
+        avatar: isHuman ? normalizeSeatAvatar(src.avatar) : '',
         isHost: Boolean(src.isHost),
       };
     });
@@ -110,6 +118,7 @@ function resolveSeatSpecs(opts) {
     return {
       isHuman,
       name: isHuman ? String(rawName || '').trim().slice(0, 12) || fallbackName : '',
+      avatar: isHuman ? normalizeSeatAvatar(opts.avatar) : '',
       isHost: i === humanSeats[0],
     };
   });

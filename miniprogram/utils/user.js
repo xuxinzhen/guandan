@@ -73,6 +73,7 @@ function normalize(raw) {
     inviteCode: String(raw.inviteCode || '').trim() || codeFromUid(uid),
     nickName,
     avatarUrl: String(raw.avatarUrl || ''),
+    avatarData: sanitizeAvatarData(raw.avatarData),
     loginType,
     loggedIn: Boolean(raw.loggedIn),
     cloudUid: String(raw.cloudUid || ''),
@@ -84,6 +85,12 @@ function normalize(raw) {
     loginCount: Number(raw.loginCount) || 0,
     wxCodeAt: Number(raw.wxCodeAt) || 0,
   };
+}
+
+/** 头像 data URI 校验（兼容旧缓存中的异常数据） */
+function sanitizeAvatarData(value) {
+  const s = typeof value === 'string' ? value : '';
+  return s.indexOf('data:image/') === 0 && s.length <= 90000 ? s : '';
 }
 
 function readUser() {
@@ -210,6 +217,7 @@ async function insertCloudProfile(profile, stats) {
       .from('player_profiles')
       .insert({
         nick_name: profile.nickName,
+        avatar_data: sanitizeAvatarData(profile.avatarData),
         invite_code: code,
         rounds: stats.rounds,
         wins: stats.wins,
@@ -260,19 +268,25 @@ async function ensureCloudProfile(session) {
     };
     const nickName = String(row.nick_name || '').trim().slice(0, 12) || base.nickName;
     const inviteCode = String(row.invite_code || '').trim() || base.inviteCode;
+    // 头像：本机刚换的头像优先；本机没有时沿用云端头像（换设备也能显示）
+    const cloudAvatar = sanitizeAvatarData(row.avatar_data);
+    const localAvatar = sanitizeAvatarData(base.avatarData);
+    const avatarData = localAvatar || cloudAvatar;
     const statsNeedPush =
       mergedStats.rounds !== cloudStats.rounds ||
       mergedStats.wins !== cloudStats.wins ||
       mergedStats.matches !== cloudStats.matches ||
       mergedStats.matchWins !== cloudStats.matchWins;
     const nickNeedPush = nickName !== row.nick_name;
+    const avatarNeedPush = Boolean(localAvatar) && localAvatar !== cloudAvatar;
     let synced = true;
     let rowId = row.id;
-    if (statsNeedPush || nickNeedPush) {
+    if (statsNeedPush || nickNeedPush || avatarNeedPush) {
       const upd = await cloud.database
         .from('player_profiles')
         .update({
           nick_name: nickName,
+          avatar_data: avatarData,
           rounds: mergedStats.rounds,
           wins: mergedStats.wins,
           matches: mergedStats.matches,
@@ -290,6 +304,7 @@ async function ensureCloudProfile(session) {
         cloudUid: uid,
         cloudRowId: rowId,
         nickName,
+        avatarData,
         inviteCode,
         cloudSynced: synced,
         cloudSyncedAt: synced ? Date.now() : 0,
@@ -339,16 +354,19 @@ async function pushLocalProfileToCloud(profile, stats) {
       })
     );
   }
+  const updatePayload = {
+    nick_name: profile.nickName,
+    rounds: stats.rounds,
+    wins: stats.wins,
+    matches: stats.matches,
+    match_wins: stats.matchWins,
+    updated_at: new Date().toISOString(),
+  };
+  const avatarData = sanitizeAvatarData(profile.avatarData);
+  if (avatarData) updatePayload.avatar_data = avatarData;
   const upd = await cloud.database
     .from('player_profiles')
-    .update({
-      nick_name: profile.nickName,
-      rounds: stats.rounds,
-      wins: stats.wins,
-      matches: stats.matches,
-      match_wins: stats.matchWins,
-      updated_at: new Date().toISOString(),
-    })
+    .update(updatePayload)
     .eq('id', row.id)
     .select();
   if (upd.error) throw new Error(friendlyError(upd.error, '云端同步失败'));
@@ -526,6 +544,9 @@ function updateProfile(patch) {
   if (patch && typeof patch.avatarUrl === 'string') {
     next.avatarUrl = patch.avatarUrl;
   }
+  if (patch && typeof patch.avatarData === 'string') {
+    next.avatarData = sanitizeAvatarData(patch.avatarData);
+  }
   const saved = saveUser(next);
   if (!saved.loggedIn || !saved.cloudUid) {
     return Promise.resolve({ profile: saved, error: null, localOnly: true });
@@ -585,7 +606,7 @@ function buildUserVM(user) {
   return {
     loggedIn: Boolean(u.loggedIn),
     nickName: name,
-    avatarUrl: u.avatarUrl || '',
+    avatarUrl: u.avatarData || u.avatarUrl || '',
     avatarText: name.slice(0, 1),
     inviteCode: u.inviteCode || '',
     uid: u.cloudUid || u.uid || '',

@@ -50,7 +50,12 @@ function saveStorage(key, value) {
 }
 
 function readMatchOptions() {
-  const name = user.ensureUser().nickName || '牌友';
+  const profile = user.ensureUser();
+  const name = profile.nickName || '牌友';
+  const avatarData = typeof profile.avatarData === 'string' && profile.avatarData.indexOf('data:image/') === 0
+    ? profile.avatarData
+    : '';
+  const avatar = avatarData || String(profile.avatarUrl || '');
   const diffRaw = readStorage('guandan_difficulty', 'medium');
   const difficulty = diffRaw === 'easy' || diffRaw === 'hard' ? diffRaw : 'medium';
   let startingLevel = Number(readStorage('guandan_start_level', 2));
@@ -59,7 +64,7 @@ function readMatchOptions() {
   const enableTribute = tributeRaw !== false && tributeRaw !== '0';
   const seatRaw = Number(readStorage('guandan_my_seat', 0));
   const humanSeat = seatRaw === 1 || seatRaw === 2 || seatRaw === 3 ? seatRaw : 0;
-  return { playerName: name, difficulty, startingLevel, enableTribute, humanSeat };
+  return { playerName: name, difficulty, startingLevel, enableTribute, humanSeat, avatar };
 }
 
 function readStats() {
@@ -128,6 +133,7 @@ Page({
     voicePct: 92,
     sfxPct: 65,
     myName: '',
+    myAvatar: '',
     myCount: 0,
     myCompass: '南',
     myTeamClass: 'team-red',
@@ -219,6 +225,7 @@ Page({
     this.startLayoutSettle(2600);
 
     const options = readMatchOptions();
+    this._localAvatar = options.avatar || '';
     if (query && query.room) {
       this.initOnlineRoom(query, options);
     } else {
@@ -372,7 +379,12 @@ Page({
     const seatSpecs = [0, 1, 2, 3].map((i) => {
       const row = seats.find((s) => s.seatIndex === i);
       if (!row) return { isHuman: false };
-      return { isHuman: true, name: row.name, isHost: row.ownerId === roomInfo.hostId };
+      return {
+        isHuman: true,
+        name: row.name,
+        avatar: row.avatar || '',
+        isHost: row.ownerId === roomInfo.hostId,
+      };
     });
     this.setData({
       onlineRole: 'host',
@@ -1488,6 +1500,7 @@ Page({
       counterItems,
       roundResult: showResult ? view.buildRoundResultVM(state) : null,
       myName: bottomSeat.name,
+      myAvatar: (bottomSeat.avatar || this._localAvatar || ''),
       myCount: bottomSeat.cardCount,
       myCompass: bottomSeat.compassLabel,
       myTeamClass: bottomSeat.team === 'red' ? 'team-red' : 'team-blue',

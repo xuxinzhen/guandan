@@ -470,6 +470,7 @@ page {
 }
 
 .avatar {
+  position: relative;
   width: 60rpx;
   height: 60rpx;
   line-height: 60rpx;
@@ -480,6 +481,54 @@ page {
   font-weight: 800;
   color: #fff7e6;
   flex-shrink: 0;
+}
+
+.avatar-photo {
+  background: #0f1f19;
+  box-shadow: 0 0 0 2rpx rgba(255, 255, 255, 0.28);
+}
+
+.avatar-img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.avatar-glyph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+}
+
+.avatar-glyph-ai {
+  font-family: -apple-system, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.75em;
+  letter-spacing: 0;
+}
+
+/* 方位角标（东南西北），贴在头像右下角，保留看牌方位信息 */
+.avatar-compass {
+  position: absolute;
+  right: -4rpx;
+  bottom: -4rpx;
+  min-width: 22rpx;
+  height: 22rpx;
+  line-height: 22rpx;
+  padding: 0 2rpx;
+  box-sizing: border-box;
+  border-radius: 999rpx;
+  background: #08251b;
+  border: 2rpx solid rgba(253, 233, 184, 0.6);
+  color: #fde9b8;
+  font-family: -apple-system, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+  font-size: 14rpx;
+  font-weight: 700;
+  text-align: center;
+  z-index: 2;
 }
 
 .avatar-red {
@@ -1982,6 +2031,21 @@ page {
   font-size: 12px;
 }
 
+.game.is-landscape .avatar-photo {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+
+.game.is-landscape .avatar-compass {
+  right: -2px;
+  bottom: -2px;
+  min-width: 13px;
+  height: 13px;
+  line-height: 13px;
+  padding: 0 1px;
+  border-width: 1px;
+  font-size: 8px;
+}
+
 .game.is-landscape .plate-info {
   line-height: 1.1;
 }
@@ -2284,6 +2348,51 @@ page {
   font-size: 10px;
   font-weight: 800;
   flex-shrink: 0;
+}
+
+.game.is-landscape .dock-me-avatar {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  line-height: 22px;
+  text-align: center;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #ef4444 0%, #991b1b 100%);
+  color: #fff7e6;
+  font-size: 10px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.game.is-landscape .dock-me-avatar-img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.game.is-landscape .dock-me-avatar-text {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.game.is-landscape .dock-me-avatar-compass {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  min-width: 11px;
+  height: 11px;
+  line-height: 11px;
+  border-radius: 999rpx;
+  background: #08251b;
+  border: 1px solid rgba(253, 233, 184, 0.6);
+  color: #fde9b8;
+  font-size: 7px;
+  font-weight: 700;
+  text-align: center;
 }
 
 .game.is-landscape .dock-me-name {

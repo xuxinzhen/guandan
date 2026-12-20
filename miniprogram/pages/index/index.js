@@ -2,6 +2,7 @@ const { soundEngine } = require('../../utils/sound.js');
 const user = require('../../utils/user.js');
 const invite = require('../../utils/invite.js');
 const room = require('../../utils/room.js');
+const avatar = require('../../utils/avatar.js');
 const ui = require('../../utils/ui.js');
 const version = require('../../utils/version.js');
 
@@ -269,6 +270,46 @@ Page({
     if (app && app.globalData) app.globalData.user = profile;
     this.setData({ user: user.buildUserVM(profile) });
     this.refreshSeatBoard();
+    this.ensureAvatarData();
+  },
+
+  /** 旧版本只保存了本机头像路径：静默压缩一份可跨设备使用的头像数据 */
+  ensureAvatarData() {
+    if (this._avatarSyncing || this._avatarChecked) return;
+    const profile = user.ensureUser();
+    if (!profile || !profile.avatarUrl || profile.avatarData) return;
+    this._avatarChecked = true;
+    this._avatarSyncing = true;
+    avatar
+      .compressToDataUrl(profile.avatarUrl, 96)
+      .then((dataUrl) => {
+        this._avatarSyncing = false;
+        if (!dataUrl) return null;
+        return user.updateProfile({ avatarData: dataUrl }).then((res) => {
+          this.applyProfileResult(res, '');
+          this.syncAvatarToRoom(dataUrl);
+        });
+      })
+      .catch(() => {
+        this._avatarSyncing = false;
+      });
+  },
+
+  /** 把最新头像同步到等待中的牌桌座位，开局后其他玩家也能看到 */
+  syncAvatarToRoom(dataUrl) {
+    const roomInfo = this._room;
+    if (!roomInfo || !roomInfo.id || !dataUrl) return;
+    room
+      .updateMyAvatar(roomInfo.id, dataUrl)
+      .then((res) => {
+        if (!res || !res.ok) return;
+        const uid = room.currentUid();
+        if (!uid || !this._roomSeats) return;
+        this._roomSeats = this._roomSeats.map((seat) =>
+          seat.ownerId === uid ? Object.assign({}, seat, { avatar: dataUrl }) : seat
+        );
+      })
+      .catch(() => {});
   },
 
   // ==================== 联机牌桌大厅 ====================
@@ -714,7 +755,7 @@ Page({
       wx.showToast({ title: `${okTitle}，云端待同步`, icon: 'none' });
     } else {
       this.setCloudNotice('');
-      wx.showToast({ title: okTitle, icon: 'none' });
+      if (okTitle) wx.showToast({ title: okTitle, icon: 'none' });
     }
   },
 
@@ -764,9 +805,22 @@ Page({
     if (!avatarUrl) return;
     soundEngine.unlockAudio();
     const apply = (savedPath) => {
+      // 先立刻保存本机头像路径（大厅立即可见），再压缩出可跨设备共享的头像数据同步到云端与牌桌
       user
         .updateProfile({ avatarUrl: savedPath })
-        .then((res) => this.applyProfileResult(res, '头像已更新'))
+        .then((res) => {
+          this.applyProfileResult(res, '头像已更新');
+          return avatar.compressToDataUrl(savedPath, 96).then((dataUrl) => {
+            if (!dataUrl) return null;
+            this.syncAvatarToRoom(dataUrl);
+            return user
+              .updateProfile({ avatarUrl: savedPath, avatarData: dataUrl })
+              .then((res2) => {
+                this.applyProfileResult(res2, '');
+                return null;
+              });
+          });
+        })
         .catch(() => {
           this.refreshUser();
           this.setCloudNotice('头像已保存在本机，云端同步失败');

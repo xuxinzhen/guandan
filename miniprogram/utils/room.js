@@ -102,9 +102,21 @@ function normalizeSeatRow(row) {
     ownerId: String(row.owner_id || ''),
     seatIndex: Number(row.seat_index) || 0,
     name: String(row.player_name || '牌友'),
+    avatar: String(row.avatar_data || ''),
     joinedAt: String(row.joined_at || ''),
     lastSeenAt: String(row.last_seen_at || ''),
   };
+}
+
+/** 本机当前玩家的头像数据（压缩后的 data URI，可随座位同步给其他设备） */
+function localAvatarData() {
+  try {
+    const p = user.ensureUser();
+    const data = p && typeof p.avatarData === 'string' ? p.avatarData : '';
+    return data.indexOf('data:image/') === 0 && data.length <= 90000 ? data : '';
+  } catch (e) {
+    return '';
+  }
 }
 
 // ==================== 本机保存的当前房间 ====================
@@ -150,6 +162,7 @@ async function createRoom(options) {
     return { ok: false, needLogin: true, error: '请先微信登录，再创建牌桌邀请好友联机' };
   }
   const nick = String((options && options.name) || profile.nickName || '牌友').trim().slice(0, 12) || '牌友';
+  const avatar = localAvatarData();
   const seat = normalizeSeat(options && options.seatIndex);
   const settings = normalizeSettings(options && options.settings);
   let lastErr = null;
@@ -177,7 +190,7 @@ async function createRoom(options) {
     try {
       seatRes = await cloud.database
         .from('game_room_seats')
-        .insert({ room_id: row.id, seat_index: seat, player_name: nick })
+        .insert({ room_id: row.id, seat_index: seat, player_name: nick, avatar_data: avatar })
         .select();
     } catch (e) {
       seatRes = { error: e };
@@ -254,6 +267,7 @@ async function joinRoomByCode(code, preferredSeat, name) {
   if (!uid) return { ok: false, needLogin: true, error: '请先微信登录，再加入好友牌桌' };
   const profile = user.ensureUser();
   const nick = String(name || profile.nickName || '牌友').trim().slice(0, 12) || '牌友';
+  const avatar = localAvatarData();
   const found = await fetchRoomByCode(code);
   if (!found.ok) return { ok: false, error: found.error || '读取牌桌失败' };
   const room = found.room;
@@ -267,6 +281,20 @@ async function joinRoomByCode(code, preferredSeat, name) {
     const seats = seatsRes.seats;
     const mine = seats.find((s) => s.ownerId === uid);
     if (mine) {
+      // 已在牌桌中：顺手刷新座位上的头像与昵称，方便房主端显示最新头像
+      if ((avatar && avatar !== mine.avatar) || (nick && nick !== mine.name)) {
+        try {
+          const updRes = await cloud.database
+            .from('game_room_seats')
+            .update({ avatar_data: avatar, player_name: nick, last_seen_at: nowIso() })
+            .eq('room_id', room.id)
+            .eq('owner_id', uid);
+          if (!updRes || !updRes.error) {
+            mine.avatar = avatar;
+            mine.name = nick;
+          }
+        } catch (e) {}
+      }
       return { ok: true, room, seat: mine, seats, alreadyIn: true, error: '' };
     }
     if (room.status !== 'waiting') return { ok: false, error: '这张牌桌已经开局了，等下一桌再一起玩' };
@@ -289,7 +317,7 @@ async function joinRoomByCode(code, preferredSeat, name) {
     try {
       res = await cloud.database
         .from('game_room_seats')
-        .insert({ room_id: room.id, seat_index: target, player_name: nick })
+        .insert({ room_id: room.id, seat_index: target, player_name: nick, avatar_data: avatar })
         .select();
     } catch (e) {
       res = { error: e };
@@ -319,17 +347,18 @@ async function joinRoomByCode(code, preferredSeat, name) {
 }
 
 /** 在等待开局的牌桌里换座位（RLS 只允许修改自己的座位） */
-async function moveSeat(roomId, seatIndex, name) {
+async function moveSeat(roomId, seatIndex, name, avatar) {
   const uid = currentUid();
   if (!uid) return { ok: false, error: '请先微信登录', needLogin: true };
   const id = Number(roomId);
   const seat = normalizeSeat(seatIndex);
   const profile = user.ensureUser();
   const nick = String(name || profile.nickName || '牌友').trim().slice(0, 12) || '牌友';
+  const avatarData = typeof avatar === 'string' && avatar ? avatar : localAvatarData();
   try {
     const res = await cloud.database
       .from('game_room_seats')
-      .update({ seat_index: seat, player_name: nick, last_seen_at: nowIso() })
+      .update({ seat_index: seat, player_name: nick, avatar_data: avatarData, last_seen_at: nowIso() })
       .eq('room_id', id)
       .eq('owner_id', uid)
       .select();
@@ -348,6 +377,27 @@ async function moveSeat(roomId, seatIndex, name) {
     return { ok: true, seatIndex: seat, seats: seatsRes.ok ? seatsRes.seats : [], error: '' };
   } catch (e) {
     return { ok: false, error: friendly(e, '换座失败，请重试') };
+  }
+}
+
+/** 更新自己在牌桌座位上的头像（选完头像后同步到等待中的牌桌） */
+async function updateMyAvatar(roomId, avatarData) {
+  const uid = currentUid();
+  const id = Number(roomId);
+  if (!uid || !id) return { ok: false, error: '请先微信登录' };
+  const data = typeof avatarData === 'string' && avatarData.indexOf('data:image/') === 0
+    ? avatarData.slice(0, 90000)
+    : '';
+  try {
+    const res = await cloud.database
+      .from('game_room_seats')
+      .update({ avatar_data: data })
+      .eq('room_id', id)
+      .eq('owner_id', uid);
+    if (res && res.error) return { ok: false, error: friendly(res.error, '头像同步到牌桌失败') };
+    return { ok: true, error: '' };
+  } catch (e) {
+    return { ok: false, error: friendly(e, '头像同步到牌桌失败') };
   }
 }
 
@@ -644,6 +694,7 @@ module.exports = {
   fetchRoomByCode,
   fetchSeats,
   joinRoomByCode,
+  updateMyAvatar,
   moveSeat,
   touchSeat,
   leaveRoom,

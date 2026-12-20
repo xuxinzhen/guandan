@@ -206,7 +206,18 @@ global.wx = {
   },
   getFileSystemManager: () => ({
     saveFile: (o) => o.success({ savedFilePath: '/saved/avatar.png' }),
+    readFile: (o) =>
+      o.success({
+        data: o.filePath === '/tmp/avatar_small.jpg' ? '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA==' : '',
+      }),
   }),
+  compressImage: (o) => {
+    if (o.src === '/saved/avatar.png' || o.src === 'wxfile://tmp_avatar') {
+      o.success({ tempFilePath: '/tmp/avatar_small.jpg' });
+    } else if (o.fail) {
+      o.fail({ errMsg: 'compress fail' });
+    }
+  },
   getSystemInfoSync: () => ({
     platform: 'devtools',
     windowWidth: mockWindow.windowWidth,
@@ -302,8 +313,15 @@ const assert = (cond, msg) => {
   assert(fakeCloud.state.profiles[0].invite_code === index.data.user.inviteCode, '云端邀请码与本机一致');
   assert(fakeCloud.state.profiles[0].owner_id === 'cloud_uid_1', '档案归属云端登录用户');
   index.onChooseAvatar({ detail: { avatarUrl: 'wxfile://tmp_avatar' } });
-  await wait(20);
-  assert(index.data.user.avatarUrl === '/saved/avatar.png', '头像已转存并更新');
+  await wait(60);
+  const chosenAvatar = String(index.data.user.avatarUrl || '');
+  assert(chosenAvatar.indexOf('data:image/jpeg;base64,') === 0, '头像已转存并生成可跨设备共享的头像数据');
+  assert(storage.guandan_user.avatarUrl === '/saved/avatar.png', '本机保留头像文件路径');
+  assert(
+    fakeCloud.state.profiles[0].avatar_data &&
+      fakeCloud.state.profiles[0].avatar_data.indexOf('data:image/jpeg;base64,') === 0,
+    '头像数据同步到云端档案'
+  );
   index.onNicknameBlur({ detail: { value: '淮安小牌王' } });
   await wait(20);
   assert(index.data.user.nickName === '淮安小牌王', '昵称已更新');
@@ -442,6 +460,17 @@ const assert = (cond, msg) => {
 
   console.log('[牌桌] 自选座位（引擎 + 牌桌视角）');
   const { GameEngine } = require(path.join(MP, 'utils/gameEngine.js'));
+  const viewApi = require(path.join(MP, 'utils/gameView.js'));
+  const AVATAR_DATA = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA==';
+  const engAvatar = new GameEngine({ playerName: '测试牌友', humanSeat: 1, avatar: AVATAR_DATA }, () => {});
+  const stAvatar = engAvatar.getState();
+  assert(stAvatar.seats[1].avatar === AVATAR_DATA, '真人座位携带头像');
+  assert(stAvatar.seats[0].avatar === '' && stAvatar.seats[2].avatar === '', 'AI 座位不带头像');
+  const plateHuman = viewApi.buildPlateVM(stAvatar.seats[1], false, true);
+  const plateBot = viewApi.buildPlateVM(stAvatar.seats[0], true, false);
+  assert(plateHuman.avatar === AVATAR_DATA && plateHuman.isBot === false && plateHuman.avatarText === '测', '真人座位头像与昵称首字回退');
+  assert(plateBot.avatar === '' && plateBot.isBot === true && plateBot.avatarText === 'AI', 'AI 座位显示 AI 徽标');
+  engAvatar.destroy();
   const engEast = new GameEngine({ playerName: '测试牌友', humanSeat: 1 }, () => {});
   const stEast = engEast.getState();
   assert(stEast.mySeat === 1, '引擎按选座把真人放在东位');
@@ -459,6 +488,14 @@ const assert = (cond, msg) => {
   assert(gameNorth.data.myCompass === '北', '选北位后牌桌显示方位: ' + gameNorth.data.myCompass);
   assert(gameNorth.data.myTeamClass === 'team-red', '北位属红队: ' + gameNorth.data.myTeamClass);
   assert(gameNorth.data.myName === '淮安小牌王', '北位玩家昵称正确: ' + gameNorth.data.myName);
+  assert(
+    String(gameNorth.data.myAvatar || '').indexOf('data:image/jpeg;base64,') === 0,
+    '牌桌底部显示自己的头像'
+  );
+  assert(
+    gameNorth._engine.room.seats[2].avatar.indexOf('data:image/jpeg;base64,') === 0,
+    '本地牌局真人座位带入头像'
+  );
   gameNorth.onUnload();
   delete storage.guandan_my_seat;
 

@@ -1,6 +1,10 @@
 <template name="plateTpl">
   <view class="plate {{plate.isTurn ? 'plate-turn' : ''}}">
-    <view class="avatar {{plate.avatarClass}}">{{plate.compass}}</view>
+    <view class="avatar {{plate.avatarClass}} {{plate.avatar ? 'avatar-photo' : ''}}">
+      <image class="avatar-img" wx:if="{{plate.avatar}}" src="{{plate.avatar}}" mode="aspectFill" />
+      <text class="avatar-glyph {{plate.isBot ? 'avatar-glyph-ai' : ''}}" wx:else>{{plate.avatarText}}</text>
+      <text class="avatar-compass">{{plate.compass}}</text>
+    </view>
     <view class="plate-info">
       <text class="plate-role {{plate.roleClass}}">{{plate.roleLabel}}</text>
       <text class="plate-name">{{plate.shortName}}</text>
@@ -184,7 +188,11 @@
   <!-- 底部工具条 -->
   <view class="dock">
     <view class="dock-me" wx:if="{{isLandscape}}">
-      <text class="dock-me-compass">{{myCompass}}</text>
+      <view class="dock-me-avatar">
+        <image class="dock-me-avatar-img" wx:if="{{myAvatar}}" src="{{myAvatar}}" mode="aspectFill" />
+        <text class="dock-me-avatar-text" wx:else>{{myCompass}}</text>
+        <text class="dock-me-avatar-compass" wx:if="{{myAvatar}}">{{myCompass}}</text>
+      </view>
       <text class="dock-me-name">{{myName}}</text>
       <text class="dock-me-count font-mono-num" wx:if="{{myCount > 0}}">{{myCount}}张</text>
       <text class="dock-me-count" wx:else>已出完</text>

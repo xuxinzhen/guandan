@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "牌桌",
+  "navigationStyle": "custom",
+  "pageOrientation": "landscape",
+  "disableScroll": true,
+  "usingComponents": {}
+}

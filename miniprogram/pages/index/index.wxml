@@ -1,0 +1,270 @@
+<view class="page" style="padding-top:{{pageTop}}px;">
+  <view class="bg-glow"></view>
+
+  <view class="header">
+    <view class="brand">
+      <text class="brand-title">掼蛋牌社</text>
+      <text class="brand-sub">微信好友约局 · 两副牌 · 逢人配 · 从 2 打到 A</text>
+    </view>
+    <view class="quick-bar">
+      <view class="chip {{bgmOn ? 'chip-on-amber' : ''}}" bindtap="onToggleBgm">{{bgmOn ? '音乐 开' : '音乐 关'}}</view>
+      <view class="chip {{soundOn ? 'chip-on-green' : ''}}" bindtap="onToggleSound">{{soundOn ? '声音 开' : '声音 关'}}</view>
+      <view class="chip" bindtap="onOpenAudioPanel">音量</view>
+      <view class="chip" bindtap="goRules">规则</view>
+    </view>
+  </view>
+
+  <!-- 好友应邀横幅 -->
+  <view class="invite-banner" wx:if="{{inviteBanner.show}}">
+    <view class="invite-banner-main">
+      <view class="invite-banner-icon">邀</view>
+      <view class="invite-banner-text">
+        <text class="invite-banner-title">好友「{{inviteBanner.from}}」邀你来牌桌对弈</text>
+        <text class="invite-banner-sub">对方邀请码 {{inviteBanner.invite}} · 应邀即开一局</text>
+      </view>
+    </view>
+    <view class="invite-banner-actions">
+      <view class="btn btn-amber invite-banner-btn" bindtap="onInviteAccept">应邀开局</view>
+      <view class="btn btn-ghost invite-banner-btn" bindtap="onInviteDismiss">先逛逛</view>
+    </view>
+  </view>
+
+  <!-- 云端同步提示 -->
+  <view class="cloud-notice" wx:if="{{cloudNotice}}">
+    <text class="cloud-notice-text">{{cloudNotice}}</text>
+    <text class="cloud-notice-close" bindtap="onDismissCloudNotice">知道了</text>
+  </view>
+
+  <!-- 牌友档案 / 微信登录 -->
+  <view class="profile-card">
+    <block wx:if="{{user.loggedIn}}">
+      <view class="profile-row">
+        <button class="avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+          <image class="avatar-img" wx:if="{{user.avatarUrl}}" src="{{user.avatarUrl}}" mode="aspectFill" />
+          <view class="avatar-fallback {{user.typeClass}}" wx:else>{{user.avatarText}}</view>
+          <view class="avatar-edit">换</view>
+        </button>
+        <view class="profile-info">
+          <view class="profile-name-row">
+            <text class="profile-name">{{user.nickName}}</text>
+            <text class="login-badge {{user.typeClass}}">{{user.typeLabel}}</text>
+          </view>
+          <text class="profile-sub">邀请码 {{user.inviteCode}} · 已发出 {{shareCount}} 次邀请</text>
+          <text class="profile-cloud {{user.cloudSynced ? 'cloud-ok' : 'cloud-warn'}}">{{cloudSyncing ? '正在同步云端档案…' : (user.cloudSynced ? '云端档案已同步' : '云端待同步')}}</text>
+        </view>
+        <text class="profile-logout" bindtap="onLogout">退出</text>
+      </view>
+      <view class="profile-edit-row">
+        <text class="profile-edit-label">微信昵称</text>
+        <input
+          class="nick-input"
+          type="nickname"
+          value="{{user.nickName}}"
+          maxlength="12"
+          placeholder="点击填入微信昵称"
+          placeholder-class="input-placeholder"
+          bindblur="onNicknameBlur"
+        />
+      </view>
+      <view class="profile-tip">点头像可选微信头像，点昵称可一键填入微信昵称</view>
+    </block>
+    <block wx:else>
+      <view class="login-head">
+        <view class="login-logo">掼</view>
+        <view class="login-head-text">
+          <text class="login-title">微信登录掼蛋牌社</text>
+          <text class="login-desc">登录后昵称、战绩与专属邀请码保存到云端，把牌桌分享给微信好友或群聊，一起开局过 A</text>
+        </view>
+      </view>
+      <view class="login-actions">
+        <view class="btn btn-green login-btn {{loggingIn ? 'login-btn-loading' : ''}}" bindtap="onWechatLogin">{{loggingIn ? '正在登录…' : '微信一键登录'}}</view>
+        <view class="btn btn-ghost login-guest" bindtap="onGuestPlay">游客先玩一局</view>
+      </view>
+      <view class="login-tip">当前身份：{{user.nickName}}（{{user.typeLabel}}）· 不登录也能直接开局</view>
+    </block>
+  </view>
+
+  <!-- 牌局设置 -->
+  <view class="card">
+    <view class="card-head">
+      <text class="card-title">牌局设置</text>
+      <text class="card-hint">空余三席由 AI 牌友补位</text>
+    </view>
+
+    <view class="field">
+      <view class="field-label-row">
+        <text class="field-label">机器人水平</text>
+        <text class="field-desc">{{diffDesc}}</text>
+      </view>
+      <view class="seg-group">
+        <view
+          wx:for="{{diffOptions}}"
+          wx:key="key"
+          class="seg-item {{difficulty === item.key ? 'seg-active-amber' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="onPickDifficulty"
+        >{{item.short}}AI</view>
+      </view>
+    </view>
+
+    <view class="field-row">
+      <view class="field field-half">
+        <text class="field-label">起始级牌</text>
+        <view class="seg-group seg-group-tight">
+          <view
+            wx:for="{{levelOptions}}"
+            wx:key="value"
+            class="seg-item seg-item-sm {{startingLevel === item.value ? 'seg-active-green' : ''}}"
+            data-value="{{item.value}}"
+            bindtap="onPickLevel"
+          >{{item.label}}</view>
+        </view>
+      </view>
+      <view class="field field-half">
+        <text class="field-label">进贡 / 还贡</text>
+        <view class="seg-group seg-group-tight">
+          <view
+            class="seg-item seg-item-sm {{enableTribute ? 'seg-active-green' : ''}}"
+            data-value="on"
+            bindtap="onPickTribute"
+          >开启</view>
+          <view
+            class="seg-item seg-item-sm {{!enableTribute ? 'seg-active-green' : ''}}"
+            data-value="off"
+            bindtap="onPickTribute"
+          >关闭</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <button class="start-btn" hover-class="start-btn-hover" bindtap="onStart">
+    <text class="start-btn-main">开始牌局</text>
+    <text class="start-btn-sub">{{user.loggedIn ? user.nickName + ' · ' : ''}}立即发牌 · 27 张上手</text>
+  </button>
+
+  <!-- 邀请好友 -->
+  <view class="card invite-card">
+    <view class="card-head">
+      <text class="card-title">邀请好友</text>
+      <text class="card-hint">微信好友 / 群聊</text>
+    </view>
+
+    <view class="invite-code-row">
+      <view class="invite-code-box">
+        <text class="invite-code-label">我的专属邀请码</text>
+        <text class="invite-code-val font-mono-num">{{user.inviteCode}}</text>
+      </view>
+      <view class="btn btn-ghost invite-copy" bindtap="onCopyInviteCode">复制邀请码</view>
+    </view>
+
+    <button class="share-btn" open-type="share" hover-class="share-btn-hover">
+      <text class="share-btn-main">邀请微信好友来牌桌</text>
+      <text class="share-btn-sub">分享到好友或群聊 · 对方点开即受邀，可应邀开局</text>
+    </button>
+
+    <view class="invite-log" wx:if="{{inviteLog.length > 0}}">
+      <text class="invite-log-title">最近应邀的牌友</text>
+      <view class="invite-log-row" wx:for="{{inviteLog}}" wx:key="key" wx:for-item="item">
+        <view class="invite-log-avatar">{{item.initial}}</view>
+        <text class="invite-log-name">{{item.from}}</text>
+        <text class="invite-log-code font-mono-num">{{item.invite}}</text>
+        <text class="invite-log-time">{{item.timeText}}</text>
+      </view>
+    </view>
+    <view class="invite-empty" wx:else>还没有好友应战，点上方按钮分享给微信好友或群聊试试～登录后应邀记录会云端同步，换设备也能看到</view>
+  </view>
+
+  <view class="stats-bar">
+    <view class="stat-cell">
+      <text class="stat-num font-mono-num">{{stats.rounds}}</text>
+      <text class="stat-label">累计局数</text>
+    </view>
+    <view class="stat-divider"></view>
+    <view class="stat-cell">
+      <text class="stat-num font-mono-num">{{stats.wins}}</text>
+      <text class="stat-label">胜局</text>
+    </view>
+    <view class="stat-divider"></view>
+    <view class="stat-cell">
+      <text class="stat-num font-mono-num">{{winRate}}%</text>
+      <text class="stat-label">胜率</text>
+    </view>
+    <view class="stat-divider"></view>
+    <view class="stat-cell">
+      <text class="stat-num font-mono-num">{{stats.matchWins}}</text>
+      <text class="stat-label">过A整场胜</text>
+    </view>
+  </view>
+
+  <view class="feature-grid">
+    <view class="feature-item">
+      <text class="feature-emoji">♠</text>
+      <text class="feature-title">三档 AI</text>
+      <text class="feature-desc">初级陪练到大师精算，会送牌也会顶牌</text>
+    </view>
+    <view class="feature-item">
+      <text class="feature-emoji">♥</text>
+      <text class="feature-title">微信邀请</text>
+      <text class="feature-desc">专属邀请码与分享卡片，好友点开即可应邀开局</text>
+    </view>
+    <view class="feature-item">
+      <text class="feature-emoji">♣</text>
+      <text class="feature-title">真人语音</text>
+      <text class="feature-desc">报牌、炸弹、头游接风与搞笑语音全桌播报</text>
+    </view>
+    <view class="feature-item">
+      <text class="feature-emoji">♦</text>
+      <text class="feature-title">记牌器</text>
+      <text class="feature-desc">实时统计其余三家剩余牌点，支持智能提示</text>
+    </view>
+  </view>
+
+  <view class="footer-note">对家（北位）为您的队友，左右两家为对手；出完手牌后对家未走完，可继续看队友手牌。好友通过你的分享卡片进入并应邀，会记入上方的应邀牌友列表。</view>
+
+  <!-- 音量设置面板 -->
+  <view class="mask" wx:if="{{audioPanelOpen}}" bindtap="onCloseAudioPanel">
+    <view class="audio-panel" catchtap="noop">
+      <view class="audio-head">
+        <text class="audio-title">音量设置</text>
+        <view class="audio-head-actions">
+          <text class="audio-reset" bindtap="onResetAudio">恢复默认</text>
+          <text class="audio-close" bindtap="onCloseAudioPanel">关闭</text>
+        </view>
+      </view>
+
+      <view class="audio-row">
+        <view class="audio-toggle {{bgmOn ? 'toggle-amber' : ''}}" data-channel="bgm" bindtap="onToggleChannel">音乐</view>
+        <view class="audio-slider-wrap">
+          <view class="audio-slider-label">
+            <text>背景音乐</text>
+            <text class="font-mono-num">{{bgmOn ? bgmPct + '%' : '静音'}}</text>
+          </view>
+          <slider class="audio-slider" min="0" max="100" step="1" value="{{bgmPct}}" activeColor="#f59e0b" backgroundColor="#1e3a5f" block-size="18" data-channel="bgm" bindchange="onSliderChange" />
+        </view>
+      </view>
+
+      <view class="audio-row">
+        <view class="audio-toggle {{voiceOn ? 'toggle-green' : ''}}" data-channel="voice" bindtap="onToggleChannel">语音</view>
+        <view class="audio-slider-wrap">
+          <view class="audio-slider-label">
+            <text>真人语音</text>
+            <text class="font-mono-num">{{voiceOn ? voicePct + '%' : '静音'}}</text>
+          </view>
+          <slider class="audio-slider" min="0" max="100" step="1" value="{{voicePct}}" activeColor="#34d399" backgroundColor="#1e3a5f" block-size="18" data-channel="voice" bindchange="onSliderChange" />
+        </view>
+      </view>
+
+      <view class="audio-row">
+        <view class="audio-toggle {{sfxOn ? 'toggle-sky' : ''}}" data-channel="sfx" bindtap="onToggleChannel">音效</view>
+        <view class="audio-slider-wrap">
+          <view class="audio-slider-label">
+            <text>牌桌音效</text>
+            <text class="font-mono-num">{{sfxOn ? sfxPct + '%' : '静音'}}</text>
+          </view>
+          <slider class="audio-slider" min="0" max="100" step="1" value="{{sfxPct}}" activeColor="#38bdf8" backgroundColor="#1e3a5f" block-size="18" data-channel="sfx" bindchange="onSliderChange" />
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

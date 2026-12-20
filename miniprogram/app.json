@@ -1,0 +1,19 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/game/game",
+    "pages/rules/rules"
+  ],
+  "window": {
+    "navigationBarTitleText": "掼蛋牌社",
+    "navigationBarBackgroundColor": "#0b1713",
+    "navigationBarTextStyle": "white",
+    "navigationStyle": "custom",
+    "backgroundColor": "#0b1713",
+    "backgroundTextStyle": "light"
+  },
+  "resizable": true,
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

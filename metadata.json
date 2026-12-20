@@ -1,0 +1,8 @@
+{
+  "name": "局域网掼蛋牌社 · Guandan LAN",
+  "description": "支持局域网多人联机选座对战的经典掼蛋网页版，对家为队友，未满员可由多级智能机器人补位开局。",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -401,6 +401,25 @@ async function updateMyAvatar(roomId, avatarData) {
   }
 }
 
+/** 更新自己在牌桌座位上的昵称（在大厅修改昵称后同步到等待中的牌桌） */
+async function updateMyName(roomId, name) {
+  const uid = currentUid();
+  const id = Number(roomId);
+  const nick = String(name || '').trim().slice(0, 12);
+  if (!uid || !id || !nick) return { ok: false, error: '参数无效' };
+  try {
+    const res = await cloud.database
+      .from('game_room_seats')
+      .update({ player_name: nick, last_seen_at: nowIso() })
+      .eq('room_id', id)
+      .eq('owner_id', uid);
+    if (res && res.error) return { ok: false, error: friendly(res.error, '昵称同步到牌桌失败') };
+    return { ok: true, error: '' };
+  } catch (e) {
+    return { ok: false, error: friendly(e, '昵称同步到牌桌失败') };
+  }
+}
+
 /** 心跳：更新自己在牌桌的 last_seen_at */
 async function touchSeat(roomId) {
   const uid = currentUid();
@@ -563,16 +582,19 @@ async function pushViews(roomId, views, seq) {
   }
 }
 
-/** 房主心跳：刷新视图的 updated_at（seq 不变，好友据此判断房主是否在线） */
+/** 房主心跳：刷新视图的 updated_at（seq 不变；不传 seatIndex 时刷新本桌所有真人座位视图，防止好友端误判房主掉线） */
 async function heartbeatView(roomId, seatIndex) {
   const id = Number(roomId);
   if (!id) return false;
   try {
-    await cloud.database
+    let query = cloud.database
       .from('game_room_views')
       .update({ updated_at: nowIso() })
-      .eq('room_id', id)
-      .eq('seat_index', normalizeSeat(seatIndex));
+      .eq('room_id', id);
+    if (seatIndex !== undefined && seatIndex !== null) {
+      query = query.eq('seat_index', normalizeSeat(seatIndex));
+    }
+    await query;
     return true;
   } catch (e) {
     return false;
@@ -695,6 +717,7 @@ module.exports = {
   fetchSeats,
   joinRoomByCode,
   updateMyAvatar,
+  updateMyName,
   moveSeat,
   touchSeat,
   leaveRoom,

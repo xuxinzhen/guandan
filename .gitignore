@@ -13,3 +13,6 @@ coverage/
 .aistudio/
 miniprogram/project.private.config.json
 .build/out*.txt
+
+# 下载的压缩包
+*.zip

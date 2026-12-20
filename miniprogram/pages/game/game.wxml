@@ -1,17 +1,20 @@
 <template name="plateTpl">
   <view class="plate-wrap">
-    <view class="plate {{plate.isTurn ? 'plate-turn' : ''}}">
+    <view class="plate {{plate.isTurn ? 'plate-turn' : ''}} {{plate.isDanger ? 'plate-danger-ring' : ''}} {{plate.isManaged ? 'plate-managed' : ''}}">
       <view class="avatar {{plate.avatarClass}} {{plate.avatar ? 'avatar-photo' : ''}}">
         <image class="avatar-img" wx:if="{{plate.avatar}}" src="{{plate.avatar}}" mode="aspectFill" />
         <text class="avatar-glyph {{plate.isBot ? 'avatar-glyph-ai' : ''}}" wx:else>{{plate.avatarText}}</text>
         <text class="avatar-compass">{{plate.compass}}</text>
       </view>
       <view class="plate-info">
-        <text class="plate-role {{plate.roleClass}}">{{plate.roleLabel}}</text>
+        <view class="plate-top-line">
+          <text class="plate-role {{plate.roleClass}}">{{plate.roleLabel}}</text>
+          <text class="plate-danger-tag" wx:if="{{plate.isDanger}}">{{plate.dangerLabel}}</text>
+        </view>
         <text class="plate-name">{{plate.shortName}}</text>
         <text class="plate-status">{{plate.statusText}}</text>
       </view>
-      <view class="plate-count {{plate.countClass}}">{{plate.countText}}</view>
+      <view class="plate-count {{plate.countClass}} font-mono-num">{{plate.countText}}</view>
     </view>
     <view class="seat-clock {{clock.hurry ? 'seat-clock-hurry' : ''}}" wx:if="{{clock && clock.on}}">
       <text class="seat-clock-num font-mono-num">{{clock.sec}}</text>
@@ -48,28 +51,27 @@
   <view class="felt-spotlight"></view>
   <view class="felt-frame"></view>
 
-  <!-- 顶部信息栏（全屏自定义导航，顶部安全距离由布局指标计算） -->
+  <!-- 顶部信息栏（全屏自定义导航，顶部安全距离与胶囊避让由布局指标计算） -->
   <view class="hud" style="{{hudStyle}}">
     <view class="hud-row" style="{{hudRowStyle}}">
       <view class="level-pill">
-        <text class="level-badge">本局打 {{levelLabel}}</text>
-        <text class="team-score">
+        <text class="level-badge font-mono-num">打 {{levelLabel}}</text>
+        <text class="team-score font-mono-num">
           <text class="team-red-text">红{{redLevelLabel}}</text>
-          <text class="slash">/</text>
+          <text class="slash">:</text>
           <text class="team-blue-text">蓝{{blueLevelLabel}}</text>
         </text>
       </view>
       <view class="hud-quick" wx:if="{{isPlaying || isTribute}}">
         <view class="mini-btn {{isManaged ? 'mini-on-amber' : ''}}" bindtap="onToggleManaged">{{isManaged ? '托管中' : '托管'}}</view>
-        <view class="mini-btn {{autoPass ? 'mini-on-green' : ''}}" bindtap="onToggleAutoPass">自动过</view>
+        <view class="mini-btn hud-portrait-only {{autoPass ? 'mini-on-green' : ''}}" bindtap="onToggleAutoPass">自动过</view>
         <view class="mini-btn {{showCounter ? 'mini-on-sky' : ''}}" bindtap="onToggleCounter">记牌器</view>
       </view>
     </view>
     <view class="hud-utils">
-      <view class="util-btn {{bgmOn ? 'util-amber' : ''}}" bindtap="onToggleBgm">{{bgmOn ? '音乐 开' : '音乐 关'}}</view>
-      <view class="util-btn {{soundOn ? 'util-green' : ''}}" bindtap="onToggleSound">{{soundOn ? '声音 开' : '声音 关'}}</view>
-      <view class="util-btn util-voice" bindtap="onOpenAudioPanel">语音·{{voicePackName}}</view>
-      <view class="util-btn {{audioPanelOpen ? 'util-sky' : ''}}" bindtap="onOpenAudioPanel">音量</view>
+      <view class="util-btn {{bgmOn ? 'util-amber' : ''}}" bindtap="onToggleBgm">{{isLandscape ? (bgmOn ? '♫ 开' : '♫ 关') : (bgmOn ? '音乐 开' : '音乐 关')}}</view>
+      <view class="util-btn hud-portrait-only {{soundOn ? 'util-green' : ''}}" bindtap="onToggleSound">{{soundOn ? '声音 开' : '声音 关'}}</view>
+      <view class="util-btn util-voice {{audioPanelOpen ? 'util-voice-on' : ''}}" bindtap="onOpenAudioPanel">音色·{{voicePackName}}</view>
       <button class="util-btn util-share" open-type="share">邀请</button>
       <view class="util-btn" bindtap="goRules">规则</view>
       <view class="util-btn util-exit" bindtap="onRequestExit">退出</view>
@@ -85,20 +87,20 @@
   <!-- 联机牌桌标识 -->
   <view class="invite-ribbon online-ribbon" wx:if="{{onlineMode && !onlineLoading && !onlineError}}">
     <text class="invite-ribbon-dot online-ribbon-dot">联</text>
-    <text class="invite-ribbon-text online-ribbon-text" wx:if="{{onlineRole === 'host'}}">联机牌桌 {{roomCode}} · 你是房主 · 好友操作实时同步到牌桌</text>
-    <text class="invite-ribbon-text online-ribbon-text" wx:else>联机牌桌 {{roomCode}} · 房主 {{onlineHostName}} · 已连接实时同步</text>
+    <text class="invite-ribbon-text online-ribbon-text" wx:if="{{onlineRole === 'host'}}">联机牌桌 {{roomCode}} · 房主 · 实时同步</text>
+    <text class="invite-ribbon-text online-ribbon-text" wx:else>联机牌桌 {{roomCode}} · 房主 {{onlineHostName}} · 实时同步</text>
   </view>
 
   <!-- 记牌器浮层 -->
   <view class="counter-panel" wx:if="{{showCounter && isPlaying}}" catchtap="noop">
     <view class="counter-head">
-      <text class="counter-title">剩余牌统计 · 不含手牌</text>
-      <text class="counter-close" bindtap="onToggleCounter">关闭</text>
+      <text class="counter-title">剩余牌统计 · 不含本人手牌</text>
+      <text class="counter-close" bindtap="onToggleCounter">收起</text>
     </view>
     <view class="counter-grid">
       <view class="counter-cell {{item.isLevel ? 'counter-level' : ''}}" wx:for="{{counterItems}}" wx:key="rank" wx:for-item="item">
         <text class="counter-label {{item.isLevel ? 'counter-label-level' : ''}}">{{item.label}}</text>
-        <text class="counter-num {{item.cls}}">{{item.cnt}}</text>
+        <text class="counter-num font-mono-num {{item.cls}}">{{item.cnt}}</text>
       </view>
     </view>
   </view>
@@ -139,20 +141,15 @@
         <template is="zoneTpl" data="{{zone: right.zone, zoneClass: 'zone-side'}}" />
       </view>
     </view>
-
-    <!-- 出牌特效：跟随出牌玩家的出牌区，不再固定盖在画面正中 -->
-    <view class="vfx vfx-slot-{{vfx.slot}}" wx:if="{{vfx}}">
-      <view class="vfx-flash vfx-flash-{{vfx.kind}}"></view>
-      <view class="vfx-stage">
-        <view class="vfx-ring vfx-ring-{{vfx.kind}}"></view>
-        <view class="vfx-title vfx-title-{{vfx.kind}}">{{vfx.title}}</view>
-        <view class="vfx-sub" wx:if="{{vfx.subtitle}}">{{vfx.subtitle}}</view>
-      </view>
-    </view>
   </view>
 
-  <!-- 操作按钮 -->
+  <!-- 实时选牌牌型预览 + 操作按钮 -->
   <view class="action-bar" wx:if="{{actionMode !== 'none' && actionMode !== 'managed'}}">
+    <view class="combo-preview {{selectedPreviewOk ? 'combo-preview-ok' : 'combo-preview-bad'}}" wx:if="{{selectedPreview && (actionMode === 'follow' || actionMode === 'lead')}}">
+      <view class="combo-preview-dot"></view>
+      <text class="combo-preview-text">{{selectedPreview}}</text>
+    </view>
+
     <view class="action-tribute" wx:if="{{actionMode === 'tribute'}}">
       <view class="pill {{selectedCount === 1 ? 'pill-amber' : 'pill-disabled'}}" bindtap="onTributeConfirm">{{tributeLabel}}</view>
     </view>
@@ -209,8 +206,8 @@
         <view class="managed-banner-left">
           <view class="managed-dot"></view>
           <view class="managed-copy">
-            <text class="managed-title">AI 托管代打中</text>
-            <text class="managed-sub">点击任意处立即恢复手动出牌</text>
+            <text class="managed-title">AI 智能托管代打中</text>
+            <text class="managed-sub">轻触任意位置即可立即接手出牌</text>
           </view>
         </view>
         <view class="managed-takeover-btn">立即接手</view>
@@ -228,10 +225,10 @@
       </view>
       <text class="dock-me-name">{{myName}}</text>
       <text class="dock-me-count font-mono-num" wx:if="{{myCount > 0}}">{{myCount}}张</text>
-      <text class="dock-me-count" wx:else>已出完</text>
-      <text class="dock-me-managed" wx:if="{{isManaged}}" bindtap="onToggleManaged">托管中·接手</text>
+      <text class="dock-me-count dock-me-done" wx:else>已出完</text>
+      <text class="dock-me-managed" wx:if="{{isManaged}}" bindtap="onToggleManaged">托管·接手</text>
     </view>
-    <view class="dock-btn dock-chat {{chatOpen ? 'dock-on-amber' : ''}}" bindtap="onToggleChat">语音</view>
+    <view class="dock-btn dock-chat {{chatOpen ? 'dock-on-amber' : ''}}" bindtap="onToggleChat">快捷语</view>
     <view class="dock-btn dock-sf {{sfCount > 0 ? 'dock-sf-on' : ''}}" bindtap="onPickStraightFlush">
       <text>同花顺</text>
       <text class="sf-suits">
@@ -249,8 +246,8 @@
   <!-- 搞笑语音面板 -->
   <view class="chat-panel" wx:if="{{chatOpen}}" catchtap="noop">
     <view class="chat-head">
-      <text class="chat-title">搞笑语音 · {{voicePackName}}</text>
-      <text class="chat-close" bindtap="onCloseChat">关闭</text>
+      <text class="chat-title">快捷语音 · {{voicePackName}}</text>
+      <text class="chat-close" bindtap="onCloseChat">收起</text>
     </view>
     <view class="chat-pack-bar">
       <view
@@ -273,42 +270,73 @@
   <!-- 中央提示 -->
   <view class="notice" wx:if="{{notice}}">{{notice}}</view>
 
-  <!-- 级牌提示 -->
+  <!-- 级牌开局仪式 -->
   <view class="level-intro-wrap" wx:if="{{showLevelIntro && isPlaying}}">
     <view class="level-intro">
+      <text class="level-intro-kicker">第 {{roundNumber}} 局 · 开局打级</text>
       <text class="level-intro-rank font-mono-num">{{levelIntroLabel}}</text>
-      <text class="level-intro-text">本局级牌 · ♥{{levelIntroLabel}} 逢人配</text>
+      <text class="level-intro-text">♥{{levelIntroLabel}} 为本局逢人配（百搭）</text>
     </view>
   </view>
 
-  <!-- 出牌特效已内置于牌桌区域，按出牌座位定位 -->
+  <!-- 旗舰多层出牌特效（纯 GPU 合成层） -->
+  <view class="vfx vfx-kind-{{vfx.kind}} vfx-slot-{{vfx.slot || 'bottom'}}" wx:if="{{vfx}}">
+    <view class="vfx-flash vfx-flash-{{vfx.kind}}"></view>
+    <view class="vfx-ribbon vfx-ribbon-{{vfx.kind}}"></view>
+    <view class="vfx-stage">
+      <view class="vfx-ring vfx-ring-{{vfx.kind}}"></view>
+      <view class="vfx-ring-outer vfx-ring-outer-{{vfx.kind}}"></view>
+      <view class="vfx-sparks vfx-sparks-{{vfx.kind}}">
+        <view class="vfx-spark spark-1"></view>
+        <view class="vfx-spark spark-2"></view>
+        <view class="vfx-spark spark-3"></view>
+        <view class="vfx-spark spark-4"></view>
+        <view class="vfx-spark spark-5"></view>
+        <view class="vfx-spark spark-6"></view>
+        <view class="vfx-spark spark-7"></view>
+        <view class="vfx-spark spark-8"></view>
+      </view>
+      <view class="vfx-crest vfx-crest-{{vfx.kind}}">
+        <view class="vfx-title vfx-title-{{vfx.kind}}">{{vfx.title}}</view>
+        <view class="vfx-sub" wx:if="{{vfx.subtitle}}">{{vfx.subtitle}}</view>
+      </view>
+    </view>
+  </view>
 
   <!-- 结算弹窗 -->
   <view class="modal-mask" wx:if="{{roundResult}}">
-    <view class="result-card">
-      <view class="result-head">
-        <text class="result-round">第 {{roundResult.roundNumber}} 局结算</text>
+    <view class="result-card {{roundResult.humanWin ? 'result-card-win' : 'result-card-lose'}}">
+      <view class="result-head {{roundResult.humanWin ? 'result-head-win' : 'result-head-lose'}}">
+        <view class="result-badge-row">
+          <text class="result-round">第 {{roundResult.roundNumber}} 局结算</text>
+          <text class="result-team-pill">{{roundResult.winnerTeamLabel}}</text>
+        </view>
         <text class="result-title {{roundResult.titleClass}}">{{roundResult.title}}</text>
         <text class="result-label">{{roundResult.resultLabel}}</text>
         <text class="result-tip">{{roundResult.humanTip}}</text>
       </view>
       <view class="result-body">
         <view class="result-list">
-          <view class="result-row" wx:for="{{roundResult.order}}" wx:key="seatIdx" wx:for-item="row">
+          <view class="result-row {{row.isMe ? 'result-row-me' : ''}}" wx:for="{{roundResult.order}}" wx:key="seatIdx" wx:for-item="row">
             <view class="result-row-left">
               <text class="result-pos {{row.isFirst ? 'result-pos-first' : ''}}">{{row.posLabel}}</text>
-              <text class="result-name">{{row.name}}</text>
+              <view class="result-avatar {{row.teamClass === 'team-red' ? 'result-avatar-red' : 'result-avatar-blue'}}">
+                <image class="result-avatar-img" wx:if="{{row.avatar}}" src="{{row.avatar}}" mode="aspectFill" />
+                <text class="result-avatar-glyph {{row.isBot ? 'avatar-glyph-ai' : ''}}" wx:else>{{row.avatarText}}</text>
+              </view>
+              <text class="result-name">{{row.shortName}}</text>
+              <text class="result-me-tag" wx:if="{{row.isMe}}">我</text>
             </view>
             <text class="result-team {{row.teamClass}}">{{row.teamLabel}} · {{row.compass}}</text>
           </view>
         </view>
         <view class="result-levels">
           <view class="result-level-box result-level-red">
-            <text class="result-level-cap">红队当前级别</text>
+            <text class="result-level-cap">红队级别</text>
             <text class="result-level-val font-mono-num">{{roundResult.redLabel}}</text>
           </view>
           <view class="result-level-box result-level-blue">
-            <text class="result-level-cap">蓝队当前级别</text>
+            <text class="result-level-cap">蓝队级别</text>
             <text class="result-level-val font-mono-num">{{roundResult.blueLabel}}</text>
           </view>
         </view>
@@ -316,7 +344,7 @@
         <view class="result-actions">
           <view class="pill pill-amber result-btn-main" bindtap="onNextRound">{{roundResult.btnLabel}}</view>
           <view class="result-sub-actions">
-            <button class="pill pill-share result-sub-btn" open-type="share">邀好友来战</button>
+            <button class="pill pill-share result-sub-btn" open-type="share">分享战绩</button>
             <view class="pill pill-ghost result-sub-btn" bindtap="onRequestExit">返回大厅</view>
           </view>
         </view>
@@ -347,13 +375,15 @@
     </view>
   </view>
 
-  <!-- 音量设置 -->
+  <!-- 声音与牌局设置面板 -->
   <view class="modal-mask modal-bottom" wx:if="{{audioPanelOpen}}" bindtap="onCloseAudioPanel">
     <view class="audio-panel" catchtap="noop">
       <view class="audio-head">
-        <text class="audio-title">音量设置</text>
+        <text class="audio-title">声音与牌局设置</text>
         <view class="audio-head-actions">
-          <text class="audio-reset" bindtap="onResetAudio">恢复默认</text>
+          <text class="audio-quick-chip {{soundOn ? 'audio-chip-on' : ''}}" bindtap="onToggleSound">{{soundOn ? '声音开' : '已静音'}}</text>
+          <text class="audio-quick-chip {{autoPass ? 'audio-chip-on' : ''}}" bindtap="onToggleAutoPass">{{autoPass ? '自动过开' : '自动过关'}}</text>
+          <text class="audio-reset" bindtap="onResetAudio">重置</text>
           <text class="audio-close" bindtap="onCloseAudioPanel">关闭</text>
         </view>
       </view>
@@ -361,36 +391,36 @@
         <view class="audio-toggle {{bgmOn ? 'toggle-amber' : ''}}" data-channel="bgm" bindtap="onToggleChannel">音乐</view>
         <view class="audio-slider-wrap">
           <view class="audio-slider-label">
-            <text>背景音乐</text>
+            <text>背景音乐（播报自动避让）</text>
             <text class="font-mono-num">{{bgmOn ? bgmPct + '%' : '静音'}}</text>
           </view>
-          <slider class="audio-slider" min="0" max="100" step="1" value="{{bgmPct}}" activeColor="#f59e0b" backgroundColor="#1e3a5f" block-size="18" data-channel="bgm" bindchange="onSliderChange" />
+          <slider class="audio-slider" min="0" max="100" step="1" value="{{bgmPct}}" activeColor="#f59e0b" backgroundColor="#163529" block-size="18" data-channel="bgm" bindchange="onSliderChange" />
         </view>
       </view>
       <view class="audio-row">
         <view class="audio-toggle {{voiceOn ? 'toggle-green' : ''}}" data-channel="voice" bindtap="onToggleChannel">语音</view>
         <view class="audio-slider-wrap">
           <view class="audio-slider-label">
-            <text>真人语音</text>
+            <text>真人女声播报</text>
             <text class="font-mono-num">{{voiceOn ? voicePct + '%' : '静音'}}</text>
           </view>
-          <slider class="audio-slider" min="0" max="100" step="1" value="{{voicePct}}" activeColor="#34d399" backgroundColor="#1e3a5f" block-size="18" data-channel="voice" bindchange="onSliderChange" />
+          <slider class="audio-slider" min="0" max="100" step="1" value="{{voicePct}}" activeColor="#34d399" backgroundColor="#163529" block-size="18" data-channel="voice" bindchange="onSliderChange" />
         </view>
       </view>
       <view class="audio-row">
         <view class="audio-toggle {{sfxOn ? 'toggle-sky' : ''}}" data-channel="sfx" bindtap="onToggleChannel">音效</view>
         <view class="audio-slider-wrap">
           <view class="audio-slider-label">
-            <text>牌桌音效</text>
+            <text>牌桌立体音效</text>
             <text class="font-mono-num">{{sfxOn ? sfxPct + '%' : '静音'}}</text>
           </view>
-          <slider class="audio-slider" min="0" max="100" step="1" value="{{sfxPct}}" activeColor="#38bdf8" backgroundColor="#1e3a5f" block-size="18" data-channel="sfx" bindchange="onSliderChange" />
+          <slider class="audio-slider" min="0" max="100" step="1" value="{{sfxPct}}" activeColor="#38bdf8" backgroundColor="#163529" block-size="18" data-channel="sfx" bindchange="onSliderChange" />
         </view>
       </view>
       <view class="voice-pack-section">
         <view class="voice-pack-head">
           <text class="voice-pack-title">真人女声语音包</text>
-          <text class="voice-pack-tip">点选即时试听</text>
+          <text class="voice-pack-tip">点选即时切换试听</text>
         </view>
         <view class="voice-pack-grid">
           <view
@@ -403,7 +433,7 @@
           >
             <view class="voice-pack-top">
               <text class="voice-pack-name">{{p.name}}</text>
-              <text class="voice-pack-tag">{{p.tag}}</text>
+              <text class="voice-pack-tag">{{p.dialect}}</text>
             </view>
             <text class="voice-pack-desc">{{p.desc}}</text>
           </view>

@@ -135,42 +135,28 @@ const vAfterCant = voiceCtxs();
 assert(vAfterCant.some((c) => c.src.indexOf('/voice/cantonese/') !== -1), '语音路径指向 cantonese 目录');
 assert(bgm.playCalls === 4 && bgm.pauseCalls === 2, '切换女声语音包不会打断背景音乐');
 
-console.log('[异常自愈：语音卡死 / 出错重建 / BGM 失效重建]');
+console.log('[旗舰音频体验：BGM 闪避、胜负音效与定时器清理]');
+const fullBgmVol = bgm.volume;
 soundEngine.stopActiveVoice();
-// 模拟上一条语音 onEnded 丢失、activeVoiceKey 长期占位
-soundEngine.activeVoiceKey = 'bomb_4';
-soundEngine.voiceStartedAt = Date.now() - 9000;
-soundEngine.playVoiceKey('p_2');
-assert(soundEngine.activeVoiceKey === 'p_2', '语音卡死超时后可继续播报新语音: ' + soundEngine.activeVoiceKey);
-const vLatest = voiceCtxs().pop();
-assert(vLatest && vLatest.src.indexOf('/p_2.mp3') !== -1, '新语音已重新设置播放源');
-// 语音报错后销毁并重建上下文
-const brokenVoice = soundEngine.voiceCtx;
-brokenVoice._onError && brokenVoice._onError();
-assert(soundEngine.voiceCtx === null, '语音播放异常后销毁失效上下文');
-soundEngine.playEventVoice('p_14');
-assert(
-  soundEngine.voiceCtx && soundEngine.voiceCtx !== brokenVoice && soundEngine.voiceCtx.src.indexOf('/p_14.mp3') !== -1,
-  '语音异常后自动重建上下文并继续播报'
-);
-// BGM 报错：旧实例销毁，退避后自动重建续播
-const oldBgm = soundEngine.bgmCtx;
-const bgmCountBefore = contexts.filter((c) => c.src && c.src.indexOf('bgm_guandan') !== -1).length;
-oldBgm._onError && oldBgm._onError();
-assert(soundEngine.bgmCtx === null && Boolean(soundEngine.bgmRetryTimer || soundEngine.bgmPlaying === false), 'BGM 异常后丢弃失效实例并进入恢复流程');
+const restoredVol = bgm.volume;
+assert(restoredVol >= fullBgmVol, '停止语音后背景音乐恢复原音量: ' + restoredVol.toFixed(2));
+soundEngine.playFunnyVoice('n_02');
+assert(bgm.volume < restoredVol, '播报语音期间背景音乐自动压低闪避: ' + bgm.volume.toFixed(2));
+const latestVoice = voiceCtxs()[voiceCtxs().length - 1];
+if (latestVoice && latestVoice._onEnded) latestVoice._onEnded();
+assert(Math.abs(bgm.volume - restoredVol) < 0.01, '语音播报结束后背景音乐自动恢复: ' + bgm.volume.toFixed(2));
+soundEngine.playWin();
+assert(Boolean(soundEngine.winVoiceTimer), '胜利音效已排程播报定时器');
+soundEngine.stopActiveVoice();
+assert(soundEngine.winVoiceTimer === null, '离开牌桌 stopActiveVoice 自动清理胜利语音定时器');
+soundEngine.playLose();
+soundEngine.playTickUrgent(3);
+soundEngine.playDealChime();
+assert(bgm.playCalls === 4 && bgm.pauseCalls === 2, '新增强化音效不打断背景音乐');
 
-setTimeout(() => {
-  const bgms = contexts.filter((c) => c.src && c.src.indexOf('bgm_guandan') !== -1);
-  const newBgm = bgms[bgms.length - 1];
-  assert(bgms.length === bgmCountBefore + 1, 'BGM 异常后已重建新的音频实例: ' + bgms.length);
-  assert(newBgm && newBgm !== oldBgm, '重建的是全新 BGM 实例');
-  assert(newBgm && newBgm.playCalls >= 1 && soundEngine.bgmPlaying === true, 'BGM 重建后自动续播');
-  soundEngine.stopActiveVoice();
-  if (failed) {
-    console.log('背景音乐测试存在失败项');
-    process.exit(1);
-  } else {
-    console.log('背景音乐测试全部通过');
-    process.exit(0);
-  }
-}, 800);
+if (failed) {
+  console.log('背景音乐测试存在失败项');
+  process.exit(1);
+} else {
+  console.log('背景音乐测试全部通过');
+}

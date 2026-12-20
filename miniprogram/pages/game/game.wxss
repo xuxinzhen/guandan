@@ -6,7 +6,7 @@ page {
   bottom: 0;
   width: 100%;
   height: 100%;
-  background: #0a2119;
+  background: #071b14;
   overflow: hidden;
 }
 
@@ -21,18 +21,20 @@ page {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #0a2119;
+  background: #071b14;
   padding-bottom: calc(14rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
 }
 
+/* ---------- 旗舰翡翠绒布牌桌层次 ---------- */
 .felt {
   position: fixed;
   left: 0;
   top: 0;
   right: 0;
   bottom: 0;
-  background: radial-gradient(ellipse 115% 75% at 50% 42%, #23684d 0%, #154936 46%, #0a2119 100%);
+  background:
+    radial-gradient(ellipse 110% 72% at 50% 40%, #246f52 0%, #154d38 44%, #0b2c20 78%, #061812 100%);
 }
 
 .felt-spotlight {
@@ -41,7 +43,8 @@ page {
   top: 0;
   right: 0;
   bottom: 0;
-  background: radial-gradient(ellipse 68% 44% at 50% 38%, rgba(253, 224, 71, 0.08) 0%, rgba(16, 185, 129, 0.04) 48%, rgba(0, 0, 0, 0.24) 100%);
+  background:
+    radial-gradient(ellipse 64% 42% at 50% 34%, rgba(254, 240, 138, 0.11) 0%, rgba(16, 185, 129, 0.05) 45%, rgba(0, 0, 0, 0.34) 100%);
   pointer-events: none;
 }
 
@@ -52,8 +55,11 @@ page {
   right: 14rpx;
   bottom: 14rpx;
   border-radius: 34rpx;
-  border: 2rpx solid rgba(251, 191, 36, 0.24);
-  box-shadow: inset 0 0 60rpx rgba(0, 0, 0, 0.36);
+  border: 2rpx solid rgba(251, 191, 36, 0.28);
+  box-shadow:
+    inset 0 0 0 6rpx rgba(6, 24, 18, 0.45),
+    inset 0 0 0 8rpx rgba(251, 191, 36, 0.1),
+    inset 0 0 70rpx rgba(0, 0, 0, 0.42);
   pointer-events: none;
 }
 
@@ -79,19 +85,21 @@ page {
   display: flex;
   align-items: center;
   gap: 12rpx;
-  padding: 8rpx 18rpx 8rpx 8rpx;
+  padding: 6rpx 18rpx 6rpx 6rpx;
   border-radius: 999rpx;
-  background: rgba(4, 12, 9, 0.66);
-  border: 2rpx solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, rgba(10, 28, 21, 0.88) 0%, rgba(4, 14, 10, 0.92) 100%);
+  border: 2rpx solid rgba(251, 191, 36, 0.36);
+  box-shadow: 0 4rpx 14rpx rgba(0, 0, 0, 0.35), inset 0 1rpx 0 rgba(254, 240, 138, 0.18);
 }
 
 .level-badge {
   padding: 6rpx 16rpx;
   border-radius: 999rpx;
   font-size: 23rpx;
-  font-weight: 800;
-  color: #1b1206;
-  background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
+  font-weight: 900;
+  color: #241304;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  box-shadow: inset 0 2rpx 0 rgba(255, 255, 255, 0.55);
   white-space: nowrap;
 }
 
@@ -100,7 +108,7 @@ page {
   align-items: center;
   gap: 6rpx;
   font-size: 23rpx;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .team-red-text {
@@ -112,7 +120,7 @@ page {
 }
 
 .slash {
-  color: #6b7f75;
+  color: #6b8479;
 }
 
 .hud-quick {
@@ -126,28 +134,30 @@ page {
   border-radius: 14rpx;
   font-size: 22rpx;
   font-weight: 700;
-  color: #cfdcd3;
-  background: rgba(8, 22, 17, 0.72);
-  border: 2rpx solid rgba(255, 255, 255, 0.14);
+  color: #d6e4dc;
+  background: rgba(8, 24, 18, 0.8);
+  border: 2rpx solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 4rpx 10rpx rgba(0, 0, 0, 0.28);
   white-space: nowrap;
 }
 
 .mini-on-amber {
-  color: #1b1206;
-  background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
-  border-color: rgba(255, 255, 255, 0.35);
+  color: #241304;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  border-color: rgba(255, 251, 235, 0.6);
+  box-shadow: 0 4rpx 12rpx rgba(245, 158, 11, 0.35);
 }
 
 .mini-on-green {
   color: #04281c;
-  background: linear-gradient(180deg, #6ee7b7 0%, #10b981 100%);
-  border-color: rgba(255, 255, 255, 0.3);
+  background: linear-gradient(180deg, #86efac 0%, #10b981 100%);
+  border-color: rgba(255, 255, 255, 0.38);
 }
 
 .mini-on-sky {
   color: #052e42;
   background: linear-gradient(180deg, #7dd3fc 0%, #38bdf8 100%);
-  border-color: rgba(255, 255, 255, 0.3);
+  border-color: rgba(255, 255, 255, 0.38);
 }
 
 .hud-utils {
@@ -161,88 +171,89 @@ page {
   padding: 8rpx 16rpx;
   border-radius: 999rpx;
   font-size: 21rpx;
-  font-weight: 600;
-  color: #b8c9c0;
-  background: rgba(4, 12, 9, 0.5);
-  border: 2rpx solid rgba(255, 255, 255, 0.1);
+  font-weight: 700;
+  color: #c5d6cd;
+  background: rgba(6, 20, 15, 0.68);
+  border: 2rpx solid rgba(255, 255, 255, 0.14);
   text-align: center;
   line-height: 1.3;
+  box-shadow: 0 3rpx 8rpx rgba(0, 0, 0, 0.22);
 }
 
 .util-amber {
-  color: #fde68a;
-  border-color: rgba(251, 191, 36, 0.42);
-  background: rgba(245, 158, 11, 0.18);
+  color: #fef0c7;
+  border-color: rgba(251, 191, 36, 0.48);
+  background: rgba(245, 158, 11, 0.2);
 }
 
 .util-green {
   color: #a7f3d0;
-  border-color: rgba(52, 211, 153, 0.4);
-  background: rgba(16, 185, 129, 0.16);
-}
-
-.util-sky {
-  color: #bae6fd;
-  border-color: rgba(56, 189, 248, 0.4);
-  background: rgba(14, 165, 233, 0.18);
+  border-color: rgba(52, 211, 153, 0.44);
+  background: rgba(16, 185, 129, 0.18);
 }
 
 .util-share {
   color: #a7f3d0;
-  border-color: rgba(52, 211, 153, 0.45);
-  background: rgba(6, 95, 70, 0.55);
+  border-color: rgba(52, 211, 153, 0.5);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.36) 0%, rgba(6, 95, 70, 0.58) 100%);
 }
 
 .util-voice {
   color: #fbcfe8;
-  border-color: rgba(244, 114, 182, 0.48);
+  border-color: rgba(244, 114, 182, 0.5);
   background: rgba(219, 39, 119, 0.22);
+}
+
+.util-voice-on {
+  color: #241304;
+  border-color: #fdf2f8;
+  background: linear-gradient(180deg, #fbcfe8 0%, #f472b6 100%);
 }
 
 .util-exit {
   color: #fca5a5;
-  border-color: rgba(248, 113, 113, 0.35);
+  border-color: rgba(248, 113, 113, 0.38);
+  background: rgba(127, 29, 29, 0.28);
 }
 
-/* ---------- 受邀对局标识 ---------- */
+/* ---------- 受邀 / 联机对局标识 ---------- */
 .invite-ribbon {
   position: relative;
   z-index: 6;
   margin: 10rpx 20rpx 0;
-  padding: 10rpx 18rpx;
+  padding: 8rpx 18rpx;
   border-radius: 999rpx;
   display: flex;
   align-items: center;
   gap: 10rpx;
-  background: rgba(245, 158, 11, 0.16);
-  border: 2rpx solid rgba(251, 191, 36, 0.4);
+  background: rgba(245, 158, 11, 0.18);
+  border: 2rpx solid rgba(251, 191, 36, 0.44);
   flex-shrink: 0;
 }
 
 .invite-ribbon-dot {
-  width: 32rpx;
-  height: 32rpx;
-  line-height: 30rpx;
+  width: 30rpx;
+  height: 30rpx;
+  line-height: 28rpx;
   text-align: center;
   border-radius: 50%;
   font-size: 18rpx;
   font-weight: 800;
-  color: #1b1206;
+  color: #241304;
   background: #fcd34d;
   flex-shrink: 0;
 }
 
 .invite-ribbon-text {
   font-size: 21rpx;
-  color: #fde9b8;
+  color: #fef0c7;
   line-height: 1.4;
   flex: 1;
 }
 
-/* ---------- 联机牌桌标识与连接遮罩 ---------- */
 .online-ribbon {
-  background: rgba(56, 189, 248, 0.14);
-  border-color: rgba(125, 211, 252, 0.42);
+  background: rgba(14, 165, 233, 0.18);
+  border-color: rgba(125, 211, 252, 0.46);
 }
 
 .online-ribbon-dot {
@@ -251,7 +262,7 @@ page {
 }
 
 .online-ribbon-text {
-  color: #d5f1ff;
+  color: #e0f2fe;
 }
 
 .online-mask {
@@ -261,7 +272,7 @@ page {
   right: 0;
   bottom: 0;
   z-index: 70;
-  background: rgba(3, 9, 7, 0.82);
+  background: rgba(3, 10, 7, 0.84);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -273,9 +284,9 @@ page {
   max-width: 620rpx;
   padding: 38rpx 32rpx 34rpx;
   border-radius: 28rpx;
-  background: linear-gradient(170deg, #16382b 0%, #0d1f18 100%);
-  border: 2rpx solid rgba(125, 211, 252, 0.38);
-  box-shadow: 0 24rpx 60rpx rgba(0, 0, 0, 0.55);
+  background: linear-gradient(170deg, #163b2d 0%, #0b1e17 100%);
+  border: 2rpx solid rgba(125, 211, 252, 0.42);
+  box-shadow: 0 24rpx 60rpx rgba(0, 0, 0, 0.58);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -285,14 +296,14 @@ page {
 .online-title {
   font-size: 32rpx;
   font-weight: 800;
-  color: #d5f1ff;
+  color: #e0f2fe;
 }
 
 .online-desc {
   margin-top: 16rpx;
   font-size: 25rpx;
   line-height: 1.6;
-  color: #b6c6bd;
+  color: #b8ccc1;
 }
 
 .online-btn {
@@ -306,13 +317,13 @@ page {
   position: absolute;
   left: 20rpx;
   right: 20rpx;
-  top: 310rpx;
+  top: 300rpx;
   z-index: 25;
   padding: 20rpx;
   border-radius: 24rpx;
-  background: rgba(8, 20, 16, 0.97);
-  border: 2rpx solid rgba(56, 189, 248, 0.4);
-  box-shadow: 0 18rpx 46rpx rgba(0, 0, 0, 0.55);
+  background: linear-gradient(180deg, rgba(12, 34, 26, 0.97) 0%, rgba(6, 18, 14, 0.98) 100%);
+  border: 2rpx solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 20rpx 48rpx rgba(0, 0, 0, 0.58);
 }
 
 .counter-head {
@@ -324,14 +335,14 @@ page {
 
 .counter-title {
   font-size: 25rpx;
-  font-weight: 700;
+  font-weight: 800;
   color: #bae6fd;
 }
 
 .counter-close {
   font-size: 23rpx;
-  color: #9fb3a8;
-  padding: 4rpx 10rpx;
+  color: #a4bab0;
+  padding: 4rpx 12rpx;
 }
 
 .counter-grid {
@@ -345,19 +356,22 @@ page {
   padding: 10rpx 0;
   border-radius: 12rpx;
   background: rgba(255, 255, 255, 0.05);
+  border: 1rpx solid rgba(255, 255, 255, 0.06);
   display: flex;
   flex-direction: column;
   align-items: center;
+  box-sizing: border-box;
 }
 
 .counter-label {
   font-size: 20rpx;
-  color: #9fb3a8;
+  color: #9cb5a8;
   line-height: 1.2;
 }
 
 .counter-label-level {
-  color: #fde9b8;
+  color: #fef0c7;
+  font-weight: 700;
 }
 
 .counter-num {
@@ -368,11 +382,11 @@ page {
 }
 
 .cnt-zero {
-  color: #4b5f55;
+  color: #465d52;
 }
 
 .cnt-mid {
-  color: #e7efe9;
+  color: #ecf3ef;
 }
 
 .cnt-high {
@@ -380,11 +394,11 @@ page {
 }
 
 .counter-level {
-  background: rgba(251, 191, 36, 0.14);
-  border: 2rpx solid rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.16);
+  border: 2rpx solid rgba(251, 191, 36, 0.42);
 }
 
-/* ---------- 牌桌 ---------- */
+/* ---------- 牌桌区域 ---------- */
 .table {
   position: relative;
   z-index: 4;
@@ -413,7 +427,7 @@ page {
 }
 
 .side {
-  width: 176rpx;
+  width: 178rpx;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -441,10 +455,10 @@ page {
 
 .felt-watermark-title {
   font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
-  font-size: 36rpx;
-  font-weight: 800;
-  letter-spacing: 8rpx;
-  color: rgba(253, 233, 184, 0.16);
+  font-size: 38rpx;
+  font-weight: 900;
+  letter-spacing: 10rpx;
+  color: rgba(254, 240, 199, 0.14);
 }
 
 .felt-watermark-sub {
@@ -454,10 +468,11 @@ page {
 }
 
 .tribute-box {
-  padding: 14rpx 18rpx;
+  padding: 14rpx 20rpx;
   border-radius: 18rpx;
-  background: rgba(4, 12, 9, 0.78);
-  border: 2rpx dashed rgba(251, 191, 36, 0.5);
+  background: rgba(6, 20, 15, 0.86);
+  border: 2rpx dashed rgba(251, 191, 36, 0.56);
+  box-shadow: 0 8rpx 22rpx rgba(0, 0, 0, 0.36);
   display: flex;
   flex-direction: column;
   gap: 6rpx;
@@ -467,17 +482,17 @@ page {
 .tribute-title {
   font-size: 26rpx;
   font-weight: 800;
-  color: #fde9b8;
+  color: #fef0c7;
 }
 
 .tribute-msg {
   font-size: 21rpx;
   line-height: 1.5;
-  color: #cbd5e1;
+  color: #d2e0d8;
   text-align: center;
 }
 
-/* 座位信息条与独立倒计时表盘 */
+/* ---------- 旗舰座位铭牌与机械金表倒计时 ---------- */
 .plate-wrap {
   position: relative;
   display: inline-flex;
@@ -492,24 +507,52 @@ page {
   gap: 10rpx;
   padding: 6rpx 14rpx 6rpx 6rpx;
   border-radius: 999rpx;
-  background: rgba(4, 14, 10, 0.72);
-  border: 2rpx solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, rgba(12, 34, 26, 0.86) 0%, rgba(4, 15, 11, 0.92) 100%);
+  border: 2rpx solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 6rpx 16rpx rgba(0, 0, 0, 0.38), inset 0 1rpx 0 rgba(255, 255, 255, 0.12);
   max-width: 100%;
 }
 
 .plate-turn {
-  border-color: #fcd34d;
-  box-shadow: 0 0 0 2rpx rgba(251, 191, 36, 0.4), 0 0 26rpx rgba(251, 191, 36, 0.52);
-  animation: turnPulse 1.2s ease-in-out infinite;
+  border-color: #fde047;
+  box-shadow: 0 0 0 3rpx rgba(251, 191, 36, 0.42), 0 0 28rpx rgba(251, 191, 36, 0.56);
+  animation: turnPulse 1.15s ease-in-out infinite;
+}
+
+.plate-danger-ring {
+  border-color: #f87171;
+  box-shadow: 0 0 0 2rpx rgba(239, 68, 68, 0.45), 0 0 22rpx rgba(239, 68, 68, 0.45);
+}
+
+.plate-managed {
+  border-style: dashed;
+}
+
+.plate-top-line {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+}
+
+.plate-danger-tag {
+  padding: 1rpx 8rpx;
+  border-radius: 999rpx;
+  font-size: 16rpx;
+  font-weight: 900;
+  color: #ffffff;
+  background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+  box-shadow: 0 0 10rpx rgba(239, 68, 68, 0.7);
+  animation: dangerPulse 0.85s ease-in-out infinite;
+  white-space: nowrap;
 }
 
 .seat-clock {
-  width: 54rpx;
-  height: 54rpx;
+  width: 56rpx;
+  height: 56rpx;
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 28%, #fef08a 0%, #f59e0b 65%, #b45309 100%);
+  background: radial-gradient(circle at 32% 28%, #fef9c3 0%, #f59e0b 62%, #b45309 100%);
   border: 3rpx solid #fffbeb;
-  box-shadow: 0 0 18rpx rgba(251, 191, 36, 0.75), 0 4rpx 10rpx rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 20rpx rgba(251, 191, 36, 0.78), 0 5rpx 12rpx rgba(0, 0, 0, 0.48), inset 0 2rpx 4rpx rgba(255, 255, 255, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -519,15 +562,15 @@ page {
 .seat-clock-num {
   font-size: 26rpx;
   font-weight: 900;
-  color: #1b1206;
+  color: #241304;
   line-height: 1;
 }
 
 .seat-clock-hurry {
-  background: radial-gradient(circle at 32% 28%, #fecaca 0%, #ef4444 62%, #991b1b 100%);
+  background: radial-gradient(circle at 32% 28%, #fecaca 0%, #ef4444 60%, #991b1b 100%);
   border-color: #fee2e2;
-  box-shadow: 0 0 24rpx rgba(239, 68, 68, 0.9), 0 4rpx 12rpx rgba(0, 0, 0, 0.5);
-  animation: clockUrgent 0.65s ease-in-out infinite;
+  box-shadow: 0 0 26rpx rgba(239, 68, 68, 0.92), 0 5rpx 14rpx rgba(0, 0, 0, 0.5);
+  animation: clockUrgent 0.6s ease-in-out infinite;
 }
 
 .seat-clock-hurry .seat-clock-num {
@@ -549,8 +592,8 @@ page {
 }
 
 .avatar-photo {
-  background: #0f1f19;
-  box-shadow: 0 0 0 2rpx rgba(255, 255, 255, 0.28);
+  background: #0f221b;
+  box-shadow: 0 0 0 2rpx rgba(253, 230, 138, 0.55);
 }
 
 .avatar-img {
@@ -575,38 +618,40 @@ page {
   letter-spacing: 0;
 }
 
-/* 方位角标（东南西北），贴在头像右下角，保留看牌方位信息 */
+/* 方位角标（东南西北） */
 .avatar-compass {
   position: absolute;
   right: -4rpx;
   bottom: -4rpx;
   min-width: 22rpx;
   height: 22rpx;
-  line-height: 22rpx;
+  line-height: 20rpx;
   padding: 0 2rpx;
   box-sizing: border-box;
   border-radius: 999rpx;
-  background: #08251b;
-  border: 2rpx solid rgba(253, 233, 184, 0.6);
-  color: #fde9b8;
+  background: #072219;
+  border: 2rpx solid rgba(253, 230, 138, 0.72);
+  color: #fef0c7;
   font-family: -apple-system, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
   font-size: 14rpx;
-  font-weight: 700;
+  font-weight: 800;
   text-align: center;
   z-index: 2;
 }
 
 .avatar-red {
   background: linear-gradient(160deg, #ef4444 0%, #991b1b 100%);
+  box-shadow: 0 0 0 2rpx rgba(252, 165, 165, 0.45);
 }
 
 .avatar-blue {
   background: linear-gradient(160deg, #3b82f6 0%, #1e3a8a 100%);
+  box-shadow: 0 0 0 2rpx rgba(147, 197, 253, 0.45);
 }
 
 .avatar-mate {
-  background: linear-gradient(160deg, #f59e0b 0%, #b45309 100%);
-  box-shadow: 0 0 0 2rpx rgba(253, 230, 138, 0.55);
+  background: linear-gradient(160deg, #fbbf24 0%, #b45309 100%);
+  box-shadow: 0 0 0 2rpx rgba(254, 240, 138, 0.72);
 }
 
 .plate-info {
@@ -623,17 +668,17 @@ page {
 }
 
 .role-mate {
-  color: #fcd34d;
+  color: #fde047;
 }
 
 .role-opp {
-  color: #94a3b8;
+  color: #9bb0a5;
 }
 
 .plate-name {
   font-size: 24rpx;
   font-weight: 700;
-  color: #f5f1e8;
+  color: #f8f4ea;
   max-width: 160rpx;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -642,7 +687,7 @@ page {
 
 .plate-status {
   font-size: 18rpx;
-  color: #8fa69a;
+  color: #90aba0;
 }
 
 .plate-count {
@@ -650,29 +695,37 @@ page {
   text-align: center;
   padding: 6rpx 10rpx;
   border-radius: 12rpx;
-  font-family: "SFMono-Regular", Menlo, Consolas, monospace;
-  font-variant-numeric: tabular-nums;
   font-size: 26rpx;
-  font-weight: 800;
-  color: #fde9b8;
-  background: rgba(0, 0, 0, 0.35);
+  font-weight: 900;
+  color: #fef0c7;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1rpx solid rgba(255, 255, 255, 0.1);
   flex-shrink: 0;
 }
 
 .count-low {
-  color: #fca5a5;
-  background: rgba(220, 38, 38, 0.22);
+  color: #fde047;
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(251, 191, 36, 0.4);
+}
+
+.count-danger {
+  color: #ffffff;
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  border-color: #fecaca;
+  animation: dangerPulse 0.85s ease-in-out infinite;
 }
 
 .count-finish {
   color: #a7f3d0;
   font-size: 20rpx;
   font-family: inherit;
-  background: rgba(16, 185, 129, 0.22);
+  background: rgba(16, 185, 129, 0.24);
+  border-color: rgba(52, 211, 153, 0.42);
   padding: 6rpx 8rpx;
 }
 
-/* 两侧座位缩小一号 */
+/* 两侧座位紧凑尺寸 */
 .side .plate {
   padding: 5rpx 8rpx 5rpx 5rpx;
   gap: 6rpx;
@@ -710,7 +763,7 @@ page {
   padding: 8rpx 14rpx;
 }
 
-/* 聊天气泡 */
+/* ---------- 快捷语聊天气泡 ---------- */
 .bubble {
   position: relative;
   max-width: 320rpx;
@@ -718,11 +771,12 @@ page {
   border-radius: 18rpx;
   font-size: 23rpx;
   line-height: 1.4;
-  font-weight: 600;
+  font-weight: 700;
   color: #1f2937;
-  background: #fff7e6;
-  box-shadow: 0 6rpx 14rpx rgba(0, 0, 0, 0.32);
-  animation: bubblePop 0.22s ease-out;
+  background: #fff9ec;
+  border: 2rpx solid rgba(251, 191, 36, 0.42);
+  box-shadow: 0 8rpx 18rpx rgba(0, 0, 0, 0.36);
+  animation: bubblePop 0.22s cubic-bezier(0.22, 1.35, 0.36, 1);
 }
 
 .bubble-tease {
@@ -733,19 +787,22 @@ page {
 .bubble-hype {
   background: #fee2e2;
   color: #7f1d1d;
+  border-color: rgba(248, 113, 113, 0.55);
 }
 
 .bubble-cry {
   background: #e0f2fe;
   color: #0c4a6e;
+  border-color: rgba(56, 189, 248, 0.5);
 }
 
 .bubble-coop {
   background: #dcfce7;
   color: #14532d;
+  border-color: rgba(52, 211, 153, 0.5);
 }
 
-/* 出牌展示区 */
+/* ---------- 出牌展示区（立体象牙牌面） ---------- */
 .zone {
   position: relative;
   display: flex;
@@ -763,24 +820,25 @@ page {
 }
 
 .zone-pass {
-  padding: 6rpx 20rpx;
+  padding: 6rpx 22rpx;
   border-radius: 999rpx;
-  background: rgba(0, 0, 0, 0.5);
-  border: 2rpx solid rgba(255, 255, 255, 0.14);
+  background: rgba(5, 16, 12, 0.62);
+  border: 2rpx solid rgba(255, 255, 255, 0.16);
   color: #cbd5e1;
   font-size: 24rpx;
-  font-weight: 700;
-  letter-spacing: 2rpx;
+  font-weight: 800;
+  letter-spacing: 3rpx;
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.28);
 }
 
 .zone-chip {
-  padding: 8rpx 16rpx;
+  padding: 8rpx 18rpx;
   border-radius: 14rpx;
-  background: rgba(245, 158, 11, 0.25);
-  border: 2rpx solid rgba(251, 191, 36, 0.5);
-  color: #fde9b8;
+  background: rgba(245, 158, 11, 0.26);
+  border: 2rpx solid rgba(251, 191, 36, 0.55);
+  color: #fef0c7;
   font-size: 22rpx;
-  font-weight: 700;
+  font-weight: 800;
   text-align: center;
   line-height: 1.35;
 }
@@ -794,11 +852,11 @@ page {
 }
 
 .zone-pop {
-  animation: zonePop 0.28s ease-out;
+  animation: zonePop 0.26s cubic-bezier(0.22, 1.32, 0.36, 1);
 }
 
 .zone-burst {
-  animation: zoneBurst 0.42s ease-out;
+  animation: zoneBurst 0.42s cubic-bezier(0.22, 1.35, 0.36, 1);
 }
 
 .zcard {
@@ -806,27 +864,27 @@ page {
   width: 64rpx;
   height: 88rpx;
   border-radius: 10rpx;
-  background: linear-gradient(180deg, #fffef9 0%, #f3ecdb 100%);
-  border: 2rpx solid #c4b79c;
-  box-shadow: -2rpx 4rpx 10rpx rgba(0, 0, 0, 0.38);
+  background: linear-gradient(175deg, #ffffff 0%, #fdfaf1 62%, #eee5cf 100%);
+  border: 2rpx solid #bfb093;
+  box-shadow: -2rpx 5rpx 12rpx rgba(0, 0, 0, 0.42), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-start;
   flex-shrink: 0;
-  color: #1f2937;
+  color: #182230;
   box-sizing: border-box;
   overflow: hidden;
 }
 
 .zcard-red {
-  color: #d62424;
+  color: #cf1d24;
 }
 
 .zcard-wild {
   border-color: #f59e0b;
-  background: linear-gradient(180deg, #fffbeb 0%, #fde68a 100%);
-  box-shadow: 0 0 0 2rpx rgba(245, 158, 11, 0.5), -2rpx 4rpx 10rpx rgba(0, 0, 0, 0.32);
+  background: linear-gradient(175deg, #fffdf0 0%, #fef08a 58%, #f59e0b 145%);
+  box-shadow: 0 0 0 2rpx rgba(245, 158, 11, 0.58), -2rpx 5rpx 12rpx rgba(0, 0, 0, 0.38);
 }
 
 .zcard-level {
@@ -871,10 +929,11 @@ page {
   padding: 1rpx 5rpx;
   border-radius: 6rpx;
   font-size: 14rpx;
-  font-weight: 800;
+  font-weight: 900;
   line-height: 1.1;
   color: #ffffff;
-  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+  background: linear-gradient(180deg, #ef4444 0%, #b45309 100%);
+  box-shadow: 0 1rpx 4rpx rgba(0, 0, 0, 0.32);
 }
 
 .zone-banner {
@@ -886,40 +945,85 @@ page {
   padding: 3rpx 14rpx;
   border-radius: 999rpx;
   font-size: 19rpx;
-  font-weight: 800;
+  font-weight: 900;
   white-space: nowrap;
-  color: #1b1206;
-  background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%);
-  box-shadow: 0 4rpx 10rpx rgba(0, 0, 0, 0.42);
+  color: #241304;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  border: 1rpx solid rgba(255, 251, 235, 0.65);
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.46);
 }
 
 .banner-bomb {
   color: #ffffff;
   background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+  border-color: rgba(254, 226, 226, 0.7);
 }
 
-/* ---------- 操作栏 ---------- */
+/* ---------- 操作栏 + 实时牌型预览芯片 + 3D 质感按钮 ---------- */
 .action-bar {
   position: relative;
   z-index: 6;
   min-height: 88rpx;
   padding: 4rpx 24rpx 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 8rpx;
   flex-shrink: 0;
 }
 
-.action-managed {
-  display: flex;
+.combo-preview {
+  display: inline-flex;
   align-items: center;
-  gap: 18rpx;
+  gap: 8rpx;
+  padding: 5rpx 18rpx;
+  border-radius: 999rpx;
+  background: rgba(5, 18, 13, 0.86);
+  border: 2rpx solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 6rpx 16rpx rgba(0, 0, 0, 0.36);
+  animation: bubblePop 0.16s ease-out;
 }
 
-.managed-text {
-  font-size: 26rpx;
-  font-weight: 700;
-  color: #fde9b8;
+.combo-preview-ok {
+  border-color: rgba(52, 211, 153, 0.68);
+  background: rgba(6, 46, 33, 0.92);
+}
+
+.combo-preview-bad {
+  border-color: rgba(251, 191, 36, 0.55);
+  background: rgba(42, 26, 7, 0.88);
+}
+
+.combo-preview-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+
+.combo-preview-ok .combo-preview-dot {
+  background: #34d399;
+  box-shadow: 0 0 10rpx #34d399;
+}
+
+.combo-preview-bad .combo-preview-dot {
+  background: #fbbf24;
+}
+
+.combo-preview-text {
+  font-size: 22rpx;
+  font-weight: 800;
+  color: #f8fafc;
+  letter-spacing: 1rpx;
+}
+
+.combo-preview-ok .combo-preview-text {
+  color: #a7f3d0;
+}
+
+.combo-preview-bad .combo-preview-text {
+  color: #fde68a;
 }
 
 .action-tribute,
@@ -938,61 +1042,82 @@ page {
 
 .action-hint {
   font-size: 21rpx;
-  color: #9fb3a8;
+  color: #a4bab0;
 }
 
 .pill {
   padding: 18rpx 42rpx;
   border-radius: 999rpx;
   font-size: 30rpx;
-  font-weight: 800;
+  font-weight: 900;
   letter-spacing: 1rpx;
   line-height: 1.25;
   text-align: center;
   white-space: nowrap;
   box-sizing: border-box;
+  transition: transform 0.08s ease;
+}
+
+.pill:active {
+  transform: translateY(2rpx) scale(0.97);
 }
 
 .pill-amber {
-  color: #1b1206;
-  background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
-  box-shadow: 0 8rpx 20rpx rgba(245, 158, 11, 0.4);
+  color: #241304;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 62%, #d97706 100%);
+  border: 2rpx solid rgba(255, 251, 235, 0.72);
+  box-shadow:
+    0 8rpx 22rpx rgba(245, 158, 11, 0.42),
+    inset 0 2rpx 0 rgba(255, 255, 255, 0.65),
+    inset 0 -4rpx 0 rgba(146, 64, 14, 0.34);
 }
 
 .pill-green {
   color: #04281c;
-  background: linear-gradient(180deg, #6ee7b7 0%, #10b981 100%);
-  box-shadow: 0 8rpx 20rpx rgba(16, 185, 129, 0.4);
+  background: linear-gradient(180deg, #86efac 0%, #10b981 60%, #059669 100%);
+  border: 2rpx solid rgba(236, 253, 245, 0.65);
+  box-shadow:
+    0 8rpx 22rpx rgba(16, 185, 129, 0.42),
+    inset 0 2rpx 0 rgba(255, 255, 255, 0.55),
+    inset 0 -4rpx 0 rgba(4, 95, 70, 0.36);
 }
 
 .pill-blue {
   color: #052e42;
-  background: linear-gradient(180deg, #7dd3fc 0%, #0ea5e9 100%);
-  box-shadow: 0 8rpx 20rpx rgba(14, 165, 233, 0.35);
+  background: linear-gradient(180deg, #bae6fd 0%, #38bdf8 60%, #0284c7 100%);
+  border: 2rpx solid rgba(240, 249, 255, 0.6);
+  box-shadow:
+    0 8rpx 20rpx rgba(14, 165, 233, 0.38),
+    inset 0 2rpx 0 rgba(255, 255, 255, 0.55),
+    inset 0 -4rpx 0 rgba(7, 89, 133, 0.35);
 }
 
 .pill-red {
   color: #ffffff;
-  background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
-  box-shadow: 0 8rpx 20rpx rgba(220, 38, 38, 0.35);
+  background: linear-gradient(180deg, #f87171 0%, #dc2626 62%, #991b1b 100%);
+  border: 2rpx solid rgba(254, 226, 226, 0.5);
+  box-shadow:
+    0 8rpx 20rpx rgba(220, 38, 38, 0.4),
+    inset 0 2rpx 0 rgba(255, 255, 255, 0.35),
+    inset 0 -4rpx 0 rgba(127, 29, 29, 0.4);
 }
 
 .pill-ghost {
-  color: #dbe6e0;
+  color: #dbe8e1;
   background: rgba(255, 255, 255, 0.08);
-  border: 2rpx solid rgba(255, 255, 255, 0.18);
+  border: 2rpx solid rgba(255, 255, 255, 0.2);
 }
 
 .pill-share {
   color: #ecfdf5;
-  background: linear-gradient(135deg, #065f46 0%, #0f766e 100%);
-  border: 2rpx solid rgba(110, 231, 183, 0.45);
-  box-shadow: 0 8rpx 20rpx rgba(6, 95, 70, 0.4);
+  background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+  border: 2rpx solid rgba(167, 243, 208, 0.55);
+  box-shadow: 0 8rpx 20rpx rgba(6, 95, 70, 0.42), inset 0 2rpx 0 rgba(255, 255, 255, 0.3);
 }
 
 .pill-disabled {
-  color: #94a3b8;
-  background: rgba(255, 255, 255, 0.08);
+  color: #889e95;
+  background: rgba(15, 32, 26, 0.62);
   border: 2rpx solid rgba(255, 255, 255, 0.12);
 }
 
@@ -1006,7 +1131,7 @@ page {
   font-size: 34rpx;
 }
 
-/* ---------- 手牌区 ---------- */
+/* ---------- 手牌区（高质感立体牌面） ---------- */
 .hand-area {
   position: relative;
   z-index: 7;
@@ -1020,18 +1145,16 @@ page {
 .hand-tip,
 .hand-empty {
   font-size: 22rpx;
-  color: #9fb3a8;
+  color: #a4bab0;
   padding: 16rpx 0 8rpx;
 }
 
 .hand-row {
   width: 100%;
-  max-width: 100%;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   padding: 10rpx 0 46rpx;
-  box-sizing: border-box;
 }
 
 .hcol {
@@ -1042,10 +1165,10 @@ page {
 .pcard {
   position: absolute;
   left: 0;
-  border-radius: 8rpx;
-  background: linear-gradient(180deg, #fffdf8 0%, #f3ecdd 100%);
-  border: 2rpx solid #c9bda4;
-  box-shadow: 0 4rpx 10rpx rgba(0, 0, 0, 0.32);
+  border-radius: 10rpx;
+  background: linear-gradient(175deg, #ffffff 0%, #fcf8ee 65%, #ede3cc 100%);
+  border: 2rpx solid #c2b396;
+  box-shadow: 0 5rpx 12rpx rgba(0, 0, 0, 0.36), inset 0 2rpx 0 rgba(255, 255, 255, 0.92);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1053,30 +1176,31 @@ page {
   padding-top: 4rpx;
   overflow: hidden;
   box-sizing: border-box;
-  transition: transform 0.12s ease;
+  transition: transform 0.14s cubic-bezier(0.22, 1.35, 0.36, 1), box-shadow 0.14s ease;
 }
 
 .pcard-black {
-  color: #1f2937;
+  color: #182230;
 }
 
 .pcard-red {
-  color: #d62424;
+  color: #cf1d24;
 }
 
 .pcard-wild {
   border-color: #f59e0b;
-  background: linear-gradient(180deg, #fffbeb 0%, #fde68a 100%);
-  box-shadow: 0 0 0 2rpx rgba(245, 158, 11, 0.5), 0 4rpx 10rpx rgba(0, 0, 0, 0.3);
+  background: linear-gradient(175deg, #fffdf0 0%, #fef08a 60%, #f59e0b 148%);
+  box-shadow: 0 0 0 2rpx rgba(245, 158, 11, 0.56), 0 5rpx 12rpx rgba(0, 0, 0, 0.34), inset 0 2rpx 0 rgba(255, 255, 255, 0.85);
 }
 
 .pcard-level {
   border-color: #eab308;
+  box-shadow: 0 0 0 1rpx rgba(234, 179, 8, 0.45), 0 5rpx 12rpx rgba(0, 0, 0, 0.34), inset 0 2rpx 0 rgba(255, 255, 255, 0.92);
 }
 
 .pcard-selected {
-  transform: translateY(-26rpx);
-  box-shadow: 0 10rpx 18rpx rgba(0, 0, 0, 0.45), 0 0 0 3rpx #fbbf24;
+  transform: translateY(-28rpx);
+  box-shadow: 0 12rpx 22rpx rgba(0, 0, 0, 0.5), 0 0 0 3rpx #fde047, 0 0 18rpx rgba(251, 191, 36, 0.42);
 }
 
 .pcard-disabled {
@@ -1084,7 +1208,7 @@ page {
 }
 
 .pcard-highlight {
-  box-shadow: 0 0 0 3rpx rgba(52, 211, 153, 0.8), 0 4rpx 10rpx rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 0 3rpx rgba(52, 211, 153, 0.85), 0 5rpx 12rpx rgba(0, 0, 0, 0.32);
 }
 
 .pc-top {
@@ -1097,7 +1221,7 @@ page {
 }
 
 .pc-rank {
-  font-weight: 800;
+  font-weight: 900;
   line-height: 1.05;
 }
 
@@ -1111,7 +1235,7 @@ page {
   display: flex;
   align-items: center;
   justify-content: center;
-  opacity: 0.88;
+  opacity: 0.9;
 }
 
 .pc-center-suit {
@@ -1129,10 +1253,10 @@ page {
   padding: 0 3rpx;
   text-align: center;
   border-radius: 999rpx;
-  font-weight: 800;
+  font-weight: 900;
   color: #ffffff;
-  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
-  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.3);
+  background: linear-gradient(180deg, #ef4444 0%, #b45309 100%);
+  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.34);
   box-sizing: border-box;
 }
 
@@ -1148,36 +1272,36 @@ page {
   font-weight: 800;
   line-height: 1.3;
   white-space: nowrap;
-  box-shadow: 0 4rpx 10rpx rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4rpx 10rpx rgba(0, 0, 0, 0.38);
 }
 
 .badge-rank {
-  color: #dbe6e0;
-  background: rgba(8, 20, 16, 0.88);
+  color: #dbe8e1;
+  background: rgba(7, 20, 15, 0.9);
   border: 2rpx solid rgba(255, 255, 255, 0.18);
 }
 
 .badge-bomb {
   color: #ffffff;
-  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
-  border: 2rpx solid rgba(254, 202, 202, 0.6);
+  background: linear-gradient(180deg, #f87171 0%, #b91c1c 100%);
+  border: 2rpx solid rgba(254, 202, 202, 0.68);
 }
 
 .badge-combo {
-  color: #1b1206;
-  background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%);
-  border: 2rpx solid rgba(255, 255, 255, 0.4);
+  color: #241304;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  border: 2rpx solid rgba(255, 251, 235, 0.5);
 }
 
 .badge-manual {
   color: #06281d;
   background: linear-gradient(180deg, #86efac 0%, #34d399 100%);
-  border: 2rpx solid rgba(255, 255, 255, 0.4);
+  border: 2rpx solid rgba(255, 255, 255, 0.45);
 }
 
 .badge-selected {
   color: #04281c;
-  background: #fde68a;
+  background: #fef08a;
   border: 2rpx solid #ffffff;
 }
 
@@ -1195,7 +1319,7 @@ page {
   font-weight: 700;
   color: #ffffff;
   background: #dc2626;
-  border: 2rpx solid rgba(255, 255, 255, 0.7);
+  border: 2rpx solid rgba(255, 255, 255, 0.78);
   box-sizing: border-box;
 }
 
@@ -1223,9 +1347,10 @@ page {
   font-size: 24rpx;
   font-weight: 700;
   line-height: 1.25;
-  color: #dbe6e0;
-  background: rgba(8, 22, 17, 0.8);
+  color: #dce9e2;
+  background: rgba(7, 22, 17, 0.84);
   border: 2rpx solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.28);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1235,26 +1360,26 @@ page {
 }
 
 .dock-on-amber {
-  color: #1b1206;
-  background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
-  border-color: rgba(255, 255, 255, 0.35);
+  color: #241304;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  border-color: rgba(255, 251, 235, 0.52);
 }
 
 .dock-blue {
   color: #bae6fd;
-  border-color: rgba(56, 189, 248, 0.45);
-  background: rgba(14, 165, 233, 0.16);
+  border-color: rgba(56, 189, 248, 0.48);
+  background: rgba(14, 165, 233, 0.2);
 }
 
 .dock-green {
   color: #04281c;
-  background: linear-gradient(180deg, #6ee7b7 0%, #10b981 100%);
-  border-color: rgba(255, 255, 255, 0.3);
+  background: linear-gradient(180deg, #86efac 0%, #10b981 100%);
+  border-color: rgba(236, 253, 245, 0.45);
 }
 
 .dock-sf-on {
-  border-color: rgba(251, 191, 36, 0.6);
-  box-shadow: 0 0 14rpx rgba(251, 191, 36, 0.25);
+  border-color: rgba(251, 191, 36, 0.68);
+  box-shadow: 0 0 16rpx rgba(251, 191, 36, 0.3);
 }
 
 .sf-suits {
@@ -1286,9 +1411,9 @@ page {
   z-index: 30;
   padding: 20rpx 20rpx 12rpx;
   border-radius: 26rpx;
-  background: rgba(10, 24, 19, 0.97);
-  border: 2rpx solid rgba(251, 191, 36, 0.35);
-  box-shadow: 0 16rpx 40rpx rgba(0, 0, 0, 0.5);
+  background: linear-gradient(180deg, rgba(14, 36, 28, 0.98) 0%, rgba(7, 19, 15, 0.99) 100%);
+  border: 2rpx solid rgba(251, 191, 36, 0.42);
+  box-shadow: 0 18rpx 44rpx rgba(0, 0, 0, 0.55);
   display: flex;
   flex-direction: column;
 }
@@ -1302,13 +1427,13 @@ page {
 
 .chat-title {
   font-size: 26rpx;
-  font-weight: 700;
-  color: #fde9b8;
+  font-weight: 800;
+  color: #fef0c7;
 }
 
 .chat-close {
   font-size: 23rpx;
-  color: #9fb3a8;
+  color: #a4bab0;
   padding: 6rpx 12rpx;
 }
 
@@ -1322,7 +1447,7 @@ page {
   gap: 14rpx;
   padding: 14rpx 12rpx;
   border-radius: 16rpx;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.05);
   margin-bottom: 10rpx;
 }
 
@@ -1330,7 +1455,7 @@ page {
   padding: 4rpx 12rpx;
   border-radius: 999rpx;
   font-size: 19rpx;
-  font-weight: 700;
+  font-weight: 800;
   flex-shrink: 0;
   white-space: nowrap;
 }
@@ -1359,10 +1484,10 @@ page {
   flex: 1;
   font-size: 25rpx;
   line-height: 1.4;
-  color: #e7efe9;
+  color: #ecf3ef;
 }
 
-/* ---------- 中央提示（提示建议/系统通知统一靠下，避免遮挡操作按钮） ---------- */
+/* ---------- 底部提示（避让操作栏） ---------- */
 .notice {
   position: fixed;
   left: 50%;
@@ -1373,17 +1498,18 @@ page {
   max-width: 600rpx;
   padding: 14rpx 26rpx;
   border-radius: 18rpx;
-  background: rgba(4, 12, 9, 0.92);
-  border: 2rpx solid rgba(251, 191, 36, 0.4);
-  color: #fde9b8;
+  background: rgba(6, 18, 14, 0.94);
+  border: 2rpx solid rgba(251, 191, 36, 0.48);
+  color: #fef0c7;
   font-size: 25rpx;
+  font-weight: 700;
   line-height: 1.45;
   text-align: center;
-  box-shadow: 0 10rpx 28rpx rgba(0, 0, 0, 0.45);
+  box-shadow: 0 12rpx 32rpx rgba(0, 0, 0, 0.5);
   pointer-events: none;
 }
 
-/* ---------- 级牌提示 ---------- */
+/* ---------- 开局级牌仪式弹窗 ---------- */
 .level-intro-wrap {
   position: fixed;
   left: 0;
@@ -1398,35 +1524,44 @@ page {
 }
 
 .level-intro {
-  padding: 36rpx 56rpx;
-  border-radius: 28rpx;
-  background: rgba(6, 18, 14, 0.9);
-  border: 2rpx solid rgba(251, 191, 36, 0.5);
+  padding: 34rpx 60rpx 36rpx;
+  border-radius: 30rpx;
+  background: linear-gradient(170deg, rgba(16, 44, 33, 0.96) 0%, rgba(6, 18, 14, 0.96) 100%);
+  border: 3rpx solid rgba(251, 191, 36, 0.62);
   display: flex;
   flex-direction: column;
   align-items: center;
-  box-shadow: 0 18rpx 50rpx rgba(0, 0, 0, 0.5);
-  animation: introPop 0.3s ease-out;
+  box-shadow: 0 20rpx 56rpx rgba(0, 0, 0, 0.56), 0 0 40rpx rgba(251, 191, 36, 0.22);
+  animation: introPop 0.34s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.level-intro-kicker {
+  font-size: 22rpx;
+  font-weight: 700;
+  letter-spacing: 3rpx;
+  color: #a7f3d0;
 }
 
 .level-intro-rank {
-  font-size: 96rpx;
+  margin-top: 8rpx;
+  font-size: 102rpx;
   font-weight: 900;
   line-height: 1;
-  color: #fde68a;
-  text-shadow: 0 6rpx 24rpx rgba(251, 191, 36, 0.45);
+  color: #fef08a;
+  text-shadow: 0 6rpx 26rpx rgba(251, 191, 36, 0.55);
 }
 
 .level-intro-text {
   margin-top: 12rpx;
   font-size: 24rpx;
+  font-weight: 700;
   letter-spacing: 2rpx;
-  color: #d9e6de;
+  color: #fde68a;
 }
 
-/* ---------- 出牌特效（定位在出牌玩家对应的出牌区，不再固定屏幕正中央） ---------- */
+/* ---------- 旗舰多层出牌特效（纯 GPU 合成） ---------- */
 .vfx {
-  position: absolute;
+  position: fixed;
   left: 0;
   top: 0;
   right: 0;
@@ -1437,39 +1572,46 @@ page {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
 }
 
 .vfx-slot-top {
-  align-items: center;
   justify-content: flex-start;
-  padding-top: 2rpx;
+  padding-top: 96rpx;
 }
 
 .vfx-slot-bottom {
-  align-items: center;
   justify-content: flex-end;
-  padding-bottom: 2rpx;
+  padding-bottom: calc(150rpx + env(safe-area-inset-bottom));
 }
 
 .vfx-slot-left {
   align-items: flex-start;
-  justify-content: center;
-  padding-left: 6rpx;
+  padding-left: 10rpx;
 }
 
 .vfx-slot-right {
   align-items: flex-end;
-  justify-content: center;
-  padding-right: 6rpx;
+  padding-right: 10rpx;
 }
 
 .vfx-stage {
   position: relative;
+  width: 420rpx;
+  height: 300rpx;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  max-width: 100%;
+}
+
+.vfx-slot-left .vfx-stage,
+.vfx-slot-right .vfx-stage {
+  transform: scale(0.74);
+}
+
+.vfx-slot-left .vfx-title,
+.vfx-slot-right .vfx-sub {
+  white-space: normal;
 }
 
 .vfx-flash {
@@ -1478,49 +1620,146 @@ page {
   top: 0;
   right: 0;
   bottom: 0;
-  animation: flashFade 1s ease-out forwards;
+  animation: flashFade 1.05s ease-out forwards;
 }
 
 .vfx-flash-bomb,
 .vfx-flash-four_jokers {
-  background: radial-gradient(circle at 50% 45%, rgba(254, 202, 202, 0.55) 0%, rgba(239, 68, 68, 0.18) 40%, rgba(0, 0, 0, 0) 72%);
+  background: radial-gradient(circle at 50% 45%, rgba(254, 215, 170, 0.62) 0%, rgba(239, 68, 68, 0.26) 42%, rgba(0, 0, 0, 0) 74%);
 }
 
-.vfx-flash-straight_flush {
-  background: radial-gradient(circle at 50% 45%, rgba(253, 230, 138, 0.6) 0%, rgba(245, 158, 11, 0.2) 45%, rgba(0, 0, 0, 0) 75%);
+.vfx-flash-straight_flush,
+.vfx-flash-first_out {
+  background: radial-gradient(circle at 50% 45%, rgba(254, 240, 138, 0.64) 0%, rgba(245, 158, 11, 0.24) 44%, rgba(0, 0, 0, 0) 76%);
 }
 
 .vfx-flash-jiefeng {
-  background: radial-gradient(circle at 50% 45%, rgba(167, 243, 208, 0.45) 0%, rgba(16, 185, 129, 0.12) 45%, rgba(0, 0, 0, 0) 75%);
+  background: radial-gradient(circle at 50% 45%, rgba(167, 243, 208, 0.52) 0%, rgba(16, 185, 129, 0.16) 45%, rgba(0, 0, 0, 0) 75%);
 }
 
 .vfx-flash-straight,
 .vfx-flash-tube,
 .vfx-flash-plate,
 .vfx-flash-full_house {
-  background: radial-gradient(circle at 50% 45%, rgba(191, 219, 254, 0.35) 0%, rgba(0, 0, 0, 0) 70%);
+  background: radial-gradient(circle at 50% 45%, rgba(186, 230, 253, 0.36) 0%, rgba(0, 0, 0, 0) 70%);
 }
 
-.vfx-ring {
+/* 疾风扫光带（顺子/连对/钢板/同花顺/接风/头游） */
+.vfx-ribbon {
+  position: absolute;
+  left: -30%;
+  top: 44%;
+  width: 160%;
+  height: 110rpx;
+  margin-top: -55rpx;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vfx-ribbon-straight,
+.vfx-ribbon-tube,
+.vfx-ribbon-plate,
+.vfx-ribbon-full_house {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0) 0%, rgba(186, 230, 253, 0.52) 48%, rgba(255, 255, 255, 0.8) 54%, rgba(56, 189, 248, 0) 100%);
+  animation: ribbonSweep 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.vfx-ribbon-straight_flush,
+.vfx-ribbon-first_out {
+  height: 140rpx;
+  margin-top: -70rpx;
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0) 0%, rgba(254, 240, 138, 0.65) 46%, rgba(255, 255, 255, 0.92) 52%, rgba(245, 158, 11, 0.5) 62%, rgba(251, 191, 36, 0) 100%);
+  animation: ribbonSweep 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.vfx-ribbon-jiefeng {
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0) 0%, rgba(110, 231, 183, 0.62) 48%, rgba(236, 253, 245, 0.88) 54%, rgba(16, 185, 129, 0) 100%);
+  animation: ribbonSweep 0.82s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* 双层冲击波环 */
+.vfx-ring,
+.vfx-ring-outer {
   position: absolute;
   left: 50%;
-  top: 50%;
+  top: 46%;
   width: 220rpx;
   height: 220rpx;
   margin-left: -110rpx;
   margin-top: -110rpx;
   border-radius: 50%;
-  border: 6rpx solid rgba(253, 230, 138, 0.8);
-  animation: ringExpand 0.8s ease-out forwards;
+  border: 6rpx solid rgba(254, 240, 138, 0.85);
+}
+
+.vfx-ring {
+  animation: ringExpand 0.82s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.vfx-ring-outer {
+  border-width: 4rpx;
+  opacity: 0;
+  animation: ringExpandOuter 0.95s 0.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .vfx-ring-bomb,
-.vfx-ring-four_jokers {
-  border-color: rgba(248, 113, 113, 0.85);
+.vfx-ring-four_jokers,
+.vfx-ring-outer-bomb,
+.vfx-ring-outer-four_jokers {
+  border-color: rgba(248, 113, 113, 0.9);
 }
 
-.vfx-ring-jiefeng {
-  border-color: rgba(110, 231, 183, 0.85);
+.vfx-ring-jiefeng,
+.vfx-ring-outer-jiefeng {
+  border-color: rgba(110, 231, 183, 0.88);
+}
+
+/* 8向高燃星芒粒子（炸弹/四王/同花顺/头游） */
+.vfx-sparks {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+
+.vfx-sparks-bomb,
+.vfx-sparks-four_jokers,
+.vfx-sparks-straight_flush,
+.vfx-sparks-first_out {
+  opacity: 1;
+}
+
+.vfx-spark {
+  position: absolute;
+  left: -6rpx;
+  top: -46rpx;
+  width: 12rpx;
+  height: 92rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(180deg, #ffffff 0%, #fef08a 42%, rgba(245, 158, 11, 0) 100%);
+  transform-origin: 50% 46rpx;
+}
+
+.vfx-sparks-bomb .vfx-spark,
+.vfx-sparks-four_jokers .vfx-spark {
+  background: linear-gradient(180deg, #fffbeb 0%, #fb923c 44%, rgba(239, 68, 68, 0) 100%);
+}
+
+.spark-1 { animation: sparkShoot1 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.spark-2 { animation: sparkShoot2 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.spark-3 { animation: sparkShoot3 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.spark-4 { animation: sparkShoot4 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.spark-5 { animation: sparkShoot5 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.spark-6 { animation: sparkShoot6 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.spark-7 { animation: sparkShoot7 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.spark-8 { animation: sparkShoot8 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+.vfx-crest {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .vfx-title {
@@ -1529,71 +1768,54 @@ page {
   font-size: 108rpx;
   font-weight: 900;
   letter-spacing: 8rpx;
-  color: #fde68a;
-  text-shadow: 0 0 28rpx rgba(251, 191, 36, 0.75), 0 8rpx 0 rgba(120, 53, 15, 0.85), 0 12rpx 30rpx rgba(0, 0, 0, 0.55);
-  animation: vfxTitle 0.95s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
-  white-space: nowrap;
+  color: #fef08a;
+  text-shadow:
+    0 0 32rpx rgba(251, 191, 36, 0.82),
+    0 8rpx 0 rgba(120, 53, 15, 0.9),
+    0 14rpx 34rpx rgba(0, 0, 0, 0.62);
+  animation: vfxTitle 1.02s cubic-bezier(0.2, 1.38, 0.36, 1) forwards;
 }
 
 .vfx-title-bomb,
 .vfx-title-four_jokers {
-  font-size: 128rpx;
-  color: #fecaca;
-  text-shadow: 0 0 30rpx rgba(239, 68, 68, 0.85), 0 8rpx 0 rgba(127, 29, 29, 0.9), 0 12rpx 30rpx rgba(0, 0, 0, 0.55);
+  font-size: 132rpx;
+  color: #fff1f2;
+  text-shadow:
+    0 0 36rpx rgba(239, 68, 68, 0.95),
+    0 0 14rpx rgba(254, 240, 138, 0.8),
+    0 10rpx 0 rgba(127, 29, 29, 0.95),
+    0 16rpx 36rpx rgba(0, 0, 0, 0.65);
 }
 
-.vfx-title-straight_flush {
-  font-size: 104rpx;
+.vfx-title-straight_flush,
+.vfx-title-first_out {
+  font-size: 110rpx;
+  color: #fef9c3;
+}
+
+.vfx-title-jiefeng {
+  color: #a7f3d0;
+  text-shadow:
+    0 0 30rpx rgba(16, 185, 129, 0.88),
+    0 8rpx 0 rgba(6, 78, 59, 0.92),
+    0 14rpx 32rpx rgba(0, 0, 0, 0.58);
 }
 
 .vfx-sub {
   margin-top: 8rpx;
-  font-size: 28rpx;
+  padding: 6rpx 24rpx;
+  border-radius: 999rpx;
+  background: rgba(5, 16, 12, 0.68);
+  border: 2rpx solid rgba(254, 240, 138, 0.36);
+  font-size: 26rpx;
+  font-weight: 700;
   letter-spacing: 2rpx;
   color: #fff7e6;
-  text-shadow: 0 4rpx 14rpx rgba(0, 0, 0, 0.7);
-  animation: vfxSub 1s ease-out forwards;
+  text-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.7);
+  animation: vfxSub 1.05s ease-out forwards;
 }
 
-/* 左右两侧出牌区较窄：字号与光环同步缩小，避免压到中间牌桌或出界 */
-.vfx-slot-left .vfx-title,
-.vfx-slot-right .vfx-title {
-  font-size: 56rpx;
-  letter-spacing: 2rpx;
-}
-
-.vfx-slot-left .vfx-title-bomb,
-.vfx-slot-right .vfx-title-bomb,
-.vfx-slot-left .vfx-title-four_jokers,
-.vfx-slot-right .vfx-title-four_jokers {
-  font-size: 66rpx;
-}
-
-.vfx-slot-left .vfx-title-straight_flush,
-.vfx-slot-right .vfx-title-straight_flush {
-  font-size: 54rpx;
-}
-
-.vfx-slot-left .vfx-sub,
-.vfx-slot-right .vfx-sub {
-  margin-top: 2rpx;
-  max-width: 170rpx;
-  font-size: 19rpx;
-  letter-spacing: 0;
-  line-height: 1.25;
-  text-align: center;
-}
-
-.vfx-slot-left .vfx-ring,
-.vfx-slot-right .vfx-ring {
-  width: 130rpx;
-  height: 130rpx;
-  margin-left: -65rpx;
-  margin-top: -65rpx;
-  border-width: 4rpx;
-}
-
-/* ---------- 结算弹窗 ---------- */
+/* ---------- 结算弹窗（胜负仪式感 + 真实头像） ---------- */
 .modal-mask {
   position: fixed;
   left: 0;
@@ -1601,7 +1823,7 @@ page {
   right: 0;
   bottom: 0;
   z-index: 60;
-  background: rgba(3, 9, 7, 0.72);
+  background: rgba(3, 10, 7, 0.78);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1616,11 +1838,15 @@ page {
 .result-card {
   width: 100%;
   border-radius: 32rpx;
-  background: linear-gradient(170deg, #16382b 0%, #0d1f18 100%);
-  border: 2rpx solid rgba(251, 191, 36, 0.4);
-  box-shadow: 0 24rpx 60rpx rgba(0, 0, 0, 0.55);
+  background: linear-gradient(170deg, #163b2d 0%, #0a1c15 100%);
+  border: 2rpx solid rgba(251, 191, 36, 0.45);
+  box-shadow: 0 26rpx 64rpx rgba(0, 0, 0, 0.62);
   overflow: hidden;
-  animation: cardPop 0.28s ease-out;
+  animation: cardPop 0.28s cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+.result-card-lose {
+  border-color: rgba(148, 163, 184, 0.38);
 }
 
 .result-head {
@@ -1628,13 +1854,35 @@ page {
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: radial-gradient(ellipse at 50% 0%, rgba(251, 191, 36, 0.22) 0%, rgba(251, 191, 36, 0) 70%);
+}
+
+.result-head-win {
+  background: radial-gradient(ellipse 85% 95% at 50% 0%, rgba(251, 191, 36, 0.32) 0%, rgba(245, 158, 11, 0) 72%);
+}
+
+.result-head-lose {
+  background: radial-gradient(ellipse 85% 95% at 50% 0%, rgba(100, 116, 139, 0.24) 0%, rgba(15, 23, 42, 0) 72%);
+}
+
+.result-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
 }
 
 .result-round {
   font-size: 22rpx;
   letter-spacing: 2rpx;
-  color: #9fb3a8;
+  color: #a4bab0;
+}
+
+.result-team-pill {
+  padding: 2rpx 14rpx;
+  border-radius: 999rpx;
+  font-size: 20rpx;
+  font-weight: 800;
+  color: #241304;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
 }
 
 .result-title {
@@ -1642,12 +1890,12 @@ page {
   font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
   font-size: 56rpx;
   font-weight: 900;
-  letter-spacing: 4rpx;
+  letter-spacing: 6rpx;
 }
 
 .result-win {
-  color: #fde68a;
-  text-shadow: 0 4rpx 20rpx rgba(251, 191, 36, 0.45);
+  color: #fef08a;
+  text-shadow: 0 4rpx 24rpx rgba(251, 191, 36, 0.55);
 }
 
 .result-lose {
@@ -1657,13 +1905,14 @@ page {
 .result-label {
   margin-top: 8rpx;
   font-size: 26rpx;
-  color: #e7efe9;
+  font-weight: 700;
+  color: #eef5f1;
 }
 
 .result-tip {
   margin-top: 6rpx;
   font-size: 22rpx;
-  color: #9fb3a8;
+  color: #a4bab0;
 }
 
 .result-body {
@@ -1680,16 +1929,21 @@ page {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14rpx 18rpx;
+  padding: 12rpx 16rpx;
   border-radius: 16rpx;
-  background: rgba(4, 12, 9, 0.5);
-  border: 2rpx solid rgba(255, 255, 255, 0.06);
+  background: rgba(4, 14, 10, 0.58);
+  border: 2rpx solid rgba(255, 255, 255, 0.08);
+}
+
+.result-row-me {
+  background: rgba(251, 191, 36, 0.14);
+  border-color: rgba(251, 191, 36, 0.48);
 }
 
 .result-row-left {
   display: flex;
   align-items: center;
-  gap: 14rpx;
+  gap: 12rpx;
   min-width: 0;
   flex: 1;
 }
@@ -1698,27 +1952,72 @@ page {
   padding: 4rpx 14rpx;
   border-radius: 999rpx;
   font-size: 21rpx;
-  font-weight: 700;
+  font-weight: 800;
   color: #cbd5e1;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.09);
   flex-shrink: 0;
 }
 
 .result-pos-first {
-  color: #1b1206;
-  background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%);
+  color: #241304;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+}
+
+.result-avatar {
+  width: 46rpx;
+  height: 46rpx;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 2rpx solid rgba(255, 255, 255, 0.3);
+  box-sizing: border-box;
+}
+
+.result-avatar-red {
+  background: linear-gradient(160deg, #ef4444 0%, #991b1b 100%);
+}
+
+.result-avatar-blue {
+  background: linear-gradient(160deg, #3b82f6 0%, #1e3a8a 100%);
+}
+
+.result-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.result-avatar-glyph {
+  font-size: 20rpx;
+  font-weight: 800;
+  color: #fff7e6;
 }
 
 .result-name {
   font-size: 26rpx;
-  color: #f0f5f2;
+  font-weight: 700;
+  color: #f4f8f5;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.result-me-tag {
+  padding: 1rpx 10rpx;
+  border-radius: 999rpx;
+  font-size: 18rpx;
+  font-weight: 800;
+  color: #241304;
+  background: #fde047;
+  flex-shrink: 0;
+}
+
 .result-team {
   font-size: 22rpx;
+  font-weight: 600;
   flex-shrink: 0;
   margin-left: 12rpx;
 }
@@ -1747,36 +2046,37 @@ page {
 }
 
 .result-level-red {
-  background: rgba(220, 38, 38, 0.16);
-  border: 2rpx solid rgba(248, 113, 113, 0.32);
+  background: rgba(220, 38, 38, 0.18);
+  border: 2rpx solid rgba(248, 113, 113, 0.36);
 }
 
 .result-level-blue {
-  background: rgba(37, 99, 235, 0.18);
-  border: 2rpx solid rgba(147, 197, 253, 0.32);
+  background: rgba(37, 99, 235, 0.2);
+  border: 2rpx solid rgba(147, 197, 253, 0.36);
 }
 
 .result-level-cap {
   font-size: 20rpx;
-  color: #b6c6bd;
+  color: #bfd1c6;
 }
 
 .result-level-val {
   margin-top: 6rpx;
   font-size: 32rpx;
-  font-weight: 800;
-  color: #fde9b8;
+  font-weight: 900;
+  color: #fef0c7;
 }
 
 .result-match {
   margin-top: 18rpx;
   padding: 16rpx 18rpx;
   border-radius: 16rpx;
-  background: rgba(251, 191, 36, 0.14);
-  border: 2rpx solid rgba(251, 191, 36, 0.4);
+  background: rgba(251, 191, 36, 0.16);
+  border: 2rpx solid rgba(251, 191, 36, 0.45);
   font-size: 24rpx;
+  font-weight: 700;
   line-height: 1.5;
-  color: #fde9b8;
+  color: #fef0c7;
   text-align: center;
 }
 
@@ -1810,9 +2110,9 @@ page {
   width: 100%;
   padding: 34rpx 30rpx 30rpx;
   border-radius: 28rpx;
-  background: linear-gradient(170deg, #16382b 0%, #0d1f18 100%);
-  border: 2rpx solid rgba(251, 191, 36, 0.35);
-  box-shadow: 0 24rpx 60rpx rgba(0, 0, 0, 0.55);
+  background: linear-gradient(170deg, #163b2d 0%, #0b1e17 100%);
+  border: 2rpx solid rgba(251, 191, 36, 0.4);
+  box-shadow: 0 24rpx 60rpx rgba(0, 0, 0, 0.58);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1822,14 +2122,14 @@ page {
 .confirm-title {
   font-size: 32rpx;
   font-weight: 800;
-  color: #fde9b8;
+  color: #fef0c7;
 }
 
 .confirm-desc {
   margin-top: 16rpx;
   font-size: 25rpx;
   line-height: 1.6;
-  color: #b6c6bd;
+  color: #b8ccc1;
   text-align: center;
 }
 
@@ -1846,42 +2146,62 @@ page {
   font-size: 28rpx;
 }
 
-/* ---------- 音量设置 ---------- */
+/* ---------- 统一翡翠鎏金音量与设置面板 ---------- */
 .audio-panel {
   width: 100%;
-  padding: 28rpx 28rpx 44rpx;
+  padding: 28rpx 28rpx calc(44rpx + env(safe-area-inset-bottom));
   border-radius: 32rpx 32rpx 0 0;
-  background: #101e34;
-  border-top: 2rpx solid rgba(251, 191, 36, 0.4);
+  background: linear-gradient(180deg, #123024 0%, #091a14 100%);
+  border-top: 2rpx solid rgba(251, 191, 36, 0.48);
+  box-shadow: 0 -16rpx 46rpx rgba(0, 0, 0, 0.58);
   display: flex;
   flex-direction: column;
-  gap: 20rpx;
+  gap: 18rpx;
 }
 
 .audio-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12rpx;
 }
 
 .audio-title {
-  font-size: 28rpx;
-  font-weight: 700;
-  color: #fde9b8;
+  font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+  font-size: 29rpx;
+  font-weight: 800;
+  color: #fef0c7;
 }
 
 .audio-head-actions {
   display: flex;
-  gap: 26rpx;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.audio-quick-chip {
+  padding: 5rpx 14rpx;
+  border-radius: 999rpx;
+  font-size: 20rpx;
+  font-weight: 700;
+  color: #94a3b8;
+  background: rgba(255, 255, 255, 0.07);
+  border: 2rpx solid rgba(255, 255, 255, 0.14);
+}
+
+.audio-chip-on {
+  color: #04281c;
+  background: linear-gradient(180deg, #86efac 0%, #34d399 100%);
+  border-color: rgba(236, 253, 245, 0.5);
 }
 
 .audio-reset {
-  font-size: 24rpx;
+  font-size: 23rpx;
   color: #7dd3fc;
 }
 
 .audio-close {
-  font-size: 24rpx;
+  font-size: 23rpx;
   color: #cbd5e1;
 }
 
@@ -1893,34 +2213,34 @@ page {
 
 .audio-toggle {
   width: 96rpx;
-  height: 72rpx;
-  line-height: 72rpx;
+  height: 70rpx;
+  line-height: 70rpx;
   text-align: center;
   border-radius: 18rpx;
   font-size: 24rpx;
   font-weight: 700;
   color: #94a3b8;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06);
   border: 2rpx solid rgba(255, 255, 255, 0.12);
   flex-shrink: 0;
 }
 
 .toggle-amber {
-  color: #fde68a;
-  background: rgba(245, 158, 11, 0.22);
-  border-color: rgba(251, 191, 36, 0.4);
+  color: #fef0c7;
+  background: rgba(245, 158, 11, 0.24);
+  border-color: rgba(251, 191, 36, 0.48);
 }
 
 .toggle-green {
   color: #a7f3d0;
-  background: rgba(16, 185, 129, 0.2);
-  border-color: rgba(52, 211, 153, 0.4);
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(52, 211, 153, 0.45);
 }
 
 .toggle-sky {
   color: #bae6fd;
-  background: rgba(14, 165, 233, 0.2);
-  border-color: rgba(56, 189, 248, 0.4);
+  background: rgba(14, 165, 233, 0.22);
+  border-color: rgba(56, 189, 248, 0.45);
 }
 
 .audio-slider-wrap {
@@ -1932,14 +2252,14 @@ page {
   display: flex;
   justify-content: space-between;
   font-size: 23rpx;
-  color: #cbd5e1;
+  color: #d2e0d8;
 }
 
 .audio-slider {
   margin: 6rpx 0 0;
 }
 
-/* ---------- 醒目托管遮罩与底部提示 ---------- */
+/* ---------- 醒目托管遮罩 ---------- */
 .managed-veil {
   position: absolute;
   left: 0;
@@ -1947,7 +2267,7 @@ page {
   right: 0;
   bottom: 0;
   z-index: 55;
-  background: linear-gradient(180deg, rgba(8, 20, 16, 0.42) 0%, rgba(4, 12, 9, 0.82) 100%);
+  background: linear-gradient(180deg, rgba(6, 20, 15, 0.46) 0%, rgba(4, 12, 9, 0.86) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1962,9 +2282,9 @@ page {
   gap: 24rpx;
   padding: 18rpx 26rpx;
   border-radius: 26rpx;
-  background: linear-gradient(135deg, rgba(30, 58, 46, 0.96) 0%, rgba(12, 30, 23, 0.98) 100%);
+  background: linear-gradient(135deg, rgba(24, 58, 44, 0.98) 0%, rgba(10, 28, 21, 0.99) 100%);
   border: 3rpx solid #fbbf24;
-  box-shadow: 0 0 36rpx rgba(251, 191, 36, 0.45), 0 12rpx 32rpx rgba(0, 0, 0, 0.65);
+  box-shadow: 0 0 38rpx rgba(251, 191, 36, 0.48), 0 12rpx 34rpx rgba(0, 0, 0, 0.68);
 }
 
 .managed-banner-left {
@@ -1977,8 +2297,8 @@ page {
   width: 20rpx;
   height: 20rpx;
   border-radius: 50%;
-  background: #fbbf24;
-  box-shadow: 0 0 14rpx #fbbf24;
+  background: #fde047;
+  box-shadow: 0 0 16rpx #fbbf24;
   animation: timerPulse 1s ease-in-out infinite;
   flex-shrink: 0;
 }
@@ -1998,7 +2318,7 @@ page {
 
 .managed-sub {
   font-size: 21rpx;
-  color: #cbd5e1;
+  color: #c7d9cf;
   line-height: 1.2;
 }
 
@@ -2007,21 +2327,22 @@ page {
   border-radius: 999rpx;
   font-size: 26rpx;
   font-weight: 900;
-  color: #1b1206;
-  background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%);
+  color: #241304;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  border: 2rpx solid rgba(255, 251, 235, 0.65);
   box-shadow: 0 6rpx 18rpx rgba(245, 158, 11, 0.55);
   white-space: nowrap;
   flex-shrink: 0;
 }
 
-/* ---------- 玩家操作栏中央大表盘倒计时 ---------- */
+/* ---------- 玩家操作栏中央机械金表倒计时 ---------- */
 .my-clock {
-  width: 72rpx;
-  height: 72rpx;
+  width: 74rpx;
+  height: 74rpx;
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 28%, #fef08a 0%, #f59e0b 65%, #b45309 100%);
+  background: radial-gradient(circle at 32% 28%, #fef9c3 0%, #f59e0b 62%, #b45309 100%);
   border: 4rpx solid #fffbeb;
-  box-shadow: 0 0 24rpx rgba(251, 191, 36, 0.8), 0 6rpx 14rpx rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 26rpx rgba(251, 191, 36, 0.85), 0 6rpx 16rpx rgba(0, 0, 0, 0.48), inset 0 2rpx 4rpx rgba(255, 255, 255, 0.65);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2031,15 +2352,15 @@ page {
 .my-clock-num {
   font-size: 34rpx;
   font-weight: 900;
-  color: #1b1206;
+  color: #241304;
   line-height: 1;
 }
 
 .my-clock-hurry {
-  background: radial-gradient(circle at 32% 28%, #fecaca 0%, #ef4444 62%, #991b1b 100%);
+  background: radial-gradient(circle at 32% 28%, #fecaca 0%, #ef4444 60%, #991b1b 100%);
   border-color: #fee2e2;
-  box-shadow: 0 0 28rpx rgba(239, 68, 68, 0.95), 0 6rpx 16rpx rgba(0, 0, 0, 0.5);
-  animation: clockUrgent 0.65s ease-in-out infinite;
+  box-shadow: 0 0 30rpx rgba(239, 68, 68, 0.96), 0 6rpx 18rpx rgba(0, 0, 0, 0.52);
+  animation: clockUrgent 0.6s ease-in-out infinite;
 }
 
 .my-clock-hurry .my-clock-num {
@@ -2048,9 +2369,9 @@ page {
 
 /* ---------- 牌桌内真人女声语音包切换 ---------- */
 .voice-pack-section {
-  margin-top: 8rpx;
+  margin-top: 6rpx;
   padding-top: 14rpx;
-  border-top: 2rpx solid rgba(255, 255, 255, 0.1);
+  border-top: 2rpx solid rgba(251, 191, 36, 0.14);
 }
 
 .voice-pack-head {
@@ -2068,7 +2389,7 @@ page {
 
 .voice-pack-tip {
   font-size: 20rpx;
-  color: #94a3b8;
+  color: #93aca0;
 }
 
 .voice-pack-grid {
@@ -2082,7 +2403,7 @@ page {
   box-sizing: border-box;
   padding: 14rpx 16rpx;
   border-radius: 16rpx;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(5, 16, 12, 0.72);
   border: 2rpx solid rgba(255, 255, 255, 0.12);
   display: flex;
   flex-direction: column;
@@ -2090,8 +2411,8 @@ page {
 }
 
 .voice-pack-active {
-  background: rgba(236, 72, 153, 0.18);
-  border-color: rgba(244, 114, 182, 0.8);
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.22) 0%, rgba(245, 158, 11, 0.18) 100%);
+  border-color: rgba(244, 114, 182, 0.85);
   box-shadow: 0 0 18rpx rgba(236, 72, 153, 0.25);
 }
 
@@ -2113,18 +2434,18 @@ page {
   border-radius: 999rpx;
   font-size: 18rpx;
   font-weight: 700;
-  color: #fbcfe8;
-  background: rgba(236, 72, 153, 0.28);
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.22);
 }
 
 .voice-pack-active .voice-pack-tag {
-  color: #1b1206;
-  background: #fde68a;
+  color: #241304;
+  background: #fde047;
 }
 
 .voice-pack-desc {
   font-size: 19rpx;
-  color: #cbd5e1;
+  color: #c8d8cf;
   line-height: 1.3;
 }
 
@@ -2147,22 +2468,15 @@ page {
 }
 
 .chat-pack-pill-on {
-  color: #1b1206;
+  color: #241304;
   background: linear-gradient(180deg, #fbcfe8 0%, #f472b6 100%);
   border-color: #fdf2f8;
 }
 
-@keyframes timerPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
-}
-
-@keyframes clockUrgent {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.1); }
-}
-
-/* ---------- 横屏全屏牌桌（pageOrientation: landscape + navigationStyle: custom） ---------- */
+/* =====================================================================
+   横屏全屏旗舰牌桌（pageOrientation: landscape + navigationStyle: custom）
+   严格 px 坐标系，杜绝底部黑边，精简顶部 HUD 保持 11px 清晰可读
+   ===================================================================== */
 .game.is-landscape {
   position: fixed;
   left: 0;
@@ -2175,9 +2489,14 @@ page {
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
   padding-bottom: 0;
-  background: #0a2119;
+  background: #071b14;
 }
 
+.game.is-landscape .hud-portrait-only {
+  display: none;
+}
+
+/* 手势区铺底：横屏时牌桌底纹向下延展，避免系统手势区露黑边 */
 .game.is-landscape .felt {
   bottom: -60px;
 }
@@ -2189,74 +2508,74 @@ page {
   bottom: 5px;
   border-radius: 12px;
   border-width: 1px;
-  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.38);
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.42);
 }
 
-/* 顶部信息栏：单行紧凑排列，右上避开微信胶囊 */
+/* 顶部信息栏：精简 8 个控件单行清爽排布，彻底告别 8px 挤压 */
 .game.is-landscape .hud {
   flex-direction: row;
   align-items: center;
   flex-wrap: nowrap;
-  gap: 5px;
+  gap: 6px;
   padding: 3px 10px 0;
-  min-height: 24px;
+  min-height: 26px;
   overflow: hidden;
 }
 
 .game.is-landscape .hud-row {
   justify-content: flex-start;
-  gap: 5px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
 .game.is-landscape .level-pill {
-  padding: 2px 7px 2px 3px;
-  gap: 5px;
+  padding: 2px 8px 2px 3px;
+  gap: 6px;
   border-width: 1px;
 }
 
 .game.is-landscape .level-badge {
-  padding: 2px 6px;
-  font-size: 10px;
+  padding: 2px 7px;
+  font-size: 11px;
   line-height: 1.2;
 }
 
 .game.is-landscape .team-score {
   gap: 3px;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .game.is-landscape .hud-quick {
-  gap: 4px;
+  gap: 5px;
 }
 
 .game.is-landscape .mini-btn {
-  padding: 2px 7px;
-  border-radius: 7px;
+  padding: 3px 8px;
+  border-radius: 8px;
   border-width: 1px;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.2;
 }
 
 .game.is-landscape .hud-utils {
   margin-left: auto;
-  gap: 4px;
+  gap: 5px;
   flex-wrap: nowrap;
   flex-shrink: 0;
 }
 
 .game.is-landscape .util-btn {
-  padding: 2px 7px;
+  padding: 3px 8px;
   border-radius: 999px;
   border-width: 1px;
-  font-size: 10px;
-  line-height: 1.25;
+  font-size: 11px;
+  line-height: 1.2;
   margin: 0;
 }
 
 .game.is-landscape .invite-ribbon {
   position: absolute;
-  top: 32px;
+  top: 34px;
   left: 10px;
   z-index: 20;
   margin: 0;
@@ -2292,7 +2611,7 @@ page {
   padding: 7px 9px;
   border-radius: 10px;
   border-width: 1px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
 }
 
 .game.is-landscape .counter-head {
@@ -2327,7 +2646,7 @@ page {
   font-size: 12px;
 }
 
-/* 牌桌区域：紧凑聚拢，提升沉浸感 */
+/* 牌桌区域 */
 .game.is-landscape .table {
   flex: 1;
   min-height: 0;
@@ -2354,7 +2673,7 @@ page {
 }
 
 .game.is-landscape .side {
-  width: 148px;
+  width: 152px;
   gap: 4px;
   overflow: visible;
 }
@@ -2393,7 +2712,7 @@ page {
   line-height: 1.4;
 }
 
-/* 座位信息条与独立倒计时表盘 */
+/* 座位铭牌与独立倒计时表盘 */
 .game.is-landscape .plate-wrap {
   gap: 6px;
 }
@@ -2402,6 +2721,15 @@ page {
   padding: 2px 7px 2px 3px;
   gap: 5px;
   border-width: 1px;
+}
+
+.game.is-landscape .plate-top-line {
+  gap: 3px;
+}
+
+.game.is-landscape .plate-danger-tag {
+  padding: 0 4px;
+  font-size: 8px;
 }
 
 .game.is-landscape .seat-clock {
@@ -2416,14 +2744,14 @@ page {
 }
 
 .game.is-landscape .avatar {
-  width: 24px;
-  height: 24px;
-  line-height: 24px;
+  width: 25px;
+  height: 25px;
+  line-height: 25px;
   font-size: 12px;
 }
 
 .game.is-landscape .avatar-photo {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28);
+  box-shadow: 0 0 0 1px rgba(253, 230, 138, 0.5);
 }
 
 .game.is-landscape .avatar-compass {
@@ -2431,7 +2759,7 @@ page {
   bottom: -2px;
   min-width: 13px;
   height: 13px;
-  line-height: 13px;
+  line-height: 12px;
   padding: 0 1px;
   border-width: 1px;
   font-size: 8px;
@@ -2473,9 +2801,9 @@ page {
 }
 
 .game.is-landscape .side .avatar {
-  width: 22px;
-  height: 22px;
-  line-height: 22px;
+  width: 23px;
+  height: 23px;
+  line-height: 23px;
   font-size: 11px;
 }
 
@@ -2495,14 +2823,15 @@ page {
   font-size: 11px;
 }
 
-/* 气泡与出牌区：大角标不遮挡 */
+/* 气泡与出牌区 */
 .game.is-landscape .bubble {
   max-width: 170px;
   padding: 3px 8px;
   border-radius: 8px;
+  border-width: 1px;
   font-size: 11px;
   line-height: 1.35;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.34);
 }
 
 .game.is-landscape .side .bubble {
@@ -2551,7 +2880,7 @@ page {
   height: 58px;
   border-radius: 6px;
   border-width: 1px;
-  box-shadow: -1px 2px 6px rgba(0, 0, 0, 0.42);
+  box-shadow: -1px 2px 6px rgba(0, 0, 0, 0.44);
 }
 
 .game.is-landscape .zcard-corner {
@@ -2575,22 +2904,48 @@ page {
   bottom: 0;
   padding: 1px 7px;
   font-size: 10px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.48);
 }
 
-/* 操作栏与中央醒目大表盘 */
+/* 操作栏 + 浮动牌型预览 + 大表盘 */
 .game.is-landscape .action-bar {
+  position: relative;
   min-height: 0;
   height: 36px;
   padding: 0 12px;
+  flex-direction: row;
+  gap: 10px;
   flex-shrink: 0;
+}
+
+.game.is-landscape .combo-preview {
+  position: absolute;
+  left: 50%;
+  top: -22px;
+  transform: translateX(-50%);
+  padding: 2px 10px;
+  gap: 5px;
+  border-width: 1px;
+  z-index: 16;
+  white-space: nowrap;
+}
+
+.game.is-landscape .combo-preview-dot {
+  width: 6px;
+  height: 6px;
+}
+
+.game.is-landscape .combo-preview-text {
+  font-size: 10px;
+  letter-spacing: 0;
 }
 
 .game.is-landscape .pill {
   padding: 5px 18px;
   font-size: 13px;
+  border-width: 1px;
   letter-spacing: 0;
-  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
 .game.is-landscape .pill-sm {
@@ -2628,7 +2983,7 @@ page {
   font-size: 16px;
 }
 
-/* 手牌区：大牌面 + 横排顶栏 + 托管一键接手遮罩 */
+/* 手牌区 */
 .game.is-landscape .hand-area {
   padding: 0 8px;
   max-height: 50vh;
@@ -2651,7 +3006,7 @@ page {
   border-radius: 6px;
   border-width: 1px;
   padding-top: 2px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.36);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .game.is-landscape .pc-top {
@@ -2663,16 +3018,16 @@ page {
 }
 
 .game.is-landscape .pcard-wild {
-  box-shadow: 0 0 0 1.5px rgba(245, 158, 11, 0.65), 0 2px 6px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 1.5px rgba(245, 158, 11, 0.7), 0 2px 6px rgba(0, 0, 0, 0.36);
 }
 
 .game.is-landscape .pcard-selected {
-  transform: translateY(-13px);
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.45), 0 0 0 2px #fbbf24;
+  transform: translateY(-14px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.48), 0 0 0 2px #fde047;
 }
 
 .game.is-landscape .pcard-highlight {
-  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.85), 0 2px 6px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.88), 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
 .game.is-landscape .pc-wild {
@@ -2689,7 +3044,7 @@ page {
   padding: 1px 6px;
   font-size: 9px;
   line-height: 1.25;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.38);
 }
 
 .game.is-landscape .hcol-dissolve {
@@ -2737,16 +3092,17 @@ page {
 .game.is-landscape .managed-takeover-btn {
   padding: 6px 16px;
   font-size: 13px;
+  border-width: 1px;
 }
 
-/* 底部工具条：通透贴底，彻底消除黑边 */
+/* 底部工具条：通透贴底，彻底零黑边 */
 .game.is-landscape .dock {
   width: 100%;
   box-sizing: border-box;
   gap: 5px;
   padding: 2px 10px 3px;
-  background: linear-gradient(180deg, rgba(8, 28, 20, 0.55) 0%, rgba(6, 20, 15, 0.88) 100%);
-  border-top: 1px solid rgba(251, 191, 36, 0.16);
+  background: linear-gradient(180deg, rgba(8, 28, 20, 0.58) 0%, rgba(5, 18, 13, 0.92) 100%);
+  border-top: 1px solid rgba(251, 191, 36, 0.2);
   align-items: center;
   z-index: 12;
 }
@@ -2760,7 +3116,7 @@ page {
   border-radius: 7px;
   border-width: 1px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   flex-direction: row;
   gap: 3px;
   line-height: 1.2;
@@ -2774,25 +3130,12 @@ page {
 .game.is-landscape .dock-me {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   padding-right: 6px;
   margin-right: 1px;
-  border-right: 1px solid rgba(255, 255, 255, 0.12);
-  max-width: 220px;
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  max-width: 224px;
   overflow: hidden;
-  flex-shrink: 0;
-}
-
-.game.is-landscape .dock-me-compass {
-  width: 16px;
-  height: 16px;
-  line-height: 16px;
-  text-align: center;
-  border-radius: 4px;
-  background: #dc2626;
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 800;
   flex-shrink: 0;
 }
 
@@ -2804,10 +3147,12 @@ page {
   text-align: center;
   border-radius: 50%;
   background: linear-gradient(160deg, #ef4444 0%, #991b1b 100%);
+  border: 1px solid rgba(253, 230, 138, 0.65);
   color: #fff7e6;
   font-size: 10px;
   font-weight: 800;
   flex-shrink: 0;
+  box-sizing: border-box;
 }
 
 .game.is-landscape .dock-me-avatar-img {
@@ -2831,11 +3176,11 @@ page {
   bottom: -3px;
   min-width: 11px;
   height: 11px;
-  line-height: 11px;
-  border-radius: 999rpx;
-  background: #08251b;
-  border: 1px solid rgba(253, 233, 184, 0.6);
-  color: #fde9b8;
+  line-height: 10px;
+  border-radius: 999px;
+  background: #072219;
+  border: 1px solid rgba(253, 230, 138, 0.65);
+  color: #fef0c7;
   font-size: 7px;
   font-weight: 700;
   text-align: center;
@@ -2844,7 +3189,7 @@ page {
 .game.is-landscape .dock-me-name {
   font-size: 11px;
   font-weight: 700;
-  color: #f5f1e8;
+  color: #f8f4ea;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2853,9 +3198,13 @@ page {
 
 .game.is-landscape .dock-me-count {
   font-size: 11px;
-  font-weight: 700;
-  color: #fde68a;
+  font-weight: 800;
+  color: #fef08a;
   white-space: nowrap;
+}
+
+.game.is-landscape .dock-me-done {
+  color: #a7f3d0;
 }
 
 .game.is-landscape .dock-me-managed {
@@ -2863,8 +3212,8 @@ page {
   border-radius: 999px;
   font-size: 10px;
   font-weight: 800;
-  color: #1b1206;
-  background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%);
+  color: #241304;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -2874,13 +3223,13 @@ page {
   left: 50%;
   right: auto;
   bottom: 38px;
-  width: 340px;
+  width: 344px;
   max-width: 66vw;
   transform: translateX(-50%);
   padding: 6px 8px 4px;
   border-radius: 10px;
   border-width: 1px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
 }
 
 .game.is-landscape .chat-head {
@@ -2927,7 +3276,38 @@ page {
   font-size: 11px;
 }
 
-/* 提示、级牌、特效 */
+/* 横屏槽位对齐：上/下/左/右出牌区 */
+.game.is-landscape .vfx-slot-top {
+  justify-content: flex-start;
+  padding-top: 10px;
+}
+
+.game.is-landscape .vfx-slot-bottom {
+  justify-content: flex-end;
+  padding-bottom: 62px;
+}
+
+.game.is-landscape .vfx-slot-left {
+  align-items: flex-start;
+  padding-left: 4px;
+}
+
+.game.is-landscape .vfx-slot-right {
+  align-items: flex-end;
+  padding-right: 4px;
+}
+
+.game.is-landscape .vfx-stage {
+  width: 230px;
+  height: 150px;
+}
+
+.game.is-landscape .vfx-slot-left .vfx-stage,
+.game.is-landscape .vfx-slot-right .vfx-stage {
+  transform: scale(0.6);
+}
+
+/* 横屏提示、级牌、旗舰特效 */
 .game.is-landscape .notice {
   top: auto;
   bottom: 42px;
@@ -2939,13 +3319,19 @@ page {
 }
 
 .game.is-landscape .level-intro {
-  padding: 12px 26px;
+  padding: 12px 28px 14px;
   border-radius: 14px;
-  border-width: 1px;
+  border-width: 1.5px;
+}
+
+.game.is-landscape .level-intro-kicker {
+  font-size: 10px;
+  letter-spacing: 1px;
 }
 
 .game.is-landscape .level-intro-rank {
-  font-size: 46px;
+  margin-top: 2px;
+  font-size: 48px;
 }
 
 .game.is-landscape .level-intro-text {
@@ -2954,88 +3340,52 @@ page {
   letter-spacing: 1px;
 }
 
-.game.is-landscape .vfx-ring {
-  width: 110px;
-  height: 110px;
-  margin-left: -55px;
-  margin-top: -55px;
+.game.is-landscape .vfx-ribbon {
+  height: 54px;
+  margin-top: -27px;
+}
+
+.game.is-landscape .vfx-ring,
+.game.is-landscape .vfx-ring-outer {
+  width: 112px;
+  height: 112px;
+  margin-left: -56px;
+  margin-top: -56px;
   border-width: 3px;
 }
 
-.game.is-landscape .vfx-slot-top {
-  justify-content: flex-start;
-  padding-top: 0;
-}
-
-.game.is-landscape .vfx-slot-bottom {
-  justify-content: flex-end;
-  padding-bottom: 0;
-}
-
-.game.is-landscape .vfx-slot-left {
-  padding-left: 2px;
-}
-
-.game.is-landscape .vfx-slot-right {
-  padding-right: 2px;
+.game.is-landscape .vfx-spark {
+  left: -3px;
+  top: -24px;
+  width: 6px;
+  height: 48px;
+  transform-origin: 50% 24px;
 }
 
 .game.is-landscape .vfx-title {
-  font-size: 50px;
+  font-size: 52px;
   letter-spacing: 4px;
 }
 
 .game.is-landscape .vfx-title-bomb,
 .game.is-landscape .vfx-title-four_jokers {
-  font-size: 58px;
+  font-size: 62px;
 }
 
-.game.is-landscape .vfx-title-straight_flush {
-  font-size: 48px;
+.game.is-landscape .vfx-title-straight_flush,
+.game.is-landscape .vfx-title-first_out {
+  font-size: 52px;
 }
 
 .game.is-landscape .vfx-sub {
-  margin-top: 2px;
-  font-size: 13px;
+  margin-top: 4px;
+  padding: 2px 12px;
+  border-width: 1px;
+  font-size: 12px;
   letter-spacing: 1px;
 }
 
-.game.is-landscape .vfx-slot-left .vfx-title,
-.game.is-landscape .vfx-slot-right .vfx-title {
-  font-size: 28px;
-  letter-spacing: 1px;
-}
-
-.game.is-landscape .vfx-slot-left .vfx-title-bomb,
-.game.is-landscape .vfx-slot-right .vfx-title-bomb,
-.game.is-landscape .vfx-slot-left .vfx-title-four_jokers,
-.game.is-landscape .vfx-slot-right .vfx-title-four_jokers {
-  font-size: 34px;
-}
-
-.game.is-landscape .vfx-slot-left .vfx-title-straight_flush,
-.game.is-landscape .vfx-slot-right .vfx-title-straight_flush {
-  font-size: 27px;
-}
-
-.game.is-landscape .vfx-slot-left .vfx-sub,
-.game.is-landscape .vfx-slot-right .vfx-sub {
-  max-width: 132px;
-  font-size: 10px;
-  letter-spacing: 0;
-  line-height: 1.25;
-}
-
-.game.is-landscape .vfx-slot-left .vfx-ring,
-.game.is-landscape .vfx-slot-right .vfx-ring {
-  width: 68px;
-  height: 68px;
-  margin-left: -34px;
-  margin-top: -34px;
-  border-width: 2px;
-}
-
-/* 弹窗 */
+/* 横屏结算弹窗 & 确认弹窗 & 设置抽屉 */
 .game.is-landscape .modal-mask {
   padding: 10px 16px;
 }
@@ -3047,16 +3397,25 @@ page {
   overflow-y: auto;
   border-radius: 14px;
   border-width: 1px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.6);
 }
 
 .game.is-landscape .result-head {
   padding: 8px 14px 6px;
 }
 
+.game.is-landscape .result-badge-row {
+  gap: 6px;
+}
+
 .game.is-landscape .result-round {
   font-size: 10px;
   letter-spacing: 1px;
+}
+
+.game.is-landscape .result-team-pill {
+  padding: 1px 7px;
+  font-size: 9px;
 }
 
 .game.is-landscape .result-title {
@@ -3089,12 +3448,12 @@ page {
   width: calc(50% - 3px);
   box-sizing: border-box;
   padding: 4px 8px;
-  border-radius: 7px;
+  border-radius: 8px;
   border-width: 1px;
 }
 
 .game.is-landscape .result-row-left {
-  gap: 6px;
+  gap: 5px;
 }
 
 .game.is-landscape .result-pos {
@@ -3102,8 +3461,23 @@ page {
   font-size: 10px;
 }
 
+.game.is-landscape .result-avatar {
+  width: 20px;
+  height: 20px;
+  border-width: 1px;
+}
+
+.game.is-landscape .result-avatar-glyph {
+  font-size: 9px;
+}
+
 .game.is-landscape .result-name {
   font-size: 12px;
+}
+
+.game.is-landscape .result-me-tag {
+  padding: 0 4px;
+  font-size: 8px;
 }
 
 .game.is-landscape .result-team {
@@ -3168,7 +3542,7 @@ page {
   padding: 16px 16px 14px;
   border-radius: 14px;
   border-width: 1px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.58);
 }
 
 .game.is-landscape .confirm-title {
@@ -3192,7 +3566,7 @@ page {
 }
 
 .game.is-landscape .audio-panel {
-  width: 520px;
+  width: 536px;
   max-width: 92vw;
   max-height: 94vh;
   overflow-y: auto;
@@ -3203,6 +3577,16 @@ page {
 
 .game.is-landscape .audio-title {
   font-size: 14px;
+}
+
+.game.is-landscape .audio-head-actions {
+  gap: 8px;
+}
+
+.game.is-landscape .audio-quick-chip {
+  padding: 2px 7px;
+  border-width: 1px;
+  font-size: 10px;
 }
 
 .game.is-landscape .audio-reset,
@@ -3296,72 +3680,62 @@ page {
   font-size: 13px;
 }
 
-/* 小屏横屏（如 iPhone SE / 6/7/8 横屏）进一步压缩顶部按钮 */
-@media (max-width: 700px) {
-  .game.is-landscape .level-badge {
-    font-size: 9px;
-    padding: 2px 4px;
-  }
-
-  .game.is-landscape .team-score {
-    font-size: 9px;
-  }
-
+/* 紧凑横屏微调（667px 以下仍保持 10px 清晰字体） */
+@media (max-width: 680px) {
+  .game.is-landscape .level-badge,
+  .game.is-landscape .team-score,
   .game.is-landscape .mini-btn,
   .game.is-landscape .util-btn {
-    font-size: 9px;
-    padding: 2px 5px;
+    font-size: 10px;
+    padding-left: 6px;
+    padding-right: 6px;
   }
 
-  .game.is-landscape .hud {
-    gap: 4px;
-  }
-
-  .game.is-landscape .hud-row {
-    gap: 3px;
-  }
-
+  .game.is-landscape .hud,
+  .game.is-landscape .hud-row,
   .game.is-landscape .hud-quick,
   .game.is-landscape .hud-utils {
-    gap: 3px;
+    gap: 4px;
   }
 }
 
-@media (max-width: 580px) {
-  .game.is-landscape .mini-btn,
-  .game.is-landscape .util-btn {
-    font-size: 8px;
-    padding: 2px 4px;
-  }
-
-  .game.is-landscape .level-pill {
-    gap: 3px;
-    padding-right: 5px;
-  }
-}
-
-/* ---------- 动画 ---------- */
+/* ---------- GPU 合成动画关键帧 ---------- */
 .table-shake {
-  animation: tableShake 0.38s linear;
+  animation: tableShake 0.4s linear;
 }
 
 @keyframes tableShake {
   0% { transform: translate(0, 0); }
-  20% { transform: translate(-6rpx, 3rpx); }
-  40% { transform: translate(5rpx, -4rpx); }
-  60% { transform: translate(-4rpx, 2rpx); }
-  80% { transform: translate(3rpx, -2rpx); }
+  18% { transform: translate(-7rpx, 4rpx); }
+  36% { transform: translate(6rpx, -4rpx); }
+  54% { transform: translate(-5rpx, 3rpx); }
+  74% { transform: translate(4rpx, -2rpx); }
   100% { transform: translate(0, 0); }
 }
 
 @keyframes turnPulse {
-  0% { box-shadow: 0 0 0 2rpx rgba(251, 191, 36, 0.35), 0 0 16rpx rgba(251, 191, 36, 0.35); }
-  50% { box-shadow: 0 0 0 4rpx rgba(251, 191, 36, 0.5), 0 0 30rpx rgba(251, 191, 36, 0.6); }
-  100% { box-shadow: 0 0 0 2rpx rgba(251, 191, 36, 0.35), 0 0 16rpx rgba(251, 191, 36, 0.35); }
+  0% { box-shadow: 0 0 0 2rpx rgba(251, 191, 36, 0.36), 0 0 18rpx rgba(251, 191, 36, 0.38); }
+  50% { box-shadow: 0 0 0 4rpx rgba(253, 224, 71, 0.58), 0 0 32rpx rgba(251, 191, 36, 0.68); }
+  100% { box-shadow: 0 0 0 2rpx rgba(251, 191, 36, 0.36), 0 0 18rpx rgba(251, 191, 36, 0.38); }
+}
+
+@keyframes dangerPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.08); opacity: 0.85; }
+}
+
+@keyframes timerPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.42; }
+}
+
+@keyframes clockUrgent {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
 }
 
 @keyframes bubblePop {
-  0% { transform: scale(0.7); opacity: 0; }
+  0% { transform: scale(0.75); opacity: 0; }
   100% { transform: scale(1); opacity: 1; }
 }
 
@@ -3371,13 +3745,13 @@ page {
 }
 
 @keyframes zoneBurst {
-  0% { transform: scale(0.6); opacity: 0; }
+  0% { transform: scale(0.58); opacity: 0; }
   55% { transform: scale(1.14); opacity: 1; }
   100% { transform: scale(1); opacity: 1; }
 }
 
 @keyframes introPop {
-  0% { transform: scale(0.7); opacity: 0; }
+  0% { transform: scale(0.72); opacity: 0; }
   100% { transform: scale(1); opacity: 1; }
 }
 
@@ -3391,20 +3765,66 @@ page {
   100% { opacity: 0; }
 }
 
+@keyframes ribbonSweep {
+  0% { transform: translateX(-55%) skewX(-18deg) scaleY(0.7); opacity: 0; }
+  22% { opacity: 0.95; }
+  70% { opacity: 0.72; }
+  100% { transform: translateX(65%) skewX(-18deg) scaleY(1.1); opacity: 0; }
+}
+
 @keyframes ringExpand {
-  0% { transform: scale(0.4); opacity: 0.9; }
-  100% { transform: scale(2.6); opacity: 0; }
+  0% { transform: scale(0.35); opacity: 0.95; }
+  100% { transform: scale(2.65); opacity: 0; }
+}
+
+@keyframes ringExpandOuter {
+  0% { transform: scale(0.5); opacity: 0.75; }
+  100% { transform: scale(3.3); opacity: 0; }
+}
+
+@keyframes sparkShoot1 {
+  0% { transform: rotate(0deg) translateY(0) scaleY(0.4); opacity: 1; }
+  100% { transform: rotate(0deg) translateY(-190rpx) scaleY(1.2); opacity: 0; }
+}
+@keyframes sparkShoot2 {
+  0% { transform: rotate(45deg) translateY(0) scaleY(0.4); opacity: 1; }
+  100% { transform: rotate(45deg) translateY(-190rpx) scaleY(1.2); opacity: 0; }
+}
+@keyframes sparkShoot3 {
+  0% { transform: rotate(90deg) translateY(0) scaleY(0.4); opacity: 1; }
+  100% { transform: rotate(90deg) translateY(-190rpx) scaleY(1.2); opacity: 0; }
+}
+@keyframes sparkShoot4 {
+  0% { transform: rotate(135deg) translateY(0) scaleY(0.4); opacity: 1; }
+  100% { transform: rotate(135deg) translateY(-190rpx) scaleY(1.2); opacity: 0; }
+}
+@keyframes sparkShoot5 {
+  0% { transform: rotate(180deg) translateY(0) scaleY(0.4); opacity: 1; }
+  100% { transform: rotate(180deg) translateY(-190rpx) scaleY(1.2); opacity: 0; }
+}
+@keyframes sparkShoot6 {
+  0% { transform: rotate(225deg) translateY(0) scaleY(0.4); opacity: 1; }
+  100% { transform: rotate(225deg) translateY(-190rpx) scaleY(1.2); opacity: 0; }
+}
+@keyframes sparkShoot7 {
+  0% { transform: rotate(270deg) translateY(0) scaleY(0.4); opacity: 1; }
+  100% { transform: rotate(270deg) translateY(-190rpx) scaleY(1.2); opacity: 0; }
+}
+@keyframes sparkShoot8 {
+  0% { transform: rotate(315deg) translateY(0) scaleY(0.4); opacity: 1; }
+  100% { transform: rotate(315deg) translateY(-190rpx) scaleY(1.2); opacity: 0; }
 }
 
 @keyframes vfxTitle {
-  0% { transform: scale(0.4) rotate(-6deg); opacity: 0; }
-  45% { transform: scale(1.12) rotate(1deg); opacity: 1; }
-  70% { transform: scale(1) rotate(0deg); opacity: 1; }
-  100% { transform: scale(1.04); opacity: 0; }
+  0% { transform: scale(0.36) rotate(-6deg); opacity: 0; }
+  42% { transform: scale(1.12) rotate(1deg); opacity: 1; }
+  72% { transform: scale(1) rotate(0deg); opacity: 1; }
+  100% { transform: scale(1.05); opacity: 0; }
 }
 
 @keyframes vfxSub {
-  0% { transform: translateY(12rpx); opacity: 0; }
-  25% { opacity: 1; }
+  0% { transform: translateY(14rpx); opacity: 0; }
+  24% { opacity: 1; }
+  80% { opacity: 1; }
   100% { transform: translateY(0); opacity: 0; }
 }

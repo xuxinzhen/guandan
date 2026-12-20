@@ -131,7 +131,7 @@ class GameEngine {
     this.speed = typeof opts.speed === 'number' && opts.speed > 0 ? opts.speed : 1;
     this.destroyed = false;
     this.extraTimers = new Set();
-    this.chatCooldownUntil = 0;
+    this.chatCooldownBySeat = {};
     this.botChatCooldownUntil = 0;
 
     const difficulty = opts.difficulty === 'easy' || opts.difficulty === 'hard' ? opts.difficulty : 'medium';
@@ -319,8 +319,9 @@ class GameEngine {
     const text = String((payload && payload.text) || '').trim().slice(0, 40);
     if (!text) return false;
     const now = Date.now();
-    if (now < this.chatCooldownUntil) return false;
-    this.chatCooldownUntil = now + 1100;
+    const until = Number(this.chatCooldownBySeat[seatIdx]) || 0;
+    if (now < until) return false;
+    this.chatCooldownBySeat[seatIdx] = now + 1100;
 
     const rawKey = typeof (payload && payload.voiceKey) === 'string' ? payload.voiceKey.trim() : '';
     const voiceKey = /^chat_[a-z_]{2,24}$/.test(rawKey) ? rawKey : undefined;

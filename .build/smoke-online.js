@@ -648,6 +648,18 @@ function actAs(profile) {
     '好友端视图回传聊天记录'
   );
 
+  // 回归验证：按座位独立聊天冷却（房主与好友 1 秒内同时发言互不吞消息）
+  actAs(PROFILE_HOST);
+  const chatBeforeHost = hostEngine.room.recentChats.length;
+  hostEngine.sendQuickChat({ text: '我也来一句！', mood: 'tease', voiceKey: 'chat_hurry' }, 0);
+  assert(hostEngine.room.recentChats.length === chatBeforeHost + 1, '按座位独立冷却：好友刚发言后房主立即发言不被吞掉');
+
+  // 回归验证：heartbeatView(rid) 刷新所有联机成员视图的 updated_at，防止好友长时间思考被误踢
+  const guestViewRow = fakeCloud.state.views.find((v) => v.room_id === rid && v.seat_index === 1);
+  guestViewRow.updated_at = '2020-01-01T00:00:00.000Z';
+  await roomApi.heartbeatView(rid);
+  assert(guestViewRow.updated_at !== '2020-01-01T00:00:00.000Z', '房主心跳同步刷新好友座位视图 updated_at 防误踢');
+
   // 好友真实出牌
   actAs(PROFILE_HOST);
   hostEngine.clearBotTimer();

@@ -106,6 +106,8 @@ Page({
     canSubmit: false,
     playLabel: '出牌',
     comboLabel: '',
+    selectedPreview: '',
+    selectedPreviewOk: false,
     tributeLabel: '确认进贡',
     selectedCount: 0,
     canRestore: false,
@@ -133,7 +135,7 @@ Page({
     voicePct: 92,
     sfxPct: 65,
     voicePack: 'sweet',
-    voicePackName: '甜美娇俏',
+    voicePackName: '甜美少女',
     voicePacks: VOICE_PACKS,
     myName: '',
     myAvatar: '',
@@ -202,6 +204,7 @@ Page({
     this._turnSeat = null;
     this._turnIsHuman = false;
     this._turnDeadline = 0;
+    this._lastUrgentTickSec = 0;
     this._layoutSettleTimer = null;
     this._layoutSettleUntil = 0;
     this._settleStart = 0;
@@ -214,6 +217,7 @@ Page({
     this._layout = layout;
     this._isLandscape = layout.isLandscape;
     const hudStyles = this.buildHudStyles(layout, this._isLandscape);
+
     this.applySystemChrome();
 
     // 受邀对局：直接点开分享卡片进入牌桌，或从大厅"应邀开局"进入
@@ -438,7 +442,8 @@ Page({
     room.touchSeat(this._roomId);
     this._heartbeatTimer = setInterval(() => {
       room.touchSeat(this._roomId);
-      room.heartbeatView(this._roomId, this._mySeat);
+      // 刷新本桌全部真人座位视图的 updated_at，避免好友端思考或结算停顿超过 30s/90s 被误判掉线
+      room.heartbeatView(this._roomId);
     }, room.HEARTBEAT_MS);
     this._presenceTimer = setInterval(() => this.checkGuestPresence(), room.PRESENCE_POLL_MS);
     this._actionTimer = setInterval(() => this.pollHostActions(), room.ACTION_POLL_MS);
@@ -731,50 +736,6 @@ Page({
 
   // ==================== 全屏 / 横竖屏布局 ====================
 
-  /** 让页面容器背景与牌桌深色底一致，减少系统手势区与页面之间的色差 */
-  applySystemChrome() {
-    if (typeof wx === 'undefined') return;
-    try {
-      if (typeof wx.setBackgroundColor === 'function') {
-        wx.setBackgroundColor({
-          backgroundColor: '#0a2119',
-          backgroundColorBottom: '#0a2119',
-          backgroundColorTop: '#0a2119',
-        });
-      }
-    } catch (e) {}
-    try {
-      if (typeof wx.setNavigationBarColor === 'function') {
-        wx.setNavigationBarColor({
-          frontColor: '#ffffff',
-          backgroundColor: '#0a2119',
-          animation: { duration: 0, timingFunc: 'linear' },
-        });
-      }
-    } catch (e) {}
-  },
-
-  /** 底部工具条留白：横屏时按 Android 手势区高度抬高，避免按钮被手势条覆盖 */
-  buildDockStyle(layout, isLandscape) {
-    if (!isLandscape) return '';
-    const safeBottom = Math.max(0, Math.min(36, Math.round(Number(layout && layout.safeBottomInset) || 0)));
-    return `padding-bottom:${Math.max(3, safeBottom + 3)}px;`;
-  },
-
-  /**
-   * 横屏沉浸式铺底：窗口高度若未包含系统手势区，向下多铺一截同色背景，
-   * 让手势区不再露出一条纯黑底；内容盒高度保持不变，底栏不会被挤出屏幕。
-   */
-  buildGameStyle(layout, isLandscape) {
-    if (!isLandscape) return '';
-    const shortSide = Math.round(Number(layout && layout.screenShortSide) || 0);
-    const winH = Math.round(Number(layout && layout.windowHeight) || 0);
-    if (!shortSide || !winH) return '';
-    const bleed = Math.max(0, Math.min(56, shortSide - winH));
-    if (bleed <= 0) return '';
-    return `bottom:-${bleed}px;height:auto;padding-bottom:${bleed}px;`;
-  },
-
   buildHudStyles(layout, isLandscape) {
     const rightPad = Math.max(0, Math.round(layout.capsuleInsetRight || 0));
     if (isLandscape) {
@@ -793,6 +754,46 @@ Page({
       hudStyle: `padding-top:${topPad}px;`,
       hudRowStyle: '',
     };
+  },
+
+  applySystemChrome() {
+    if (typeof wx === 'undefined') return;
+    try {
+      if (typeof wx.setBackgroundColor === 'function') {
+        wx.setBackgroundColor({
+          backgroundColor: '#0a2119',
+          backgroundColorBottom: '#0a2119',
+          backgroundColorTop: '#0a2119',
+        });
+      }
+      if (typeof wx.setNavigationBarColor === 'function') {
+        wx.setNavigationBarColor({
+          frontColor: '#ffffff',
+          backgroundColor: '#0a2119',
+          animation: { duration: 0, timingFunc: 'linear' },
+        });
+      }
+    } catch (e) {}
+  },
+
+  buildDockStyle(layout, isLandscape) {
+    if (!isLandscape) return '';
+    const safeBottom = Math.max(0, Math.min(36, Math.round(Number(layout && layout.safeBottomInset) || 0)));
+    return `padding-bottom:${Math.max(3, safeBottom + 3)}px;`;
+  },
+
+  /**
+   * 横屏沉浸式铺底：窗口高度若未包含系统手势区，向下多铺一截同色背景，
+   * 让手势区不再露出一条纯黑底；内容盒高度保持不变，底栏不会被挤出屏幕。
+   */
+  buildGameStyle(layout, isLandscape) {
+    if (!isLandscape) return '';
+    const shortSide = Math.round(Number(layout && layout.screenShortSide) || 0);
+    const winH = Math.round(Number(layout && layout.windowHeight) || 0);
+    if (!shortSide || !winH) return '';
+    const bleed = Math.max(0, Math.min(56, shortSide - winH));
+    if (bleed <= 0) return '';
+    return `bottom:-${bleed}px;height:auto;padding-bottom:${bleed}px;`;
   },
 
   applyLayout(layout) {
@@ -979,6 +980,7 @@ Page({
     this._turnSeat = turnSeat;
     this._turnIsHuman = Boolean(isHumanActive);
     this._turnDeadline = Date.now() + TURN_TIME_LIMIT_SEC * 1000;
+    this._lastUrgentTickSec = 0;
     this.setData({
       turnTimerOn: Boolean(isHumanActive),
       turnSec: isHumanActive ? TURN_TIME_LIMIT_SEC : 0,
@@ -1002,6 +1004,11 @@ Page({
         patch.turnHurry = hurry;
         patch.seatClocks = this.buildSeatClocks(this._turnSeat, left, hurry);
       }
+      if (left <= 5 && left > 0 && left !== this._lastUrgentTickSec) {
+        this._lastUrgentTickSec = left;
+        soundEngine.playTickUrgent(left);
+        if (left <= 3) this.vibrate('light');
+      }
     } else {
       const sc = this.data.seatClocks;
       const cur = sc && (sc.top || sc.left || sc.right || sc.bottom);
@@ -1021,6 +1028,7 @@ Page({
     this._turnKey = '';
     this._turnSeat = null;
     this._turnIsHuman = false;
+    this._lastUrgentTickSec = 0;
     if (this._turnCountdownTimer) {
       clearInterval(this._turnCountdownTimer);
       this._turnCountdownTimer = null;
@@ -1276,26 +1284,19 @@ Page({
 
     if (state.finishOrder.length > this._prevFinishLen && state.finishOrder.length === 1) {
       soundEngine.playEventVoice('first_out');
+      this.vibrate('medium');
+      const firstSeatIdx = state.finishOrder[0];
+      const firstSeat = state.seats[firstSeatIdx];
+      const firstName = firstSeat ? String(firstSeat.name || '').replace(/\s*\(.*?\)/, '') : '牌友';
+      this.triggerVfx({ kind: 'first_out', slot: this.seatSlotOf(firstSeatIdx, state), title: '头游诞生', subtitle: `${firstName} 率先走完！` }, 1150, false);
     }
     this._prevFinishLen = state.finishOrder.length;
 
     if (state.jiefengNotice && state.jiefengNotice !== this._prevJiefeng) {
       soundEngine.playJiefengChime();
       soundEngine.playEventVoice('jiefeng');
-      const jfSeat =
-        state.currentTurn !== null && state.currentTurn !== undefined
-          ? state.currentTurn
-          : state.lastComboSeat;
-      this.triggerVfx(
-        {
-          kind: 'jiefeng',
-          slot: this.seatSlotOf(jfSeat, state),
-          title: '接风成功',
-          subtitle: state.jiefengNotice,
-        },
-        1050,
-        false
-      );
+      this.vibrate('medium');
+      this.triggerVfx({ kind: 'jiefeng', slot: this.seatSlotOf(state.jiefengSeat !== undefined ? state.jiefengSeat : state.lastComboSeat, state), title: '接风成功', subtitle: state.jiefengNotice }, 1100, false);
     }
     this._prevJiefeng = state.jiefengNotice;
 
@@ -1305,7 +1306,12 @@ Page({
       (state.phase === 'round_over' || state.phase === 'match_over') &&
       (prevPhase === 'playing' || prevPhase === 'tribute')
     ) {
-      soundEngine.playWin();
+      const anchorSeat = mySeat === 0 || mySeat === 1 || mySeat === 2 || mySeat === 3 ? mySeat : 0;
+      const humanWin = Boolean(
+        state.lastRoundResult && state.lastRoundResult.winningTeam === getSeatTeam(anchorSeat)
+      );
+      if (humanWin) soundEngine.playWin();
+      else soundEngine.playLose();
       this.recordStats(state);
     }
 
@@ -1439,58 +1445,75 @@ Page({
   detectActionEvents(state) {
     let newestTs = this._prevActionTs;
     let newestSeat = null;
+    let newestSeatIndex = -1;
     for (let i = 0; i < 4; i++) {
       const seat = state.seats[i];
       if (seat.lastAction && seat.lastAction.timestamp > newestTs) {
         newestTs = seat.lastAction.timestamp;
         newestSeat = seat;
+        newestSeatIndex = i;
       }
     }
     if (!newestSeat || newestTs <= this._prevActionTs) return;
     this._prevActionTs = newestTs;
     const act = newestSeat.lastAction;
+    const actionSlot = this.seatSlotOf(newestSeatIndex >= 0 ? newestSeatIndex : newestSeat.seatIndex, state);
     const actorName = String(newestSeat.name || '').replace(/\s*\(.*?\)/, '');
     const levelRank = state.currentLevelRank;
-    const slot = this.seatSlotOf(newestSeat.seatIndex, state);
 
     if (act.type === 'play' && act.combo) {
       const combo = act.combo;
       if (combo.type === 'four_jokers') {
         soundEngine.playFourJokersBlast();
         soundEngine.playComboVoice(combo, levelRank);
-        this.triggerVfx({ kind: 'four_jokers', slot, title: '天王炸', subtitle: `${actorName} 霸气清场` }, 1150, true);
+        this.vibrate('heavy');
+        this.triggerVfx({ kind: 'four_jokers', slot: actionSlot, title: '天王炸', subtitle: `${actorName} 霸气清场` }, 1350, true);
       } else if (combo.type === 'straight_flush') {
         soundEngine.playStraightFlushFanfare();
         soundEngine.playComboVoice(combo, levelRank);
-        this.triggerVfx({ kind: 'straight_flush', slot, title: '同花顺', subtitle: `${actorName} 绝杀同花` }, 1050, true);
+        this.vibrate('heavy');
+        this.triggerVfx({ kind: 'straight_flush', slot: actionSlot, title: '同花顺', subtitle: `${actorName} 绝杀同花` }, 1200, true);
       } else if (combo.type === 'bomb') {
-        soundEngine.playBomb();
+        soundEngine.playBomb(combo.cards.length);
         soundEngine.playComboVoice(combo, levelRank);
-        this.triggerVfx({ kind: 'bomb', slot, title: `${combo.cards.length}炸`, subtitle: `${actorName} 炸翻全场` }, 980, true);
+        this.vibrate('heavy');
+        this.triggerVfx({ kind: 'bomb', slot: actionSlot, title: `${combo.cards.length}炸`, subtitle: `${actorName} 炸翻全场` }, 1080, true);
       } else if (combo.type === 'straight') {
         soundEngine.playStraightSweep();
         soundEngine.playComboVoice(combo, levelRank);
-        this.triggerVfx({ kind: 'straight', slot, title: '顺子' }, 860, false);
+        this.vibrate('medium');
+        this.triggerVfx({ kind: 'straight', slot: actionSlot, title: '顺子', subtitle: `${actorName} 一顺到底` }, 900, false);
       } else if (combo.type === 'tube') {
         soundEngine.playStraightSweep();
         soundEngine.playComboVoice(combo, levelRank);
-        this.triggerVfx({ kind: 'tube', slot, title: '三连对' }, 860, false);
+        this.vibrate('medium');
+        this.triggerVfx({ kind: 'tube', slot: actionSlot, title: '三连对', subtitle: `${actorName} 连对冲锋` }, 900, false);
       } else if (combo.type === 'plate') {
         soundEngine.playStraightSweep();
         soundEngine.playComboVoice(combo, levelRank);
-        this.triggerVfx({ kind: 'plate', slot, title: '钢板' }, 860, false);
+        this.vibrate('medium');
+        this.triggerVfx({ kind: 'plate', slot: actionSlot, title: '钢板', subtitle: `${actorName} 钢板镇场` }, 900, false);
       } else if (combo.type === 'full_house') {
-        soundEngine.playCardSnap();
+        soundEngine.playCardSnap(combo.cards.length);
         soundEngine.playComboVoice(combo, levelRank);
-        this.triggerVfx({ kind: 'full_house', slot, title: '三带二' }, 760, false);
+        this.vibrate('light');
+        this.triggerVfx({ kind: 'full_house', slot: actionSlot, title: '三带二' }, 780, false);
       } else {
-        soundEngine.playCardSnap();
+        soundEngine.playCardSnap(combo.cards.length);
         soundEngine.playComboVoice(combo, levelRank);
       }
     } else if (act.type === 'pass') {
       soundEngine.playPass();
       soundEngine.playPassVoice(false);
     }
+  },
+
+  vibrate(level) {
+    try {
+      if (typeof wx !== 'undefined' && typeof wx.vibrateShort === 'function') {
+        wx.vibrateShort({ type: level || 'light' });
+      }
+    } catch (e) {}
   },
 
   detectChatEvents(state, now) {
@@ -1582,6 +1605,8 @@ Page({
       mySeat !== null && state.myHand.length === 0 && state.teammateHand.length > 0;
     const displayedHand = viewingTeammate ? state.teammateHand : state.myHand;
     const tributeRole = view.getTributeRole(state);
+    this._viewingTeammate = viewingTeammate;
+    this._tributeRole = tributeRole;
 
     const columns = view.buildHandVM(
       displayedHand,
@@ -1621,6 +1646,26 @@ Page({
     const comboLabel = evalCombo ? evalCombo.label : '';
     if (evalCombo && canSubmit) playLabel = `出牌·${evalCombo.label.split(' ')[0]}`;
 
+    let selectedPreview = '';
+    let selectedPreviewOk = false;
+    if (!viewingTeammate && this._selected.size > 0 && !isManaged) {
+      if (tributeRole) {
+        selectedPreview = tributeRole.mode === 'tribute' ? '已选进贡牌 · 点击确认提交' : '已选还贡牌 · 点击确认提交';
+        selectedPreviewOk = this._selected.size === 1;
+      } else if (isPlaying) {
+        if (evalCombo && canSubmit) {
+          selectedPreview = `${evalCombo.label} · ${isLeading ? '可出牌' : '可压制'}`;
+          selectedPreviewOk = true;
+        } else if (evalCombo && myTurn) {
+          selectedPreview = `${evalCombo.label} · 管不上当前牌`;
+        } else if (evalCombo) {
+          selectedPreview = `已预选 · ${evalCombo.label}`;
+        } else {
+          selectedPreview = `已选 ${this._selected.size} 张 · 尚未成牌型`;
+        }
+      }
+    }
+
     const autoMeta = view.currentAutoGroupMeta(this._autoMode);
     const sfInfo = view.buildStraightFlushInfo(state.myHand, levelRank, viewingTeammate);
     const bubbleNow = Date.now();
@@ -1651,6 +1696,8 @@ Page({
       canSubmit,
       playLabel,
       comboLabel,
+      selectedPreview,
+      selectedPreviewOk,
       tributeLabel: tributeRole ? tributeRole.label : '确认进贡',
       columns,
       handEmpty: columns.length === 0,
@@ -1711,6 +1758,7 @@ Page({
     if (tributeRole) {
       if (!tributeRole.eligible.has(cardId)) return;
       soundEngine.playSelect();
+      this.vibrate('light');
       if (this._selected.has(cardId)) this._selected = new Set();
       else this._selected = new Set([cardId]);
       this.refreshView();
@@ -1728,6 +1776,7 @@ Page({
     ) {
       this._lastTap = null;
       soundEngine.playSelect();
+      this.vibrate('light');
       const colIds = col.cards.map((c) => c.id);
       if (prevTap.wasAllSelected) {
         colIds.forEach((id) => this._selected.delete(id));
@@ -1752,6 +1801,7 @@ Page({
     }
     this._lastTap = { cardId, colId, ts: now, wasAllSelected };
     soundEngine.playSelect();
+    this.vibrate('light');
     if (this._selected.has(cardId)) this._selected.delete(cardId);
     else this._selected.add(cardId);
     this._hintActive = false;
@@ -1765,6 +1815,7 @@ Page({
     if (!col || col.cards.length === 0) return;
     soundEngine.unlockAudio();
     soundEngine.playSelect();
+    this.vibrate('light');
     const ids = col.cards.map((c) => c.id);
     let allSel = true;
     for (let i = 0; i < ids.length; i++) {
@@ -2033,7 +2084,7 @@ Page({
     const line = CHAT_LINES[idx];
     if (!line) return;
     soundEngine.unlockAudio();
-    const mood = FUNNY_VOICE_LINES[idx] ? FUNNY_VOICE_LINES[idx].mood : 'happy';
+    const mood = FUNNY_VOICE_LINES[idx] ? FUNNY_VOICE_LINES[idx].mood : 'tease';
     if (this.isGuestMode()) {
       const payload = { text: line.text, voiceKey: line.voiceKey, mood };
       this.sendOnlineAction('chat', payload).then((ok) => {
@@ -2048,6 +2099,7 @@ Page({
       mood,
     });
     if (ok) this.setData({ chatOpen: false });
+    else this.showNotice('发得太快啦，稍等一秒', 1200);
   },
 
   onTableTap() {
@@ -2068,8 +2120,11 @@ Page({
 
   onNextRound() {
     soundEngine.unlockAudio();
+    soundEngine.playButtonTap();
     if (this.isGuestMode()) {
-      this.sendOnlineAction('next', {});
+      this.sendOnlineAction('next', {}).then((ok) => {
+        if (ok) this.showNotice('已请求房主开始下一局…', 1600);
+      });
       return;
     }
     if (!this._engine) return;

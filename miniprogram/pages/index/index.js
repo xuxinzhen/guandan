@@ -37,7 +37,7 @@ function normalizeSeat(value) {
  * - members 为云端牌桌的真实入座成员（seat_ index / name / ownerId）；
  * - 其余空位显示「AI 补位」，由 AI 在开局后自动补位。
  */
-function buildSeatBoard(mySeat, nickName, difficulty, members) {
+function buildSeatBoard(mySeat, nickName, difficulty, members, myAvatar) {
   const me = normalizeSeat(mySeat);
   const myTeam = SEAT_META[me].team;
   const diffShort = (DIFF_META[difficulty] || DIFF_META.medium).short;
@@ -53,14 +53,23 @@ function buildSeatBoard(mySeat, nickName, difficulty, members) {
     let occupant = 'AI 补位';
     let occupantClass = 'seat-occupant-ai';
     let subLabel = `${s.teamLabel} · ${diffShort}AI`;
+    let seatAvatar = '';
+    let seatGlyph = 'AI';
+    let isBot = true;
     if (isMe) {
       occupant = name;
       occupantClass = 'seat-occupant-me';
       subLabel = `${s.teamLabel} · 已入座`;
+      seatAvatar = typeof myAvatar === 'string' ? myAvatar : '';
+      seatGlyph = name.slice(0, 1) || '我';
+      isBot = false;
     } else if (member) {
       occupant = String(member.name || '牌友').slice(0, 6);
       occupantClass = 'seat-occupant-friend';
       subLabel = `${s.teamLabel} · 好友`;
+      seatAvatar = typeof member.avatar === 'string' ? member.avatar : '';
+      seatGlyph = occupant.slice(0, 1) || '友';
+      isBot = false;
     }
     return {
       index: s.index,
@@ -68,6 +77,9 @@ function buildSeatBoard(mySeat, nickName, difficulty, members) {
       posClass: s.posClass,
       teamClass: s.team === 'red' ? 'seat-team-red' : 'seat-team-blue',
       isMe,
+      isBot,
+      avatar: seatAvatar,
+      glyph: seatGlyph,
       taken: Boolean(member) && !isMe,
       occupied: isMe || Boolean(member),
       roleLabel: isMe ? '我' : isAlly ? '队友' : '对手',
@@ -315,6 +327,24 @@ Page({
       .catch(() => {});
   },
 
+  /** 把最新昵称同步到等待中的牌桌座位 */
+  syncNameToRoom(nickName) {
+    const roomInfo = this._room;
+    if (!roomInfo || !roomInfo.id || !nickName) return;
+    room
+      .updateMyName(roomInfo.id, nickName)
+      .then((res) => {
+        if (!res || !res.ok) return;
+        const uid = room.currentUid();
+        if (!uid || !this._roomSeats) return;
+        this._roomSeats = this._roomSeats.map((seat) =>
+          seat.ownerId === uid ? Object.assign({}, seat, { name: nickName }) : seat
+        );
+        this.refreshSeatBoard();
+      })
+      .catch(() => {});
+  },
+
   // ==================== 联机牌桌大厅 ====================
 
   collectSettings() {
@@ -364,11 +394,12 @@ Page({
   refreshSeatBoard(nextSeat) {
     const mySeat = normalizeSeat(nextSeat !== undefined ? nextSeat : this.data.mySeat);
     const nickName = (this.data.user && this.data.user.nickName) || '我';
+    const myAvatar = (this.data.user && this.data.user.avatarUrl) || '';
     const members = this._room ? this._roomSeats : null;
     this.setData({
       mySeat,
       mySeatCompass: SEAT_META[mySeat].compass,
-      seatBoard: buildSeatBoard(mySeat, nickName, this.data.difficulty, members),
+      seatBoard: buildSeatBoard(mySeat, nickName, this.data.difficulty, members, myAvatar),
     });
     this.updateStartMeta();
   },
@@ -408,7 +439,8 @@ Page({
         mySeat,
         (this.data.user && this.data.user.nickName) || '我',
         settings.difficulty,
-        list
+        list,
+        (this.data.user && this.data.user.avatarUrl) || ''
       ),
     };
     if (isHost || roomInfo.status === 'waiting') {
@@ -850,7 +882,10 @@ Page({
     if (raw === this.data.user.nickName) return;
     user
       .updateProfile({ nickName: raw })
-      .then((res) => this.applyProfileResult(res, '昵称已更新'))
+      .then((res) => {
+        this.applyProfileResult(res, '昵称已更新');
+        this.syncNameToRoom(raw);
+      })
       .catch(() => {
         this.refreshUser();
         this.setCloudNotice('昵称已保存在本机，云端同步失败');

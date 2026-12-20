@@ -140,10 +140,17 @@ function buildPlateVM(seat, isTeammate, isTurn) {
   }
   let countText = String(seat.cardCount);
   let countClass = 'count-normal';
-  if (seat.finishedOrder !== null && seat.finishedOrder !== undefined) {
+  const finished = seat.finishedOrder !== null && seat.finishedOrder !== undefined;
+  let isDanger = false;
+  let dangerLabel = '';
+  if (finished) {
     countText = FINISH_LABELS[seat.finishedOrder] || '';
     countClass = 'count-finish';
-  } else if (seat.cardCount <= 10) {
+  } else if (seat.cardCount <= 2) {
+    countClass = 'count-danger';
+    isDanger = true;
+    dangerLabel = seat.cardCount === 1 ? '报单' : '报双';
+  } else if (seat.cardCount <= 6) {
     countClass = 'count-low';
   }
   let avatarClass = isRed ? 'avatar-red' : 'avatar-blue';
@@ -159,10 +166,13 @@ function buildPlateVM(seat, isTeammate, isTurn) {
     roleClass: isTeammate ? 'role-mate' : 'role-opp',
     avatarClass,
     isTurn,
+    isManaged: Boolean(seat.isManaged),
     statusText,
     countText,
     countClass,
-    finished: seat.finishedOrder !== null && seat.finishedOrder !== undefined,
+    isDanger,
+    dangerLabel,
+    finished,
   };
 }
 
@@ -390,11 +400,18 @@ function buildRoundResultVM(state) {
   const humanWin = result.winningTeam === humanTeam;
   const order = result.finishOrder.map((seatIdx, pos) => {
     const seat = state.seats[seatIdx];
+    const shortName = String(seat.name || '').replace(/\s*\(.*?\)/, '');
+    const isBot = seat.occupiedBy === 'bot';
     return {
       seatIdx,
       posLabel: FINISH_LABELS[pos + 1] || '',
       name: seat.name,
+      shortName,
+      avatar: typeof seat.avatar === 'string' ? seat.avatar : '',
+      avatarText: isBot ? 'AI' : firstGlyph(shortName),
+      isBot,
       isFirst: pos === 0,
+      isMe: seatIdx === humanSeat,
       teamLabel: seat.team === 'red' ? '红队' : '蓝队',
       teamClass: seat.team === 'red' ? 'team-red' : 'team-blue',
       compass: seat.compassLabel,
@@ -409,16 +426,20 @@ function buildRoundResultVM(state) {
   }
   return {
     roundNumber: result.roundNumber,
-    title: result.winningTeam === 'red' ? '红队胜利' : '蓝队胜利',
+    humanWin,
+    title: humanWin
+      ? (result.matchWinner ? '过 A 大胜' : '本局胜利')
+      : (result.matchWinner ? '整场惜败' : '本局惜败'),
+    winnerTeamLabel: result.winningTeam === 'red' ? '红队胜出' : '蓝队胜出',
     titleClass: humanWin ? 'result-win' : 'result-lose',
     resultLabel: result.resultLabel,
-    humanTip: humanWin ? '本局您与队友获胜' : '本局对手获胜，下局加油',
+    humanTip: humanWin ? '恭喜您与队友势如破竹，继续升级！' : '胜败乃兵家常事，下局反杀翻盘！',
     order,
     redLabel: `打 ${formatRankLabel(result.newLevels.red)}`,
     blueLabel: `打 ${formatRankLabel(result.newLevels.blue)}`,
     isMatchOver: state.phase === 'match_over',
     matchNote,
-    btnLabel: state.phase === 'match_over' ? '再来一场新赛' : '继续游戏',
+    btnLabel: state.phase === 'match_over' ? '再来一场新赛' : '继续下一局',
   };
 }
 

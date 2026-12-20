@@ -1,8 +1,9 @@
 /**
- * 小程序音频引擎
- * - 背景音乐：wx.createInnerAudioContext 循环播放本地 bgm_guandan.mp3
- * - 真人语音：本地 voice/*.mp3 语音包（出牌报牌、不出、炸弹、头游、接风、搞笑语音）
- * - 牌桌音效：优先使用 wx.createWebAudioContext 合成（不支持时静默降级）
+ * 小程序音频引擎（腾讯大厂级声学打磨版）
+ * - 背景音乐：wx.createInnerAudioContext 循环播放本地 bgm_guandan.mp3，播报语音时自动柔和闪避（Ducking）
+ * - 真人语音：4 套神经网络女声语音包（甜美少女 / 软萌台妹 / 俏皮东北 / 温柔粤语），优先级排队不互掐
+ * - 牌桌音效：分层 WebAudio 声学合成（纸牌轻弹、多层甩牌、发牌洗切、重低音炸弹、天王炸雷鸣、
+ *   同花顺五声琶音、接风清风铃、倒计时最后5秒紧迫木鱼、胜负差异化音效、按钮清脆反馈）
  * 音量设置持久化到本地存储。
  */
 
@@ -18,8 +19,9 @@ const VOICE_PACKS = [
 const DEFAULT_VOICE_PACK = 'sweet';
 
 const BGM_MAX_GAIN = 0.48;
+const BGM_DUCK_FACTOR = 0.45;
 const VOICE_MAX_GAIN = 1.0;
-const SFX_MAX_GAIN = 0.8;
+const SFX_MAX_GAIN = 0.82;
 
 const DEFAULT_AUDIO_MIX = {
   bgmEnabled: true,
@@ -32,15 +34,19 @@ const DEFAULT_AUDIO_MIX = {
 };
 
 const CHIME_NOTES = {
+  A3: 220.0,
   C4: 261.63,
+  D4: 293.66,
   E4: 329.63,
   G4: 392.0,
+  A4: 440.0,
   C5: 523.25,
   D5: 587.33,
   E5: 659.25,
   G5: 783.99,
   A5: 880.0,
   C6: 1046.5,
+  E6: 1318.51,
 };
 
 function hasWx() {
@@ -80,6 +86,9 @@ class SoundEngine {
     this.activeVoiceKey = null;
     this.queuedVoiceKey = null;
     this.queueTimer = null;
+    this.winVoiceTimer = null;
+    this.bgmDuckTimer = null;
+    this.bgmDucked = false;
     this.unlocked = false;
     this.pausedByHide = false;
     this.bgmPlaying = false;
@@ -120,13 +129,9 @@ class SoundEngine {
         mixWithOther: true,
         obeyMuteSwitch: false,
         speakerOn: true,
-        fail: () => {
-          // 低版本基础库可能不支持，忽略即可
-        },
+        fail: () => {},
       });
-    } catch (e) {
-      // ignore
-    }
+    } catch (e) {}
   }
 
   /** 监听系统级音频中断（来电、语音通话等），中断结束后续播背景音乐 */
@@ -140,9 +145,7 @@ class SoundEngine {
           this.stopActiveVoice();
         });
       }
-    } catch (e) {
-      // ignore
-    }
+    } catch (e) {}
     try {
       if (typeof wx.onAudioInterruptionEnd === 'function') {
         wx.onAudioInterruptionEnd(() => {
@@ -154,9 +157,7 @@ class SoundEngine {
           }
         });
       }
-    } catch (e) {
-      // ignore
-    }
+    } catch (e) {}
   }
 
   /** 启动时预热音频上下文，避免首次操作时创建上下文打断背景音乐 */
@@ -182,7 +183,6 @@ class SoundEngine {
   }
 
   audioWatchdogTick() {
-    // WebAudio 上下文被系统挂起时主动唤醒
     if (this.audioCtx) {
       try {
         if (this.audioCtx.state === 'suspended' || this.audioCtx.state === 'interrupted') {
@@ -203,7 +203,6 @@ class SoundEngine {
       } else {
         try {
           if (this.bgmCtx.paused === true) needRestart = true;
-          // 部分 Android 机型 paused 标志不准：音乐进度连续多拍不前进视为卡死
           const curTime = Number(this.bgmCtx.currentTime);
           if (!needRestart && isFinite(curTime)) {
             if (this.bgmLastTime >= 0 && Math.abs(curTime - this.bgmLastTime) < 0.02) {
@@ -216,7 +215,6 @@ class SoundEngine {
               this.bgmStallTicks = 0;
               this.bgmLastTime = -1;
               needRestart = true;
-              // 进度卡死时直接重建实例
               this.resetBgmCtx();
             }
           }
@@ -227,7 +225,6 @@ class SoundEngine {
         this.startBgm(true);
       }
     }
-    // 语音看门狗：单条语音回调丢失时主动释放，避免后续语音永远排队
     if (this.activeVoiceKey && this.voiceStartedAt && Date.now() - this.voiceStartedAt > 7000) {
       this.activeVoiceKey = null;
       this.voiceStartedAt = 0;
@@ -275,7 +272,9 @@ class SoundEngine {
   }
 
   effectiveBgmGain() {
-    return this.bgmEnabled ? this.bgmVolume * BGM_MAX_GAIN : 0;
+    if (!this.bgmEnabled) return 0;
+    const base = this.bgmVolume * BGM_MAX_GAIN;
+    return this.bgmDucked ? base * BGM_DUCK_FACTOR : base;
   }
 
   effectiveVoiceGain() {
@@ -284,6 +283,34 @@ class SoundEngine {
 
   effectiveSfxGain() {
     return this.sfxEnabled ? this.sfxVolume * SFX_MAX_GAIN : 0;
+  }
+
+  /** 播报语音期间自动柔和压低背景音乐，不暂停不打断，结束后恢复 */
+  duckBgm(active) {
+    if (this.bgmDuckTimer) {
+      clearTimeout(this.bgmDuckTimer);
+      this.bgmDuckTimer = null;
+    }
+    if (active) {
+      this.bgmDucked = true;
+      this.applyBgmVolume();
+      // 兜底：若某些机型未触发 onEnded，3.2 秒后自动恢复音量
+      this.bgmDuckTimer = setTimeout(() => {
+        this.bgmDuckTimer = null;
+        this.bgmDucked = false;
+        this.applyBgmVolume();
+      }, 3200);
+    } else {
+      this.bgmDucked = false;
+      this.applyBgmVolume();
+    }
+  }
+
+  applyBgmVolume() {
+    if (!this.bgmCtx) return;
+    try {
+      this.bgmCtx.volume = this.effectiveBgmGain();
+    } catch (e) {}
   }
 
   getVoicePacks() {
@@ -344,7 +371,6 @@ class SoundEngine {
     this.startAudioWatchdog();
     this.resumeSfxContext();
     if (this.unlocked && this.bgmEnabled && this.bgmVolume > 0) {
-      // 后台切回：只要没有真的在播就续播（兼容部分 Android 机型暂停事件丢失）
       let needResume = !this.bgmPlaying;
       if (!needResume && this.bgmCtx) {
         try {
@@ -393,7 +419,6 @@ class SoundEngine {
       ctx.onEnded(() => {
         if (this.bgmCtx !== ctx) return;
         this.bgmPlaying = false;
-        // loop 失效兜底：按需续播（不掐断正在播放的实例）
         if (this.canPlayBgm()) {
           if (this.bgmRestartTimer) clearTimeout(this.bgmRestartTimer);
           this.bgmRestartTimer = setTimeout(() => {
@@ -410,7 +435,6 @@ class SoundEngine {
       });
       ctx.onError(() => {
         if (this.bgmCtx !== ctx) return;
-        // 音频实例失效（如系统回收、解码异常）：销毁重建并退避续播，避免 BGM 突然消失
         this.bgmPlaying = false;
         this.bgmCtx = null;
         this.bgmErrorCount += 1;
@@ -458,21 +482,14 @@ class SoundEngine {
     if (!this.canPlayBgm()) return;
     const ctx = this.ensureBgmCtx();
     if (!ctx) return;
-    try {
-      ctx.volume = this.effectiveBgmGain();
-    } catch (e) {
-      // ignore
-    }
-    // 关键：已经在播放时不要重复调用 play()，否则每次点击都会掐断/重头播放背景音乐
+    this.applyBgmVolume();
     if (this.bgmPlaying && !forceRestart) return;
     try {
       if (!forceRestart && ctx.paused === false) {
         this.bgmPlaying = true;
         return;
       }
-    } catch (e) {
-      // ignore
-    }
+    } catch (e) {}
     this.bgmPlaying = true;
     try {
       ctx.play();
@@ -493,12 +510,9 @@ class SoundEngine {
     if (!this.bgmCtx) return;
     try {
       this.bgmCtx.pause();
-    } catch (e) {
-      // ignore
-    }
+    } catch (e) {}
   }
 
-  /** 系统中断/后台恢复时，唤醒处于 suspended 的 WebAudio 上下文 */
   resumeSfxContext() {
     const ctx = this.audioCtx;
     if (!ctx) return;
@@ -514,9 +528,7 @@ class SoundEngine {
         const ret = ctx.resume();
         if (ret && typeof ret.catch === 'function') ret.catch(() => {});
       }
-    } catch (e) {
-      // ignore
-    }
+    } catch (e) {}
   }
 
   // ==================== 语音包 ====================
@@ -535,7 +547,6 @@ class SoundEngine {
         if (this.voiceCtx !== ctx) return;
         this.finishVoicePlayback(true);
       });
-      // 显式 stop 也会触发 onStop：不要把新一次播报的状态清掉，这里不作处理
       this.voiceCtx = ctx;
     } catch (e) {
       this.voiceCtx = null;
@@ -543,22 +554,17 @@ class SoundEngine {
     return this.voiceCtx;
   }
 
-  /** 语音播放结束（正常或失败）后的清理与队列续播 */
   finishVoicePlayback(failed) {
-    if (!failed && this.activeVoiceKey && this.voiceStartedAt && Date.now() - this.voiceStartedAt < 150) {
-      // 旧实例被 stop 后迟到的 onEnded，忽略，避免误清刚开启的新播报
-      return;
-    }
     this.clearVoiceWatch();
     this.activeVoiceKey = null;
     this.voiceStartedAt = 0;
     if (failed) {
       this.voiceErrorCount += 1;
-      // 语音上下文损坏时重建，避免一次异常后长期无声
       this.resetVoiceCtx();
     } else {
       this.voiceErrorCount = 0;
     }
+    if (!this.queuedVoiceKey) this.duckBgm(false);
     this.flushQueuedVoice();
   }
 
@@ -579,7 +585,6 @@ class SoundEngine {
     }
   }
 
-  /** 单条语音最长约 5 秒；超时仍未收到 onEnded 时主动释放，防止语音永久卡死 */
   armVoiceWatch(key) {
     this.clearVoiceWatch();
     const seq = this.voicePlaySeq;
@@ -589,6 +594,7 @@ class SoundEngine {
       if (this.activeVoiceKey !== key) return;
       this.activeVoiceKey = null;
       this.voiceStartedAt = 0;
+      if (!this.queuedVoiceKey) this.duckBgm(false);
       this.flushQueuedVoice();
     }, 7000);
     if (this.voiceWatchTimer && typeof this.voiceWatchTimer.unref === 'function') {
@@ -619,28 +625,36 @@ class SoundEngine {
       clearTimeout(this.queueTimer);
       this.queueTimer = null;
     }
+    if (this.winVoiceTimer) {
+      clearTimeout(this.winVoiceTimer);
+      this.winVoiceTimer = null;
+    }
     if (this.voiceCtx) {
       try {
         this.voiceCtx.stop();
-      } catch (e) {
-        // ignore
-      }
+      } catch (e) {}
     }
     this.activeVoiceKey = null;
     this.voiceStartedAt = 0;
+    this.duckBgm(false);
   }
 
   flushQueuedVoice() {
     const nextKey = this.queuedVoiceKey;
     this.queuedVoiceKey = null;
-    if (!nextKey || !this.voiceEnabled || this.voiceVolume <= 0) return;
+    if (!nextKey || !this.voiceEnabled || this.voiceVolume <= 0) {
+      this.duckBgm(false);
+      return;
+    }
     if (this.queueTimer) clearTimeout(this.queueTimer);
     this.queueTimer = setTimeout(() => {
       this.queueTimer = null;
       if (this.activeVoiceKey) return;
       this.playVoiceKeyNow(nextKey);
     }, 60);
-    if (this.queueTimer && typeof this.queueTimer.unref === 'function') this.queueTimer.unref();
+    if (this.queueTimer && typeof this.queueTimer.unref === 'function') {
+      this.queueTimer.unref();
+    }
   }
 
   playVoiceKey(key) {
@@ -648,13 +662,11 @@ class SoundEngine {
     const ctx = this.ensureVoiceCtx();
     if (!ctx) return;
     if (this.activeVoiceKey) {
-      // 兜底：即使 onEnded 丢失，也不能让 activeVoiceKey 永久占位
       if (this.voiceStartedAt && Date.now() - this.voiceStartedAt > 7000) {
         this.clearVoiceWatch();
         this.activeVoiceKey = null;
         this.voiceStartedAt = 0;
       } else {
-        // 高优先级播报不被“不出”打断
         if (this.isHighPriorityVoice(this.activeVoiceKey) && this.isPassVoice(key)) return;
         this.queuedVoiceKey = key;
         if (!this.voiceWatchTimer) this.armVoiceWatch(this.activeVoiceKey);
@@ -672,6 +684,7 @@ class SoundEngine {
     this.activeVoiceKey = key;
     this.voiceStartedAt = Date.now();
     this.armVoiceWatch(key);
+    this.duckBgm(true);
     try {
       ctx.stop();
       ctx.src = `${VOICE_BASE}/${this.voicePack || DEFAULT_VOICE_PACK}/${key}.mp3`;
@@ -681,6 +694,7 @@ class SoundEngine {
       this.clearVoiceWatch();
       this.activeVoiceKey = null;
       this.voiceStartedAt = 0;
+      this.duckBgm(false);
       this.resetVoiceCtx();
     }
   }
@@ -794,13 +808,7 @@ class SoundEngine {
       this.bgmEnabled = true;
       this.startBgm();
     }
-    if (this.bgmCtx) {
-      try {
-        this.bgmCtx.volume = this.effectiveBgmGain();
-      } catch (e) {
-        // ignore
-      }
-    }
+    this.applyBgmVolume();
     this.persistMix();
     return this.getMixState();
   }
@@ -812,9 +820,7 @@ class SoundEngine {
     if (this.voiceCtx) {
       try {
         this.voiceCtx.volume = this.effectiveVoiceGain();
-      } catch (e) {
-        // ignore
-      }
+      } catch (e) {}
     }
     this.persistMix();
     return this.getMixState();
@@ -840,22 +846,15 @@ class SoundEngine {
     this.voicePack = DEFAULT_VOICE_PACK;
     this.syncSfxGain();
     this.persistMix();
-    if (this.bgmCtx) {
-      try {
-        this.bgmCtx.volume = this.effectiveBgmGain();
-      } catch (e) {
-        // ignore
-      }
-    }
+    this.applyBgmVolume();
     if (this.bgmEnabled) this.startBgm();
     this.playSelect();
     return this.getMixState();
   }
 
-  // ==================== WebAudio 合成音效 ====================
+  // ==================== 分层声学 WebAudio 合成音效 ====================
 
   ensureSfxContext() {
-    if (this.sfxUnavailable) return null;
     if (this.audioCtx) {
       try {
         if (this.audioCtx.state !== 'closed') return this.audioCtx;
@@ -863,6 +862,7 @@ class SoundEngine {
       this.audioCtx = null;
       this.sfxGain = null;
     }
+    if (this.sfxUnavailable) return this.audioCtx;
     if (!hasWx() || typeof wx.createWebAudioContext !== 'function') {
       this.sfxUnavailable = true;
       return null;
@@ -879,9 +879,8 @@ class SoundEngine {
       this.audioCtx = ctx;
       this.sfxGain = gain;
 
-      // 0.45s 白噪声，用于发牌、拍牌、爆炸声
       const sampleRate = ctx.sampleRate || 44100;
-      const len = Math.floor(sampleRate * 0.45);
+      const len = Math.floor(sampleRate * 0.55);
       const buffer = ctx.createBuffer(1, len, sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
@@ -898,15 +897,11 @@ class SoundEngine {
     if (!this.audioCtx || !this.sfxGain) return;
     try {
       this.sfxGain.gain.value = this.effectiveSfxGain();
-    } catch (e) {
-      // ignore
-    }
+    } catch (e) {}
   }
 
   playTone(freq, duration, type, volume, delay, endFreq) {
     if (!this.sfxEnabled || this.sfxVolume <= 0) return;
-    this.ensureSfxContext();
-    this.resumeSfxContext();
     const ctx = this.audioCtx;
     if (!ctx || !this.sfxGain) return;
     try {
@@ -916,24 +911,20 @@ class SoundEngine {
       osc.type = type;
       osc.frequency.setValueAtTime(freq, now);
       if (endFreq) {
-        osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
       }
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(volume, now + 0.006);
+      gain.gain.linearRampToValueAtTime(volume, now + 0.005);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
       osc.connect(gain);
       gain.connect(this.sfxGain);
       osc.start(now);
       osc.stop(now + duration + 0.03);
-    } catch (e) {
-      // ignore
-    }
+    } catch (e) {}
   }
 
-  playNoiseBurst(duration, filterFreq, volume, delay, q) {
+  playNoiseBurst(duration, filterFreq, volume, delay, q, filterType) {
     if (!this.sfxEnabled || this.sfxVolume <= 0) return;
-    this.ensureSfxContext();
-    this.resumeSfxContext();
     const ctx = this.audioCtx;
     if (!ctx || !this.sfxGain || !this.noiseBuffer) return;
     try {
@@ -941,111 +932,167 @@ class SoundEngine {
       const src = ctx.createBufferSource();
       src.buffer = this.noiseBuffer;
       const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
+      filter.type = filterType || 'bandpass';
       filter.frequency.setValueAtTime(filterFreq, now);
       filter.Q.value = q || 1.2;
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(volume, now + 0.005);
+      gain.gain.linearRampToValueAtTime(volume, now + 0.004);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
       src.connect(filter);
       filter.connect(gain);
       gain.connect(this.sfxGain);
       src.start(now);
       src.stop(now + duration + 0.02);
-    } catch (e) {
-      // ignore
+    } catch (e) {}
+  }
+
+  /** 清脆拟真选牌（覆膜纸牌轻弹声） */
+  playSelect() {
+    this.ensureSfxContext();
+    this.playNoiseBurst(0.022, 3400, 0.34, 0, 1.8, 'highpass');
+    this.playNoiseBurst(0.028, 1700, 0.18, 0.003, 1.4);
+    this.playTone(860, 0.028, 'triangle', 0.14, 0, 610);
+  }
+
+  /** 按钮清脆触感音 */
+  playButtonTap() {
+    this.ensureSfxContext();
+    this.playNoiseBurst(0.016, 4200, 0.2, 0, 2.0, 'highpass');
+    this.playTone(980, 0.024, 'sine', 0.12, 0, 740);
+  }
+
+  /** 拟真落桌拍牌（纸牌空气风声 + 绒布闷击 + 尾音回弹） */
+  playCardSnap(cardCount) {
+    this.ensureSfxContext();
+    const n = Math.max(1, Math.min(6, Number(cardCount) || 1));
+    this.playNoiseBurst(0.055, 2200, 0.48, 0, 1.1);
+    this.playTone(230, 0.065, 'triangle', 0.32, 0, 96);
+    this.playNoiseBurst(0.032, 3800, 0.26, 0.018, 1.5, 'highpass');
+    if (n >= 2) {
+      const steps = Math.min(3, n - 1);
+      for (let i = 1; i <= steps; i++) {
+        this.playNoiseBurst(0.03, 2700 + i * 320, 0.22, i * 0.024, 1.5);
+      }
     }
   }
 
-  playSelect() {
-    this.ensureSfxContext();
-    this.playNoiseBurst(0.028, 2900, 0.3);
-    this.playTone(720, 0.032, 'triangle', 0.14, 0, 520);
-  }
-
-  playCardSnap() {
-    this.ensureSfxContext();
-    this.playNoiseBurst(0.06, 1850, 0.52);
-    this.playTone(280, 0.06, 'triangle', 0.3, 0, 125);
-    this.playNoiseBurst(0.035, 3300, 0.24, 0.02);
-  }
-
+  /** 过牌柔和下沉提示 */
   playPass() {
     this.ensureSfxContext();
-    this.playTone(580, 0.04, 'sine', 0.24, 0, 380);
-    this.playTone(430, 0.05, 'sine', 0.18, 0.055, 290);
+    this.playTone(540, 0.045, 'sine', 0.2, 0, 390);
+    this.playTone(410, 0.06, 'sine', 0.16, 0.05, 280);
   }
 
+  /** 要不起提示 */
   playCannotBeat() {
     this.ensureSfxContext();
-    this.playTone(400, 0.075, 'triangle', 0.2, 0, 300);
-    this.playTone(300, 0.1, 'triangle', 0.18, 0.07, 220);
+    this.playTone(390, 0.08, 'triangle', 0.2, 0, 290);
+    this.playTone(290, 0.11, 'triangle', 0.18, 0.075, 210);
   }
 
-  playBomb() {
+  /** 炸弹重低音爆裂（4炸起，6炸以上附加金属余震） */
+  playBomb(bombSize) {
     this.ensureSfxContext();
-    this.playNoiseBurst(0.36, 380, 0.72, 0, 0.7);
-    this.playNoiseBurst(0.22, 1150, 0.42, 0.04, 1.0);
-    this.playTone(120, 0.36, 'sawtooth', 0.38, 0, 36);
-    this.playTone(175, 0.24, 'triangle', 0.3, 0.03, 68);
+    const heavy = Number(bombSize) >= 6;
+    this.playNoiseBurst(0.42, 320, 0.78, 0, 0.65);
+    this.playNoiseBurst(0.26, 1250, 0.48, 0.035, 1.0);
+    this.playNoiseBurst(0.14, 3400, 0.32, 0.06, 1.4, 'highpass');
+    this.playTone(135, 0.4, 'sawtooth', 0.42, 0, 34);
+    this.playTone(195, 0.26, 'triangle', 0.32, 0.025, 62);
+    if (heavy) {
+      this.playTone(CHIME_NOTES.G5, 0.24, 'triangle', 0.18, 0.12, CHIME_NOTES.C6);
+    }
   }
 
+  /** 天王炸：雷霆重击 + 帝王铜管华彩 */
   playFourJokersBlast() {
     this.ensureSfxContext();
-    this.playBomb();
-    this.playNoiseBurst(0.42, 680, 0.56, 0.1, 0.8);
-    this.playTone(95, 0.42, 'sawtooth', 0.36, 0.08, 32);
-    const notes = [CHIME_NOTES.C5, CHIME_NOTES.E5, CHIME_NOTES.G5, CHIME_NOTES.C6];
-    notes.forEach((n, idx) => this.playTone(n, 0.22, 'triangle', 0.22, 0.14 + idx * 0.05));
+    this.playBomb(8);
+    this.playNoiseBurst(0.5, 620, 0.62, 0.09, 0.75);
+    this.playTone(92, 0.48, 'sawtooth', 0.4, 0.07, 28);
+    const notes = [CHIME_NOTES.C5, CHIME_NOTES.E5, CHIME_NOTES.G5, CHIME_NOTES.C6, CHIME_NOTES.E6];
+    notes.forEach((n, idx) => this.playTone(n, 0.24, 'triangle', 0.24, 0.13 + idx * 0.048));
   }
 
+  /** 顺子 / 连对 / 钢板：丝滑刷牌滑音 + 玉磬五声 */
   playStraightSweep() {
     this.ensureSfxContext();
     const notes = [CHIME_NOTES.C5, CHIME_NOTES.D5, CHIME_NOTES.E5, CHIME_NOTES.G5, CHIME_NOTES.A5];
-    notes.forEach((f, i) => this.playTone(f, 0.11, 'triangle', 0.16, i * 0.036));
-    this.playNoiseBurst(0.14, 2600, 0.2, 0.02, 1.8);
+    notes.forEach((f, i) => {
+      this.playTone(f, 0.12, 'triangle', 0.18, i * 0.034);
+      this.playNoiseBurst(0.025, 2500 + i * 260, 0.15, i * 0.032, 1.6);
+    });
   }
 
+  /** 同花顺：金光琶音 + 威严冲击 */
   playStraightFlushFanfare() {
     this.ensureSfxContext();
-    const notes = [CHIME_NOTES.C5, CHIME_NOTES.E5, CHIME_NOTES.G5, CHIME_NOTES.A5, CHIME_NOTES.C6];
-    notes.forEach((f, i) => this.playTone(f, 0.2, 'triangle', 0.22, i * 0.045));
-    this.playNoiseBurst(0.24, 1400, 0.38, 0.02, 1.0);
-    this.playTone(150, 0.26, 'sawtooth', 0.24, 0, 58);
+    const notes = [CHIME_NOTES.C5, CHIME_NOTES.E5, CHIME_NOTES.G5, CHIME_NOTES.A5, CHIME_NOTES.C6, CHIME_NOTES.E6];
+    notes.forEach((f, i) => this.playTone(f, 0.22, 'triangle', 0.22, i * 0.042));
+    this.playNoiseBurst(0.28, 1500, 0.42, 0.02, 1.0);
+    this.playTone(155, 0.28, 'sawtooth', 0.26, 0, 56);
   }
 
+  /** 接风成功：清风玉铃 */
   playJiefengChime() {
     this.ensureSfxContext();
-    const notes = [CHIME_NOTES.E5, CHIME_NOTES.G5, CHIME_NOTES.C6];
-    notes.forEach((f, i) => this.playTone(f, 0.18, 'sine', 0.2, i * 0.06));
+    const notes = [CHIME_NOTES.E5, CHIME_NOTES.G5, CHIME_NOTES.C6, CHIME_NOTES.E6];
+    notes.forEach((f, i) => this.playTone(f, 0.2, 'sine', 0.2, i * 0.055));
+    this.playNoiseBurst(0.14, 3200, 0.18, 0, 2.0, 'highpass');
   }
 
+  /** 快捷语音气泡弹出音 */
   playChatPop() {
     this.ensureSfxContext();
-    this.playTone(540, 0.045, 'sine', 0.2, 0, 880);
-    this.playTone(920, 0.055, 'triangle', 0.16, 0.04, 720);
+    this.playTone(580, 0.045, 'sine', 0.2, 0, 920);
+    this.playTone(960, 0.055, 'triangle', 0.16, 0.038, 760);
   }
 
+  /** 发牌仪式：高速洗切叠牌 + 开局清磬 */
   playDealChime() {
     this.ensureSfxContext();
+    for (let i = 0; i < 6; i++) {
+      this.playNoiseBurst(0.024, 2400 + i * 220, 0.22, i * 0.042, 1.6);
+    }
     const notes = [CHIME_NOTES.C4, CHIME_NOTES.E4, CHIME_NOTES.G4, CHIME_NOTES.C5];
-    notes.forEach((f, i) => this.playTone(f, 0.16, 'triangle', 0.18, i * 0.055));
+    notes.forEach((f, i) => this.playTone(f, 0.18, 'triangle', 0.18, 0.12 + i * 0.055));
   }
 
+  /** 轮到你出牌提示音 */
   playTurnAlert() {
     this.ensureSfxContext();
-    this.playTone(CHIME_NOTES.G4, 0.1, 'sine', 0.18, 0);
-    this.playTone(CHIME_NOTES.C5, 0.14, 'sine', 0.2, 0.075);
+    this.playTone(CHIME_NOTES.G4, 0.09, 'sine', 0.18, 0);
+    this.playTone(CHIME_NOTES.C5, 0.15, 'sine', 0.22, 0.07);
   }
 
+  /** 倒计时最后 5 秒紧迫节拍音 */
+  playTickUrgent(secLeft) {
+    this.ensureSfxContext();
+    const pitch = Number(secLeft) <= 2 ? 1120 : 880;
+    this.playTone(pitch, 0.045, 'triangle', 0.22, 0, pitch * 0.82);
+    this.playNoiseBurst(0.018, 3600, 0.18, 0, 2.2, 'highpass');
+  }
+
+  /** 胜利号角 + 甜美胜利语音（支持退出牌桌自动取消定时器） */
   playWin() {
     this.ensureSfxContext();
-    const notes = [CHIME_NOTES.C5, CHIME_NOTES.E5, CHIME_NOTES.G5, CHIME_NOTES.C6];
-    notes.forEach((n, idx) => this.playTone(n, 0.24, 'triangle', 0.24, idx * 0.08));
-    setTimeout(() => {
+    const notes = [CHIME_NOTES.C5, CHIME_NOTES.E5, CHIME_NOTES.G5, CHIME_NOTES.C6, CHIME_NOTES.E6];
+    notes.forEach((n, idx) => this.playTone(n, 0.28, 'triangle', 0.24, idx * 0.075));
+    this.playTone(CHIME_NOTES.C4, 0.45, 'sine', 0.2, 0.3);
+    if (this.winVoiceTimer) clearTimeout(this.winVoiceTimer);
+    this.winVoiceTimer = setTimeout(() => {
+      this.winVoiceTimer = null;
       this.playEventVoice('win');
-    }, 350);
+    }, 340);
+  }
+
+  /** 惜败柔和落幕和弦（不误播胜利语音） */
+  playLose() {
+    this.ensureSfxContext();
+    const notes = [CHIME_NOTES.E5, CHIME_NOTES.D5, CHIME_NOTES.C5, CHIME_NOTES.A4];
+    notes.forEach((n, idx) => this.playTone(n, 0.24, 'sine', 0.18, idx * 0.11));
+    this.playTone(CHIME_NOTES.A3, 0.42, 'triangle', 0.14, 0.33);
   }
 }
 

@@ -1,16 +1,22 @@
 <view class="page" style="padding-top:{{pageTop}}px;">
   <view class="bg-glow"></view>
+  <view class="bg-rim"></view>
 
   <view class="header">
     <view class="version-tag font-mono-num" style="right:{{capsuleInset}}px;">{{versionText}}</view>
     <view class="brand">
-      <text class="brand-title">掼蛋牌社</text>
-      <text class="brand-sub">微信好友约局 · 两副牌 · 逢人配 · 从 2 打到 A</text>
+      <view class="brand-row">
+        <view class="brand-seal">掼</view>
+        <view class="brand-copy">
+          <text class="brand-title">掼蛋牌社</text>
+          <text class="brand-sub">好友约局 · 两副牌 · 逢人配 · 从 2 打到 A</text>
+        </view>
+      </view>
     </view>
     <view class="quick-bar">
-      <view class="chip {{bgmOn ? 'chip-on-amber' : ''}}" bindtap="onToggleBgm">{{bgmOn ? '音乐 开' : '音乐 关'}}</view>
+      <view class="chip {{bgmOn ? 'chip-on-amber' : ''}}" bindtap="onToggleBgm">{{bgmOn ? '♫ 音乐 开' : '♫ 音乐 关'}}</view>
       <view class="chip {{soundOn ? 'chip-on-green' : ''}}" bindtap="onToggleSound">{{soundOn ? '声音 开' : '声音 关'}}</view>
-      <view class="chip chip-voice" bindtap="onOpenAudioPanel">语音·{{voicePackName}}</view>
+      <view class="chip chip-voice" bindtap="onOpenAudioPanel">音色·{{voicePackName}}</view>
       <view class="chip" bindtap="goRules">规则</view>
     </view>
   </view>
@@ -59,7 +65,7 @@
         </view>
       </view>
       <view class="profile-edit-row">
-        <text class="profile-edit-label">微信昵称</text>
+        <text class="profile-edit-label">牌友昵称</text>
         <input
           class="nick-input"
           type="nickname"
@@ -71,7 +77,7 @@
         />
       </view>
       <view class="profile-foot">
-        <text class="profile-tip">点头像可换微信头像 · 点昵称可一键填入</text>
+        <text class="profile-tip">点头像可换微信头像 · 点昵称可一键同步</text>
         <view class="profile-logout-btn" bindtap="onLogout">退出登录</view>
       </view>
     </block>
@@ -80,14 +86,14 @@
         <view class="login-logo">掼</view>
         <view class="login-head-text">
           <text class="login-title">微信登录掼蛋牌社</text>
-          <text class="login-desc">登录后昵称、战绩与专属邀请码保存到云端，把牌桌分享给微信好友或群聊，选个位置一起开局</text>
+          <text class="login-desc">登录后头像、昵称与战绩自动同步云端，邀请微信好友选座开黑</text>
         </view>
       </view>
       <view class="login-actions">
         <view class="btn btn-green login-btn {{loggingIn ? 'login-btn-loading' : ''}}" bindtap="onWechatLogin">{{loggingIn ? '正在登录…' : '微信一键登录'}}</view>
-        <view class="login-guest-link" bindtap="onGuestPlay">不登录，游客先玩一局 ›</view>
+        <view class="login-guest-link" bindtap="onGuestPlay">暂不登录，游客先来一局 ›</view>
       </view>
-      <view class="login-tip">当前身份：{{user.nickName}}（{{user.typeLabel}}）· 不登录也能直接开局</view>
+      <view class="login-tip">当前身份：{{user.nickName}}（{{user.typeLabel}}）· 无需登录也能直接开局</view>
     </block>
 
     <!-- 战绩：登录 / 游客均展示 -->
@@ -117,7 +123,7 @@
   <!-- 邀请好友组队（实时联机牌桌）+ 牌局设置 -->
   <view class="card team-card">
     <view class="card-head">
-      <text class="card-title">{{inRoom ? '好友组队牌桌' : '邀请好友组队'}}</text>
+      <text class="card-title">{{inRoom ? '好友组队牌桌' : '四人牌桌选座'}}</text>
       <text class="card-hint">{{inRoom ? '牌桌 ' + roomCode : '4 人桌 · 空位 AI 补位'}}</text>
     </view>
 
@@ -128,13 +134,13 @@
         <text class="room-code font-mono-num">{{roomCode}}</text>
         <text class="room-role {{roomIsHost ? 'room-role-host' : 'room-role-guest'}}">{{roomIsHost ? '我是房主' : '好友牌桌'}}</text>
       </view>
-      <text class="room-count">{{roomMemberCount}}/4 真人</text>
+      <text class="room-count font-mono-num">{{roomMemberCount}}/4 真人</text>
     </view>
     <view class="room-tip" wx:if="{{inRoom}}">{{lobbyHint}}</view>
 
     <view class="invited-tip" wx:if="{{invitedBy && !inRoom}}">「{{invitedBy}}」邀请你入座，选个位置一起开局</view>
 
-    <!-- 四个位置自选入座：真实牌友/我占座，空位由 AI 补位 -->
+    <!-- 四个位置自选入座：展示真实头像 / AI 标识 -->
     <view class="seat-board">
       <view
         wx:for="{{seatBoard}}"
@@ -147,6 +153,10 @@
           <text class="seat-compass">{{item.compass}}</text>
           <text class="seat-role {{item.roleClass}}">{{item.roleLabel}}</text>
         </view>
+        <view class="seat-avatar-wrap {{item.isMe ? 'seat-avatar-me' : (item.taken ? 'seat-avatar-friend' : 'seat-avatar-ai')}}">
+          <image class="seat-avatar-img" wx:if="{{item.avatar}}" src="{{item.avatar}}" mode="aspectFill" />
+          <text class="seat-avatar-glyph {{item.isBot ? 'seat-avatar-glyph-ai' : ''}}" wx:else>{{item.glyph}}</text>
+        </view>
         <text class="seat-occupant {{item.occupantClass}}">{{item.occupant}}</text>
         <text class="seat-sub">{{item.subLabel}}</text>
       </view>
@@ -155,7 +165,7 @@
         <text class="seat-center-sub">{{inRoom ? '点空位换座' : '点位置入座'}}</text>
       </view>
     </view>
-    <view class="seat-hint">四个位置可自选入座，对位（对家）是你的队友；没有真人牌友的位置自动由 AI 补位。</view>
+    <view class="seat-hint">对位（对家）为队友，自由点选东南西北入座；空位自动由高阶 AI 牌友补位。</view>
 
     <!-- 已在牌桌：邀请好友入座同一张牌桌 -->
     <block wx:if="{{inRoom}}">
@@ -164,7 +174,7 @@
           <text class="invite-code-label">牌桌号 · 发给好友即可入座</text>
           <text class="invite-code-val font-mono-num">{{roomCode}}</text>
         </view>
-        <view class="btn btn-ghost invite-copy" bindtap="onCopyInviteCode">复制牌桌号</view>
+        <view class="btn btn-ghost invite-copy" bindtap="onCopyInviteCode">复制桌号</view>
       </view>
       <button class="share-btn" open-type="share" hover-class="share-btn-hover">
         <text class="share-btn-main">邀请微信好友来入座</text>
@@ -205,7 +215,7 @@
         <text class="invite-log-time">{{item.timeText}}</text>
       </view>
     </view>
-    <view class="invite-empty" wx:else>还没有好友应邀，点上方按钮分享给微信好友或群聊，好友点开即可应邀选座；登录后应邀记录会云端同步</view>
+    <view class="invite-empty" wx:else>还没有好友应邀，点上方按钮分享给微信好友或群聊即可同桌开局</view>
 
     <!-- 牌局设置 -->
     <view class="setup-block">
@@ -267,11 +277,11 @@
     <text class="start-btn-sub">{{startSub}}</text>
   </button>
 
-  <!-- 音量设置面板 -->
+  <!-- 音量与真人女声设置面板 -->
   <view class="mask" wx:if="{{audioPanelOpen}}" bindtap="onCloseAudioPanel">
     <view class="audio-panel" catchtap="noop">
       <view class="audio-head">
-        <text class="audio-title">音量设置</text>
+        <text class="audio-title">声音与女声风格</text>
         <view class="audio-head-actions">
           <text class="audio-reset" bindtap="onResetAudio">恢复默认</text>
           <text class="audio-close" bindtap="onCloseAudioPanel">关闭</text>
@@ -282,10 +292,10 @@
         <view class="audio-toggle {{bgmOn ? 'toggle-amber' : ''}}" data-channel="bgm" bindtap="onToggleChannel">音乐</view>
         <view class="audio-slider-wrap">
           <view class="audio-slider-label">
-            <text>背景音乐</text>
+            <text>背景音乐（播报自动避让）</text>
             <text class="font-mono-num">{{bgmOn ? bgmPct + '%' : '静音'}}</text>
           </view>
-          <slider class="audio-slider" min="0" max="100" step="1" value="{{bgmPct}}" activeColor="#f59e0b" backgroundColor="#1e3a5f" block-size="18" data-channel="bgm" bindchange="onSliderChange" />
+          <slider class="audio-slider" min="0" max="100" step="1" value="{{bgmPct}}" activeColor="#f59e0b" backgroundColor="#163529" block-size="18" data-channel="bgm" bindchange="onSliderChange" />
         </view>
       </view>
 
@@ -293,10 +303,10 @@
         <view class="audio-toggle {{voiceOn ? 'toggle-green' : ''}}" data-channel="voice" bindtap="onToggleChannel">语音</view>
         <view class="audio-slider-wrap">
           <view class="audio-slider-label">
-            <text>真人语音</text>
+            <text>真人女声播报</text>
             <text class="font-mono-num">{{voiceOn ? voicePct + '%' : '静音'}}</text>
           </view>
-          <slider class="audio-slider" min="0" max="100" step="1" value="{{voicePct}}" activeColor="#34d399" backgroundColor="#1e3a5f" block-size="18" data-channel="voice" bindchange="onSliderChange" />
+          <slider class="audio-slider" min="0" max="100" step="1" value="{{voicePct}}" activeColor="#34d399" backgroundColor="#163529" block-size="18" data-channel="voice" bindchange="onSliderChange" />
         </view>
       </view>
 
@@ -304,10 +314,10 @@
         <view class="audio-toggle {{sfxOn ? 'toggle-sky' : ''}}" data-channel="sfx" bindtap="onToggleChannel">音效</view>
         <view class="audio-slider-wrap">
           <view class="audio-slider-label">
-            <text>牌桌音效</text>
+            <text>牌桌立体音效</text>
             <text class="font-mono-num">{{sfxOn ? sfxPct + '%' : '静音'}}</text>
           </view>
-          <slider class="audio-slider" min="0" max="100" step="1" value="{{sfxPct}}" activeColor="#38bdf8" backgroundColor="#1e3a5f" block-size="18" data-channel="sfx" bindchange="onSliderChange" />
+          <slider class="audio-slider" min="0" max="100" step="1" value="{{sfxPct}}" activeColor="#38bdf8" backgroundColor="#163529" block-size="18" data-channel="sfx" bindchange="onSliderChange" />
         </view>
       </view>
 

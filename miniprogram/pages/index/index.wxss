@@ -1,44 +1,85 @@
 page {
-  background: #0b1713;
+  background: #071510;
 }
 
 .page {
   position: relative;
   min-height: 100vh;
-  padding: 28rpx 28rpx 56rpx;
+  padding: 28rpx 28rpx 64rpx;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 120% 70% at 50% -10%, rgba(38, 84, 62, 0.85) 0%, rgba(11, 23, 19, 0) 62%),
-    radial-gradient(ellipse 90% 60% at 88% 100%, rgba(120, 72, 18, 0.34) 0%, rgba(11, 23, 19, 0) 60%),
-    linear-gradient(180deg, #0d1e17 0%, #0b1713 46%, #091310 100%);
+    radial-gradient(ellipse 130% 65% at 50% -12%, rgba(34, 96, 68, 0.88) 0%, rgba(7, 21, 16, 0) 60%),
+    radial-gradient(ellipse 85% 50% at 90% 96%, rgba(160, 102, 22, 0.28) 0%, rgba(7, 21, 16, 0) 58%),
+    linear-gradient(180deg, #0b2017 0%, #081812 48%, #06120d 100%);
 }
 
 .bg-glow {
   position: absolute;
-  top: -180rpx;
+  top: -190rpx;
   left: 50%;
-  width: 700rpx;
-  height: 420rpx;
-  margin-left: -350rpx;
+  width: 720rpx;
+  height: 440rpx;
+  margin-left: -360rpx;
   border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(251, 191, 36, 0.14) 0%, rgba(251, 191, 36, 0) 70%);
+  background: radial-gradient(ellipse, rgba(251, 191, 36, 0.16) 0%, rgba(251, 191, 36, 0) 70%);
   pointer-events: none;
+}
+
+.bg-rim {
+  position: fixed;
+  left: 12rpx;
+  top: 12rpx;
+  right: 12rpx;
+  bottom: 12rpx;
+  border-radius: 30rpx;
+  border: 2rpx solid rgba(251, 191, 36, 0.1);
+  pointer-events: none;
+  z-index: 0;
 }
 
 /* ---------- Header ---------- */
 .header {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 18rpx;
+  gap: 20rpx;
 }
 
 .brand {
   display: flex;
   flex-direction: column;
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+}
+
+.brand-seal {
+  width: 82rpx;
+  height: 82rpx;
+  line-height: 78rpx;
+  text-align: center;
+  border-radius: 22rpx;
+  font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+  font-size: 44rpx;
+  font-weight: 900;
+  color: #261304;
+  background: linear-gradient(160deg, #fef08a 0%, #f59e0b 58%, #b45309 100%);
+  border: 2rpx solid rgba(255, 251, 235, 0.72);
+  box-shadow: 0 8rpx 22rpx rgba(245, 158, 11, 0.34), inset 0 2rpx 0 rgba(255, 255, 255, 0.65);
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 /* 右上角版本号：与品牌标题同一行，右侧避让微信胶囊按钮 */
@@ -49,96 +90,99 @@ page {
   padding: 5rpx 16rpx;
   border-radius: 999rpx;
   font-size: 20rpx;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.3;
   letter-spacing: 1rpx;
-  color: #d9c08a;
-  background: rgba(255, 255, 255, 0.06);
-  border: 2rpx solid rgba(251, 191, 36, 0.3);
+  color: #e6cb90;
+  background: rgba(6, 20, 14, 0.65);
+  border: 2rpx solid rgba(251, 191, 36, 0.36);
   white-space: nowrap;
 }
 
 .brand-title {
   font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
-  font-size: 56rpx;
-  font-weight: 800;
-  letter-spacing: 4rpx;
-  color: #fde9b8;
-  text-shadow: 0 4rpx 18rpx rgba(251, 191, 36, 0.28);
+  font-size: 50rpx;
+  font-weight: 900;
+  letter-spacing: 5rpx;
+  line-height: 1.1;
+  color: #fef0c7;
+  text-shadow: 0 4rpx 20rpx rgba(251, 191, 36, 0.32);
 }
 
 .brand-sub {
   margin-top: 8rpx;
-  font-size: 24rpx;
-  color: #9fb3a8;
+  font-size: 22rpx;
+  color: #9cb5a8;
   letter-spacing: 1rpx;
 }
 
 .quick-bar {
   display: flex;
-  gap: 14rpx;
+  gap: 12rpx;
   flex-wrap: wrap;
 }
 
 .chip {
   padding: 10rpx 22rpx;
   border-radius: 999rpx;
-  font-size: 24rpx;
-  color: #c8d6ce;
-  background: rgba(255, 255, 255, 0.06);
-  border: 2rpx solid rgba(255, 255, 255, 0.12);
+  font-size: 23rpx;
+  font-weight: 600;
+  color: #cbe0d5;
+  background: rgba(11, 30, 22, 0.72);
+  border: 2rpx solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.22);
 }
 
 .chip-on-amber {
-  color: #fde9b8;
-  background: rgba(245, 158, 11, 0.18);
-  border-color: rgba(251, 191, 36, 0.45);
+  color: #fef0c7;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.26) 0%, rgba(180, 83, 9, 0.2) 100%);
+  border-color: rgba(251, 191, 36, 0.52);
 }
 
 .chip-on-green {
   color: #a7f3d0;
-  background: rgba(16, 185, 129, 0.16);
-  border-color: rgba(52, 211, 153, 0.42);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.24) 0%, rgba(4, 120, 87, 0.18) 100%);
+  border-color: rgba(52, 211, 153, 0.48);
 }
 
-/* ---------- 通用按钮 ---------- */
+/* ---------- 通用 3D 质感按钮 ---------- */
 .btn {
   text-align: center;
   padding: 18rpx 30rpx;
   border-radius: 999rpx;
   font-size: 27rpx;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.2;
 }
 
 .btn-amber {
-  color: #1b1206;
-  background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
-  box-shadow: 0 6rpx 18rpx rgba(245, 158, 11, 0.35);
+  color: #241304;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 62%, #d97706 100%);
+  box-shadow: 0 8rpx 20rpx rgba(245, 158, 11, 0.38), inset 0 2rpx 0 rgba(255, 255, 255, 0.55), inset 0 -4rpx 0 rgba(146, 64, 14, 0.32);
 }
 
 .btn-green {
   color: #04281c;
-  background: linear-gradient(180deg, #6ee7b7 0%, #10b981 100%);
-  box-shadow: 0 6rpx 18rpx rgba(16, 185, 129, 0.35);
+  background: linear-gradient(180deg, #86efac 0%, #10b981 62%, #059669 100%);
+  box-shadow: 0 8rpx 20rpx rgba(16, 185, 129, 0.36), inset 0 2rpx 0 rgba(255, 255, 255, 0.48), inset 0 -4rpx 0 rgba(4, 95, 70, 0.35);
 }
 
 .btn-ghost {
-  color: #cfdcd3;
-  background: rgba(255, 255, 255, 0.06);
-  border: 2rpx solid rgba(255, 255, 255, 0.16);
+  color: #d4e3da;
+  background: rgba(255, 255, 255, 0.07);
+  border: 2rpx solid rgba(255, 255, 255, 0.18);
 }
 
 /* ---------- 好友应邀横幅 ---------- */
 .invite-banner {
   position: relative;
-  z-index: 1;
-  margin-top: 24rpx;
+  z-index: 2;
+  margin-top: 22rpx;
   padding: 22rpx 24rpx;
   border-radius: 26rpx;
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22) 0%, rgba(16, 185, 129, 0.16) 100%);
-  border: 2rpx solid rgba(251, 191, 36, 0.45);
-  box-shadow: 0 12rpx 30rpx rgba(0, 0, 0, 0.3);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.24) 0%, rgba(16, 185, 129, 0.16) 100%);
+  border: 2rpx solid rgba(251, 191, 36, 0.5);
+  box-shadow: 0 14rpx 32rpx rgba(0, 0, 0, 0.34);
 }
 
 .invite-banner-main {
@@ -154,9 +198,10 @@ page {
   text-align: center;
   border-radius: 50%;
   font-size: 32rpx;
-  font-weight: 800;
-  color: #1b1206;
-  background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%);
+  font-weight: 900;
+  color: #241304;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  box-shadow: 0 6rpx 16rpx rgba(245, 158, 11, 0.35);
   flex-shrink: 0;
 }
 
@@ -169,15 +214,15 @@ page {
 
 .invite-banner-title {
   font-size: 28rpx;
-  font-weight: 700;
-  color: #fde9b8;
+  font-weight: 800;
+  color: #fef0c7;
   line-height: 1.4;
 }
 
 .invite-banner-sub {
   margin-top: 6rpx;
   font-size: 22rpx;
-  color: #b9c8be;
+  color: #bfd1c6;
 }
 
 .invite-banner-actions {
@@ -193,13 +238,13 @@ page {
 /* ---------- 牌友档案 / 登录 ---------- */
 .profile-card {
   position: relative;
-  z-index: 1;
-  margin-top: 24rpx;
+  z-index: 2;
+  margin-top: 22rpx;
   padding: 28rpx 26rpx 24rpx;
   border-radius: 28rpx;
-  background: linear-gradient(160deg, rgba(23, 48, 38, 0.94) 0%, rgba(13, 30, 23, 0.94) 100%);
-  border: 2rpx solid rgba(251, 191, 36, 0.24);
-  box-shadow: 0 16rpx 40rpx rgba(0, 0, 0, 0.35);
+  background: linear-gradient(160deg, rgba(22, 54, 41, 0.94) 0%, rgba(10, 27, 20, 0.96) 100%);
+  border: 2rpx solid rgba(251, 191, 36, 0.3);
+  box-shadow: 0 18rpx 42rpx rgba(0, 0, 0, 0.4), inset 0 2rpx 0 rgba(253, 230, 138, 0.12);
 }
 
 .profile-head {
@@ -230,7 +275,8 @@ page {
   width: 112rpx;
   height: 112rpx;
   border-radius: 50%;
-  border: 4rpx solid rgba(251, 191, 36, 0.5);
+  border: 4rpx solid #fbbf24;
+  box-shadow: 0 6rpx 18rpx rgba(0, 0, 0, 0.38);
   box-sizing: border-box;
 }
 
@@ -240,13 +286,14 @@ page {
   line-height: 104rpx;
   text-align: center;
   border-radius: 50%;
-  border: 4rpx solid rgba(251, 191, 36, 0.5);
+  border: 4rpx solid #fbbf24;
   box-sizing: border-box;
   font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
   font-size: 46rpx;
   font-weight: 800;
   color: #fff7e6;
   background: linear-gradient(160deg, #0f766e 0%, #065f46 100%);
+  box-shadow: 0 6rpx 18rpx rgba(0, 0, 0, 0.35);
 }
 
 .avatar-fallback.type-wechat {
@@ -267,8 +314,9 @@ page {
   text-align: center;
   border-radius: 50%;
   font-size: 20rpx;
-  color: #1b1206;
-  background: #fcd34d;
+  font-weight: 800;
+  color: #241304;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
   border: 2rpx solid #0d1e17;
   box-sizing: border-box;
 }
@@ -290,7 +338,7 @@ page {
 .profile-name {
   font-size: 34rpx;
   font-weight: 800;
-  color: #fbf3e2;
+  color: #fef6e4;
   max-width: 280rpx;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -324,7 +372,7 @@ page {
 .profile-meta {
   margin-top: 10rpx;
   font-size: 22rpx;
-  color: #9fb3a8;
+  color: #a4bab0;
   line-height: 1.4;
 }
 
@@ -345,6 +393,7 @@ page {
 
 .cloud-dot-ok {
   background: #34d399;
+  box-shadow: 0 0 8rpx rgba(52, 211, 153, 0.6);
 }
 
 .cloud-dot-warn {
@@ -358,13 +407,13 @@ page {
   gap: 18rpx;
   padding: 14rpx 22rpx;
   border-radius: 20rpx;
-  background: rgba(4, 12, 9, 0.55);
-  border: 2rpx solid rgba(255, 255, 255, 0.1);
+  background: rgba(4, 14, 10, 0.62);
+  border: 2rpx solid rgba(251, 191, 36, 0.16);
 }
 
 .profile-edit-label {
   font-size: 24rpx;
-  color: #8fa69a;
+  color: #93aca0;
   white-space: nowrap;
 }
 
@@ -373,7 +422,8 @@ page {
   height: 52rpx;
   line-height: 52rpx;
   font-size: 28rpx;
-  color: #fbf3e2;
+  font-weight: 600;
+  color: #fef6e4;
   text-align: right;
 }
 
@@ -389,7 +439,7 @@ page {
   flex: 1;
   min-width: 0;
   font-size: 21rpx;
-  color: #7b9186;
+  color: #7c968a;
   line-height: 1.5;
 }
 
@@ -413,15 +463,17 @@ page {
 .login-logo {
   width: 96rpx;
   height: 96rpx;
-  line-height: 96rpx;
+  line-height: 92rpx;
   text-align: center;
   border-radius: 26rpx;
   font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
   font-size: 48rpx;
   font-weight: 900;
-  color: #1b1206;
-  background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%);
-  box-shadow: 0 8rpx 20rpx rgba(245, 158, 11, 0.3);
+  color: #241304;
+  background: linear-gradient(160deg, #fef08a 0%, #f59e0b 65%, #b45309 100%);
+  border: 2rpx solid rgba(255, 251, 235, 0.65);
+  box-shadow: 0 8rpx 22rpx rgba(245, 158, 11, 0.34);
+  box-sizing: border-box;
   flex-shrink: 0;
 }
 
@@ -436,7 +488,7 @@ page {
   font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
   font-size: 34rpx;
   font-weight: 800;
-  color: #fde9b8;
+  color: #fef0c7;
   letter-spacing: 1rpx;
 }
 
@@ -444,7 +496,7 @@ page {
   margin-top: 8rpx;
   font-size: 23rpx;
   line-height: 1.55;
-  color: #a9bdb1;
+  color: #a9c0b4;
 }
 
 .login-actions {
@@ -466,7 +518,7 @@ page {
 .login-guest-link {
   text-align: center;
   font-size: 24rpx;
-  color: #9fb3a8;
+  color: #a4bab0;
   padding: 6rpx 0;
 }
 
@@ -474,20 +526,26 @@ page {
   margin-top: 14rpx;
   text-align: center;
   font-size: 21rpx;
-  color: #7b9186;
+  color: #7c968a;
   line-height: 1.5;
 }
 
-/* ---------- Settings card ---------- */
+/* ---------- Settings & Team Card ---------- */
 .card {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   margin-top: 24rpx;
   padding: 26rpx 26rpx 28rpx;
   border-radius: 28rpx;
-  background: rgba(16, 32, 25, 0.92);
-  border: 2rpx solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 14rpx 34rpx rgba(0, 0, 0, 0.3);
+  background: rgba(14, 34, 26, 0.94);
+  border: 2rpx solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 16rpx 38rpx rgba(0, 0, 0, 0.36);
+}
+
+.team-card {
+  background: linear-gradient(170deg, rgba(20, 48, 36, 0.95) 0%, rgba(10, 24, 18, 0.96) 100%);
+  border-color: rgba(251, 191, 36, 0.24);
+  box-shadow: 0 18rpx 44rpx rgba(0, 0, 0, 0.42), inset 0 2rpx 0 rgba(253, 230, 138, 0.1);
 }
 
 .card-head {
@@ -495,19 +553,20 @@ page {
   align-items: baseline;
   justify-content: space-between;
   padding-bottom: 18rpx;
-  border-bottom: 2rpx solid rgba(255, 255, 255, 0.08);
+  border-bottom: 2rpx solid rgba(251, 191, 36, 0.14);
 }
 
 .card-title {
   font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
-  font-size: 32rpx;
-  font-weight: 700;
-  color: #fde9b8;
+  font-size: 33rpx;
+  font-weight: 800;
+  letter-spacing: 2rpx;
+  color: #fef0c7;
 }
 
 .card-hint {
   font-size: 22rpx;
-  color: #7b9186;
+  color: #8ba699;
 }
 
 .field {
@@ -523,12 +582,13 @@ page {
 
 .field-label {
   font-size: 24rpx;
-  color: #b8c9c0;
+  font-weight: 600;
+  color: #bdd1c6;
 }
 
 .field-desc {
   font-size: 22rpx;
-  color: #d9b46e;
+  color: #e6be72;
 }
 
 .field-row {
@@ -546,7 +606,7 @@ page {
   gap: 10rpx;
   padding: 8rpx;
   border-radius: 18rpx;
-  background: rgba(4, 12, 9, 0.55);
+  background: rgba(4, 14, 10, 0.62);
   border: 2rpx solid rgba(255, 255, 255, 0.08);
 }
 
@@ -556,8 +616,8 @@ page {
   padding: 16rpx 0;
   border-radius: 12rpx;
   font-size: 26rpx;
-  color: #b7c6bd;
-  font-weight: 500;
+  color: #b7c8bf;
+  font-weight: 600;
 }
 
 .seg-item-sm {
@@ -566,57 +626,54 @@ page {
 }
 
 .seg-active-amber {
-  background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
-  color: #1b1206;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  color: #241304;
   font-weight: 800;
-  box-shadow: 0 4rpx 14rpx rgba(245, 158, 11, 0.35);
+  box-shadow: 0 4rpx 14rpx rgba(245, 158, 11, 0.36), inset 0 2rpx 0 rgba(255, 255, 255, 0.5);
 }
 
 .seg-active-green {
-  background: linear-gradient(180deg, #10b981 0%, #047857 100%);
-  color: #ffffff;
-  font-weight: 700;
-  box-shadow: 0 4rpx 14rpx rgba(16, 185, 129, 0.3);
+  background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+  color: #032217;
+  font-weight: 800;
+  box-shadow: 0 4rpx 14rpx rgba(16, 185, 129, 0.32), inset 0 2rpx 0 rgba(255, 255, 255, 0.4);
 }
 
-/* ---------- Start button ---------- */
+/* ---------- 旗舰 3D 开始牌局按钮 ---------- */
 .start-btn {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   margin-top: 28rpx;
-  padding: 26rpx 0 22rpx;
+  padding: 28rpx 0 24rpx;
   border-radius: 28rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: linear-gradient(180deg, #fbbf24 0%, #f97316 100%);
-  box-shadow: 0 14rpx 32rpx rgba(245, 158, 11, 0.4), inset 0 2rpx 0 rgba(255, 255, 255, 0.45);
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 55%, #ea580c 100%);
+  border: 2rpx solid rgba(255, 251, 235, 0.72);
+  box-shadow: 0 16rpx 36rpx rgba(245, 158, 11, 0.42), inset 0 3rpx 0 rgba(255, 255, 255, 0.65), inset 0 -6rpx 0 rgba(154, 52, 18, 0.38);
 }
 
 .start-btn-hover {
-  transform: translateY(2rpx) scale(0.995);
+  transform: translateY(3rpx) scale(0.992);
   filter: brightness(1.04);
 }
 
 .start-btn-main {
   font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
-  font-size: 40rpx;
+  font-size: 42rpx;
   font-weight: 900;
   letter-spacing: 6rpx;
-  color: #1b1206;
+  color: #241304;
+  text-shadow: 0 2rpx 0 rgba(255, 255, 255, 0.35);
 }
 
 .start-btn-sub {
   margin-top: 6rpx;
   font-size: 22rpx;
-  color: rgba(60, 26, 4, 0.78);
+  font-weight: 600;
+  color: rgba(60, 26, 4, 0.84);
   letter-spacing: 1rpx;
-}
-
-/* ---------- 邀请好友组队卡片 ---------- */
-.team-card {
-  background: linear-gradient(170deg, rgba(24, 44, 34, 0.94) 0%, rgba(14, 27, 21, 0.94) 100%);
-  border-color: rgba(52, 211, 153, 0.24);
 }
 
 .invited-tip {
@@ -625,12 +682,12 @@ page {
   border-radius: 16rpx;
   font-size: 23rpx;
   line-height: 1.5;
-  color: #fde68a;
-  background: rgba(245, 158, 11, 0.14);
-  border: 2rpx solid rgba(251, 191, 36, 0.34);
+  color: #fef0c7;
+  background: rgba(245, 158, 11, 0.16);
+  border: 2rpx solid rgba(251, 191, 36, 0.4);
 }
 
-/* 四人桌座位：北 / 西·桌·东 / 南 十字排布 */
+/* ---------- 四人桌选座（含真实头像） ---------- */
 .seat-board {
   margin-top: 22rpx;
   display: grid;
@@ -647,14 +704,15 @@ page {
 .seat {
   width: 100%;
   box-sizing: border-box;
-  padding: 14rpx 12rpx;
-  border-radius: 20rpx;
+  padding: 14rpx 12rpx 12rpx;
+  border-radius: 22rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4rpx;
-  background: rgba(4, 12, 9, 0.55);
-  border: 2rpx solid rgba(255, 255, 255, 0.1);
+  gap: 6rpx;
+  background: linear-gradient(180deg, rgba(8, 24, 18, 0.82) 0%, rgba(4, 14, 10, 0.88) 100%);
+  border: 2rpx solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8rpx 20rpx rgba(0, 0, 0, 0.28);
 }
 
 .seat-north {
@@ -674,9 +732,14 @@ page {
 }
 
 .seat-active {
-  background: rgba(251, 191, 36, 0.16);
-  border-color: rgba(251, 191, 36, 0.72);
-  box-shadow: 0 6rpx 18rpx rgba(245, 158, 11, 0.28);
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.22) 0%, rgba(180, 83, 9, 0.14) 100%);
+  border-color: rgba(251, 191, 36, 0.82);
+  box-shadow: 0 8rpx 24rpx rgba(245, 158, 11, 0.3), inset 0 2rpx 0 rgba(255, 251, 235, 0.25);
+}
+
+.seat-taken {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.18) 0%, rgba(6, 78, 59, 0.16) 100%);
+  border-color: rgba(52, 211, 153, 0.52);
 }
 
 .seat-top {
@@ -689,9 +752,9 @@ page {
 
 .seat-compass {
   font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
-  font-size: 32rpx;
+  font-size: 28rpx;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.1;
   color: #fde9b8;
 }
 
@@ -704,18 +767,18 @@ page {
   border-radius: 999rpx;
   font-size: 18rpx;
   font-weight: 700;
-  line-height: 1.5;
+  line-height: 1.45;
   white-space: nowrap;
 }
 
 .seat-role-me {
-  color: #1b1206;
-  background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%);
+  color: #241304;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
 }
 
 .seat-role-ally {
   color: #052e16;
-  background: rgba(110, 231, 183, 0.85);
+  background: linear-gradient(180deg, #a7f3d0 0%, #34d399 100%);
 }
 
 .seat-role-rival {
@@ -723,11 +786,58 @@ page {
   background: rgba(56, 189, 248, 0.3);
 }
 
+.seat-avatar-wrap {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  margin-top: 2rpx;
+}
+
+.seat-avatar-me {
+  border: 3rpx solid #fbbf24;
+  background: linear-gradient(160deg, #ef4444 0%, #991b1b 100%);
+  box-shadow: 0 0 16rpx rgba(251, 191, 36, 0.42);
+}
+
+.seat-avatar-friend {
+  border: 3rpx solid #34d399;
+  background: linear-gradient(160deg, #10b981 0%, #065f46 100%);
+}
+
+.seat-avatar-ai {
+  border: 2rpx solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(160deg, #254035 0%, #10241c 100%);
+}
+
+.seat-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.seat-avatar-glyph {
+  font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+  font-size: 28rpx;
+  font-weight: 800;
+  color: #fff7e6;
+}
+
+.seat-avatar-glyph-ai {
+  font-family: -apple-system, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+  font-size: 21rpx;
+  font-weight: 700;
+  color: #9eb8ac;
+}
+
 .seat-occupant {
   width: 100%;
-  margin-top: 4rpx;
   text-align: center;
-  font-size: 24rpx;
+  font-size: 23rpx;
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -735,11 +845,11 @@ page {
 }
 
 .seat-occupant-me {
-  color: #fde9b8;
+  color: #fef0c7;
 }
 
 .seat-occupant-ai {
-  color: #9fb3a8;
+  color: #9cb5a8;
   font-weight: 600;
 }
 
@@ -747,13 +857,9 @@ page {
   color: #86efac;
 }
 
-.seat-taken {
-  border-color: rgba(52, 211, 153, 0.26);
-}
-
 .seat-sub {
-  font-size: 19rpx;
-  color: #7b9186;
+  font-size: 18rpx;
+  color: #7c968a;
   white-space: nowrap;
 }
 
@@ -761,35 +867,36 @@ page {
   grid-area: center;
   align-self: center;
   justify-self: center;
-  width: 112rpx;
-  height: 112rpx;
+  width: 124rpx;
+  height: 124rpx;
   border-radius: 50%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 50% 35%, rgba(52, 211, 153, 0.28) 0%, rgba(6, 44, 32, 0.85) 100%);
-  border: 2rpx solid rgba(110, 231, 183, 0.4);
+  background: radial-gradient(circle at 50% 35%, rgba(45, 168, 120, 0.34) 0%, rgba(6, 40, 29, 0.92) 100%);
+  border: 3rpx solid rgba(251, 191, 36, 0.42);
+  box-shadow: 0 0 28rpx rgba(16, 185, 129, 0.2), inset 0 0 18rpx rgba(0, 0, 0, 0.38);
 }
 
 .seat-center-title {
   font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
-  font-size: 26rpx;
+  font-size: 28rpx;
   font-weight: 800;
-  color: #d1fae5;
+  color: #fef0c7;
 }
 
 .seat-center-sub {
   margin-top: 2rpx;
   font-size: 17rpx;
-  color: #8fbfa9;
+  color: #9ad1b9;
 }
 
 .seat-hint {
   margin-top: 16rpx;
   font-size: 21rpx;
   line-height: 1.55;
-  color: #7b9186;
+  color: #7c968a;
   text-align: center;
 }
 
@@ -797,7 +904,7 @@ page {
   margin-top: 22rpx;
   display: flex;
   align-items: center;
-  gap: 18rpx;
+  gap: 16rpx;
 }
 
 .invite-code-box {
@@ -807,13 +914,13 @@ page {
   flex-direction: column;
   padding: 16rpx 22rpx;
   border-radius: 20rpx;
-  background: rgba(4, 12, 9, 0.6);
-  border: 2rpx dashed rgba(251, 191, 36, 0.4);
+  background: rgba(4, 14, 10, 0.65);
+  border: 2rpx dashed rgba(251, 191, 36, 0.44);
 }
 
 .invite-code-label {
   font-size: 21rpx;
-  color: #8fa69a;
+  color: #93aca0;
 }
 
 .invite-code-val {
@@ -821,7 +928,7 @@ page {
   font-size: 40rpx;
   font-weight: 800;
   letter-spacing: 8rpx;
-  color: #fde9b8;
+  color: #fef0c7;
 }
 
 .invite-copy {
@@ -838,9 +945,9 @@ page {
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: linear-gradient(135deg, #065f46 0%, #047857 55%, #0f766e 100%);
-  border: 2rpx solid rgba(110, 231, 183, 0.45);
-  box-shadow: 0 10rpx 26rpx rgba(6, 95, 70, 0.45);
+  background: linear-gradient(180deg, #10b981 0%, #047857 58%, #065f46 100%);
+  border: 2rpx solid rgba(167, 243, 208, 0.55);
+  box-shadow: 0 12rpx 28rpx rgba(6, 95, 70, 0.46), inset 0 2rpx 0 rgba(255, 255, 255, 0.35), inset 0 -4rpx 0 rgba(2, 44, 34, 0.35);
 }
 
 .share-btn-hover {
@@ -856,9 +963,9 @@ page {
 }
 
 .share-btn-sub {
-  margin-top: 8rpx;
-  font-size: 22rpx;
-  color: rgba(209, 250, 229, 0.8);
+  margin-top: 6rpx;
+  font-size: 21rpx;
+  color: rgba(209, 250, 229, 0.86);
 }
 
 .invite-log {
@@ -870,7 +977,7 @@ page {
 .invite-log-title {
   display: block;
   font-size: 23rpx;
-  color: #9fb3a8;
+  color: #a4bab0;
   margin-bottom: 12rpx;
 }
 
@@ -912,7 +1019,7 @@ page {
 
 .invite-log-time {
   font-size: 22rpx;
-  color: #7b9186;
+  color: #7c968a;
   flex-shrink: 0;
 }
 
@@ -920,7 +1027,7 @@ page {
   margin-top: 18rpx;
   font-size: 22rpx;
   line-height: 1.55;
-  color: #7b9186;
+  color: #7c968a;
   text-align: center;
 }
 
@@ -931,8 +1038,8 @@ page {
   display: flex;
   align-items: center;
   border-radius: 20rpx;
-  background: rgba(4, 12, 9, 0.5);
-  border: 2rpx solid rgba(255, 255, 255, 0.07);
+  background: rgba(4, 14, 10, 0.6);
+  border: 2rpx solid rgba(251, 191, 36, 0.14);
 }
 
 .stat-cell {
@@ -944,28 +1051,28 @@ page {
 
 .stat-num {
   font-size: 36rpx;
-  font-weight: 800;
-  color: #fde9b8;
+  font-weight: 900;
+  color: #fef0c7;
   line-height: 1.2;
 }
 
 .stat-label {
   margin-top: 6rpx;
   font-size: 21rpx;
-  color: #8ea297;
+  color: #90a99c;
 }
 
 .stat-divider {
   width: 2rpx;
   height: 46rpx;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(251, 191, 36, 0.14);
 }
 
 /* ---------- 牌局设置（组队卡内次级区） ---------- */
 .setup-block {
   margin-top: 26rpx;
   padding-top: 22rpx;
-  border-top: 2rpx solid rgba(255, 255, 255, 0.08);
+  border-top: 2rpx solid rgba(251, 191, 36, 0.14);
 }
 
 .setup-head {
@@ -977,17 +1084,17 @@ page {
 
 .setup-title {
   font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
-  font-size: 28rpx;
-  font-weight: 700;
-  color: #fde9b8;
+  font-size: 29rpx;
+  font-weight: 800;
+  color: #fef0c7;
 }
 
 .setup-hint {
   font-size: 21rpx;
-  color: #7b9186;
+  color: #7c968a;
 }
 
-/* ---------- Audio panel ---------- */
+/* ---------- 统一翡翠鎏金音量设置抽屉 ---------- */
 .mask {
   position: fixed;
   left: 0;
@@ -995,17 +1102,18 @@ page {
   right: 0;
   bottom: 0;
   z-index: 100;
-  background: rgba(4, 10, 8, 0.72);
+  background: rgba(3, 10, 7, 0.76);
   display: flex;
   align-items: flex-end;
 }
 
 .audio-panel {
   width: 100%;
-  padding: 28rpx 28rpx 44rpx;
-  border-radius: 32rpx 32rpx 0 0;
-  background: #101e34;
-  border-top: 2rpx solid rgba(251, 191, 36, 0.4);
+  padding: 30rpx 28rpx calc(44rpx + env(safe-area-inset-bottom));
+  border-radius: 34rpx 34rpx 0 0;
+  background: linear-gradient(180deg, #123024 0%, #091a14 100%);
+  border-top: 2rpx solid rgba(251, 191, 36, 0.45);
+  box-shadow: 0 -18rpx 48rpx rgba(0, 0, 0, 0.55);
   display: flex;
   flex-direction: column;
   gap: 20rpx;
@@ -1018,14 +1126,15 @@ page {
 }
 
 .audio-title {
-  font-size: 28rpx;
-  font-weight: 700;
-  color: #fde9b8;
+  font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+  font-size: 30rpx;
+  font-weight: 800;
+  color: #fef0c7;
 }
 
 .audio-head-actions {
   display: flex;
-  gap: 26rpx;
+  gap: 24rpx;
 }
 
 .audio-reset {
@@ -1046,34 +1155,34 @@ page {
 
 .audio-toggle {
   width: 96rpx;
-  height: 72rpx;
-  line-height: 72rpx;
+  height: 70rpx;
+  line-height: 70rpx;
   text-align: center;
   border-radius: 18rpx;
   font-size: 24rpx;
   font-weight: 700;
   color: #94a3b8;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06);
   border: 2rpx solid rgba(255, 255, 255, 0.12);
   flex-shrink: 0;
 }
 
 .toggle-amber {
-  color: #fde68a;
-  background: rgba(245, 158, 11, 0.22);
-  border-color: rgba(251, 191, 36, 0.4);
+  color: #fef0c7;
+  background: rgba(245, 158, 11, 0.24);
+  border-color: rgba(251, 191, 36, 0.48);
 }
 
 .toggle-green {
   color: #a7f3d0;
-  background: rgba(16, 185, 129, 0.2);
-  border-color: rgba(52, 211, 153, 0.4);
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(52, 211, 153, 0.45);
 }
 
 .toggle-sky {
   color: #bae6fd;
-  background: rgba(14, 165, 233, 0.2);
-  border-color: rgba(56, 189, 248, 0.4);
+  background: rgba(14, 165, 233, 0.22);
+  border-color: rgba(56, 189, 248, 0.45);
 }
 
 .audio-slider-wrap {
@@ -1085,7 +1194,7 @@ page {
   display: flex;
   justify-content: space-between;
   font-size: 23rpx;
-  color: #cbd5e1;
+  color: #d2e0d8;
 }
 
 .audio-slider {
@@ -1095,16 +1204,16 @@ page {
 /* ---------- 云端同步状态 ---------- */
 .cloud-notice {
   position: relative;
-  z-index: 1;
-  margin-bottom: 18rpx;
+  z-index: 2;
+  margin-top: 18rpx;
   padding: 16rpx 20rpx;
   border-radius: 16rpx;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16rpx;
-  background: rgba(245, 158, 11, 0.14);
-  border: 1rpx solid rgba(251, 191, 36, 0.38);
+  background: rgba(245, 158, 11, 0.16);
+  border: 2rpx solid rgba(251, 191, 36, 0.4);
 }
 
 .cloud-notice-text {
@@ -1119,6 +1228,7 @@ page {
 .cloud-notice-close {
   flex-shrink: 0;
   font-size: 23rpx;
+  font-weight: 700;
   color: #fbbf24;
   padding: 4rpx 8rpx;
 }
@@ -1145,8 +1255,8 @@ page {
   align-items: center;
   justify-content: space-between;
   gap: 12rpx;
-  background: rgba(4, 12, 9, 0.55);
-  border: 2rpx solid rgba(251, 191, 36, 0.32);
+  background: rgba(4, 14, 10, 0.64);
+  border: 2rpx solid rgba(251, 191, 36, 0.36);
 }
 
 .room-bar-left {
@@ -1158,7 +1268,7 @@ page {
 
 .room-code-label {
   font-size: 21rpx;
-  color: #8ea297;
+  color: #90a99c;
   white-space: nowrap;
 }
 
@@ -1166,7 +1276,7 @@ page {
   font-size: 34rpx;
   font-weight: 800;
   letter-spacing: 4rpx;
-  color: #fde68a;
+  color: #fef0c7;
 }
 
 .room-role {
@@ -1178,8 +1288,8 @@ page {
 }
 
 .room-role-host {
-  color: #1b1206;
-  background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%);
+  color: #241304;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
 }
 
 .room-role-guest {
@@ -1190,7 +1300,7 @@ page {
 .room-count {
   font-size: 22rpx;
   color: #a7f3d0;
-  font-weight: 700;
+  font-weight: 800;
   white-space: nowrap;
 }
 
@@ -1198,7 +1308,7 @@ page {
   margin-top: 12rpx;
   font-size: 22rpx;
   line-height: 1.5;
-  color: #9fb3a8;
+  color: #a4bab0;
 }
 
 .room-actions {
@@ -1212,8 +1322,8 @@ page {
   border-radius: 999rpx;
   font-size: 22rpx;
   color: #fca5a5;
-  background: rgba(239, 68, 68, 0.1);
-  border: 2rpx solid rgba(248, 113, 113, 0.28);
+  background: rgba(239, 68, 68, 0.12);
+  border: 2rpx solid rgba(248, 113, 113, 0.3);
 }
 
 .create-room-btn {
@@ -1225,29 +1335,26 @@ page {
   font-weight: 800;
   letter-spacing: 1rpx;
   color: #052e16;
-  background: linear-gradient(180deg, #6ee7b7 0%, #34d399 100%);
-  box-shadow: 0 8rpx 20rpx rgba(16, 185, 129, 0.26);
+  background: linear-gradient(180deg, #86efac 0%, #34d399 100%);
+  box-shadow: 0 8rpx 22rpx rgba(16, 185, 129, 0.28), inset 0 2rpx 0 rgba(255, 255, 255, 0.5);
 }
 
-.create-room-btn-busy {
-  opacity: 0.72;
-}
-
+.create-room-btn-busy,
 .start-btn-busy {
   opacity: 0.72;
 }
 
 /* ---------- 女声语音包选择 ---------- */
 .chip-voice {
-  border-color: rgba(244, 114, 182, 0.42);
+  border-color: rgba(244, 114, 182, 0.48);
   color: #fbcfe8;
-  background: rgba(236, 72, 153, 0.14);
+  background: rgba(219, 39, 119, 0.18);
 }
 
 .voice-pack-section {
-  margin-top: 24rpx;
+  margin-top: 10rpx;
   padding-top: 20rpx;
-  border-top: 2rpx solid rgba(255, 255, 255, 0.08);
+  border-top: 2rpx solid rgba(251, 191, 36, 0.14);
 }
 
 .voice-pack-head {
@@ -1259,13 +1366,13 @@ page {
 
 .voice-pack-title {
   font-size: 26rpx;
-  font-weight: 700;
-  color: #f8fafc;
+  font-weight: 800;
+  color: #fef0c7;
 }
 
 .voice-pack-sub {
   font-size: 21rpx;
-  color: #94a3b8;
+  color: #93aca0;
 }
 
 .voice-pack-grid {
@@ -1277,8 +1384,8 @@ page {
 .voice-pack-card {
   padding: 16rpx 18rpx;
   border-radius: 18rpx;
-  background: rgba(15, 23, 42, 0.72);
-  border: 2rpx solid rgba(255, 255, 255, 0.1);
+  background: rgba(5, 16, 12, 0.72);
+  border: 2rpx solid rgba(255, 255, 255, 0.12);
   display: flex;
   flex-direction: column;
   gap: 6rpx;
@@ -1308,17 +1415,16 @@ page {
   padding: 2rpx 10rpx;
   border-radius: 999rpx;
   color: #fde68a;
-  background: rgba(245, 158, 11, 0.18);
+  background: rgba(245, 158, 11, 0.2);
 }
 
 .voice-pack-active .voice-pack-tag {
-  color: #1b1206;
+  color: #241304;
   background: #fbbf24;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .voice-pack-desc {
   font-size: 21rpx;
-  color: #cbd5e1;
+  color: #c8d8cf;
 }
-

@@ -592,6 +592,22 @@ const assert = (cond, msg) => {
   game.onPickVoicePack({ currentTarget: { dataset: { pack: 'dongbei' } } });
   assert(game.data.voicePack === 'dongbei', '牌桌内可切换东北女声语音包: ' + game.data.voicePackName);
   game.onPickVoicePack({ currentTarget: { dataset: { pack: 'sweet' } } });
+  assert(game.data.voicePackName === '甜美少女', '默认女声名称与语音包配置一致: ' + game.data.voicePackName);
+
+  // 回归验证：进贡/还贡阶段 refreshView 必须同步 _tributeRole 与 _viewingTeammate
+  const tributeCardId = eng.room.hands[0][0].id;
+  eng.room.phase = 'tribute';
+  eng.room.tribute = {
+    resisted: false,
+    requirements: [{ fromSeat: 0, toSeat: 1, status: 'waiting_tribute' }],
+  };
+  eng.broadcast();
+  assert(Boolean(game._tributeRole && game._tributeRole.mode === 'tribute'), '进贡阶段 refreshView 正确同步 _tributeRole');
+  assert(game._viewingTeammate === false, '手牌未出完时 _viewingTeammate 为 false');
+  assert(Boolean(tributeCardId), '存在可进贡手牌');
+  eng.room.phase = 'playing';
+  eng.room.tribute = null;
+  eng.broadcast();
 
   console.log('[牌桌] 自选座位（引擎 + 牌桌视角）');
   const { GameEngine } = require(path.join(MP, 'utils/gameEngine.js'));
@@ -603,8 +619,12 @@ const assert = (cond, msg) => {
   assert(stAvatar.seats[0].avatar === '' && stAvatar.seats[2].avatar === '', 'AI 座位不带头像');
   const plateHuman = viewApi.buildPlateVM(stAvatar.seats[1], false, true);
   const plateBot = viewApi.buildPlateVM(stAvatar.seats[0], true, false);
+  const plateDanger1 = viewApi.buildPlateVM(Object.assign({}, stAvatar.seats[0], { cardCount: 1 }), false, false);
+  const plateDanger2 = viewApi.buildPlateVM(Object.assign({}, stAvatar.seats[0], { cardCount: 2 }), false, false);
   assert(plateHuman.avatar === AVATAR_DATA && plateHuman.isBot === false && plateHuman.avatarText === '测', '真人座位头像与昵称首字回退');
   assert(plateBot.avatar === '' && plateBot.isBot === true && plateBot.avatarText === 'AI', 'AI 座位显示 AI 徽标');
+  assert(plateDanger1.isDanger === true && plateDanger1.dangerLabel === '报单', '剩1张触发报单高危预警');
+  assert(plateDanger2.isDanger === true && plateDanger2.dangerLabel === '报双', '剩2张触发报双高危预警');
   engAvatar.destroy();
   const engEast = new GameEngine({ playerName: '测试牌友', humanSeat: 1 }, () => {});
   const stEast = engEast.getState();

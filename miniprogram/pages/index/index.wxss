@@ -1,0 +1,1011 @@
+page {
+  background: #0b1713;
+}
+
+.page {
+  position: relative;
+  min-height: 100vh;
+  padding: 28rpx 28rpx 56rpx;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 120% 70% at 50% -10%, rgba(38, 84, 62, 0.85) 0%, rgba(11, 23, 19, 0) 62%),
+    radial-gradient(ellipse 90% 60% at 88% 100%, rgba(120, 72, 18, 0.34) 0%, rgba(11, 23, 19, 0) 60%),
+    linear-gradient(180deg, #0d1e17 0%, #0b1713 46%, #091310 100%);
+}
+
+.bg-glow {
+  position: absolute;
+  top: -180rpx;
+  left: 50%;
+  width: 700rpx;
+  height: 420rpx;
+  margin-left: -350rpx;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(251, 191, 36, 0.14) 0%, rgba(251, 191, 36, 0) 70%);
+  pointer-events: none;
+}
+
+/* ---------- Header ---------- */
+.header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 右上角版本号：与品牌标题同一行，右侧避让微信胶囊按钮 */
+.version-tag {
+  position: absolute;
+  top: 4rpx;
+  right: 0;
+  padding: 5rpx 16rpx;
+  border-radius: 999rpx;
+  font-size: 20rpx;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 1rpx;
+  color: #d9c08a;
+  background: rgba(255, 255, 255, 0.06);
+  border: 2rpx solid rgba(251, 191, 36, 0.3);
+  white-space: nowrap;
+}
+
+.brand-title {
+  font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+  font-size: 56rpx;
+  font-weight: 800;
+  letter-spacing: 4rpx;
+  color: #fde9b8;
+  text-shadow: 0 4rpx 18rpx rgba(251, 191, 36, 0.28);
+}
+
+.brand-sub {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #9fb3a8;
+  letter-spacing: 1rpx;
+}
+
+.quick-bar {
+  display: flex;
+  gap: 14rpx;
+  flex-wrap: wrap;
+}
+
+.chip {
+  padding: 10rpx 22rpx;
+  border-radius: 999rpx;
+  font-size: 24rpx;
+  color: #c8d6ce;
+  background: rgba(255, 255, 255, 0.06);
+  border: 2rpx solid rgba(255, 255, 255, 0.12);
+}
+
+.chip-on-amber {
+  color: #fde9b8;
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+.chip-on-green {
+  color: #a7f3d0;
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.42);
+}
+
+/* ---------- 通用按钮 ---------- */
+.btn {
+  text-align: center;
+  padding: 18rpx 30rpx;
+  border-radius: 999rpx;
+  font-size: 27rpx;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.btn-amber {
+  color: #1b1206;
+  background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
+  box-shadow: 0 6rpx 18rpx rgba(245, 158, 11, 0.35);
+}
+
+.btn-green {
+  color: #04281c;
+  background: linear-gradient(180deg, #6ee7b7 0%, #10b981 100%);
+  box-shadow: 0 6rpx 18rpx rgba(16, 185, 129, 0.35);
+}
+
+.btn-ghost {
+  color: #cfdcd3;
+  background: rgba(255, 255, 255, 0.06);
+  border: 2rpx solid rgba(255, 255, 255, 0.16);
+}
+
+/* ---------- 好友应邀横幅 ---------- */
+.invite-banner {
+  position: relative;
+  z-index: 1;
+  margin-top: 24rpx;
+  padding: 22rpx 24rpx;
+  border-radius: 26rpx;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22) 0%, rgba(16, 185, 129, 0.16) 100%);
+  border: 2rpx solid rgba(251, 191, 36, 0.45);
+  box-shadow: 0 12rpx 30rpx rgba(0, 0, 0, 0.3);
+}
+
+.invite-banner-main {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+}
+
+.invite-banner-icon {
+  width: 72rpx;
+  height: 72rpx;
+  line-height: 72rpx;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 32rpx;
+  font-weight: 800;
+  color: #1b1206;
+  background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%);
+  flex-shrink: 0;
+}
+
+.invite-banner-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.invite-banner-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #fde9b8;
+  line-height: 1.4;
+}
+
+.invite-banner-sub {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: #b9c8be;
+}
+
+.invite-banner-actions {
+  margin-top: 18rpx;
+  display: flex;
+  gap: 16rpx;
+}
+
+.invite-banner-btn {
+  flex: 1;
+}
+
+/* ---------- 牌友档案 / 登录 ---------- */
+.profile-card {
+  position: relative;
+  z-index: 1;
+  margin-top: 24rpx;
+  padding: 26rpx 24rpx;
+  border-radius: 28rpx;
+  background: linear-gradient(160deg, rgba(23, 48, 38, 0.94) 0%, rgba(13, 30, 23, 0.94) 100%);
+  border: 2rpx solid rgba(251, 191, 36, 0.24);
+  box-shadow: 0 16rpx 40rpx rgba(0, 0, 0, 0.35);
+}
+
+.profile-row {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.avatar-btn {
+  position: relative;
+  width: 104rpx;
+  height: 104rpx;
+  padding: 0;
+  border-radius: 50%;
+  overflow: visible;
+  flex-shrink: 0;
+  background: transparent;
+}
+
+.avatar-img {
+  width: 104rpx;
+  height: 104rpx;
+  border-radius: 50%;
+  border: 4rpx solid rgba(251, 191, 36, 0.5);
+}
+
+.avatar-fallback {
+  width: 104rpx;
+  height: 104rpx;
+  line-height: 96rpx;
+  text-align: center;
+  border-radius: 50%;
+  border: 4rpx solid rgba(251, 191, 36, 0.5);
+  font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+  font-size: 46rpx;
+  font-weight: 800;
+  color: #fff7e6;
+  background: linear-gradient(160deg, #0f766e 0%, #065f46 100%);
+}
+
+.avatar-fallback.type-wechat {
+  background: linear-gradient(160deg, #22c55e 0%, #047857 100%);
+}
+
+.avatar-fallback.type-local {
+  background: linear-gradient(160deg, #38bdf8 0%, #0369a1 100%);
+}
+
+.avatar-edit {
+  position: absolute;
+  right: -6rpx;
+  bottom: -4rpx;
+  width: 40rpx;
+  height: 40rpx;
+  line-height: 36rpx;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 20rpx;
+  color: #1b1206;
+  background: #fcd34d;
+  border: 2rpx solid #0d1e17;
+  box-sizing: border-box;
+}
+
+.profile-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.profile-name-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  flex-wrap: wrap;
+}
+
+.profile-name {
+  font-size: 34rpx;
+  font-weight: 800;
+  color: #fbf3e2;
+  max-width: 280rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.login-badge {
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  font-size: 20rpx;
+  font-weight: 700;
+  letter-spacing: 1rpx;
+  white-space: nowrap;
+}
+
+.login-badge.type-wechat {
+  color: #052e16;
+  background: linear-gradient(180deg, #86efac 0%, #22c55e 100%);
+}
+
+.login-badge.type-local {
+  color: #082f49;
+  background: linear-gradient(180deg, #7dd3fc 0%, #38bdf8 100%);
+}
+
+.login-badge.type-guest {
+  color: #d6d3d1;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.profile-sub {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: #9fb3a8;
+  line-height: 1.4;
+}
+
+.profile-logout {
+  font-size: 23rpx;
+  color: #8fa69a;
+  padding: 10rpx 6rpx 10rpx 14rpx;
+  flex-shrink: 0;
+}
+
+.profile-edit-row {
+  margin-top: 22rpx;
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  padding: 12rpx 20rpx;
+  border-radius: 20rpx;
+  background: rgba(4, 12, 9, 0.55);
+  border: 2rpx solid rgba(255, 255, 255, 0.1);
+}
+
+.profile-edit-label {
+  font-size: 24rpx;
+  color: #8fa69a;
+  white-space: nowrap;
+}
+
+.nick-input {
+  flex: 1;
+  height: 52rpx;
+  line-height: 52rpx;
+  font-size: 28rpx;
+  color: #fbf3e2;
+  text-align: right;
+}
+
+.profile-tip {
+  margin-top: 14rpx;
+  font-size: 21rpx;
+  color: #7b9186;
+  line-height: 1.5;
+}
+
+.login-head {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.login-logo {
+  width: 96rpx;
+  height: 96rpx;
+  line-height: 96rpx;
+  text-align: center;
+  border-radius: 26rpx;
+  font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+  font-size: 48rpx;
+  font-weight: 900;
+  color: #1b1206;
+  background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%);
+  box-shadow: 0 8rpx 20rpx rgba(245, 158, 11, 0.3);
+  flex-shrink: 0;
+}
+
+.login-head-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.login-title {
+  font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+  font-size: 34rpx;
+  font-weight: 800;
+  color: #fde9b8;
+  letter-spacing: 1rpx;
+}
+
+.login-desc {
+  margin-top: 8rpx;
+  font-size: 23rpx;
+  line-height: 1.55;
+  color: #a9bdb1;
+}
+
+.login-actions {
+  margin-top: 24rpx;
+  display: flex;
+  gap: 16rpx;
+}
+
+.login-btn {
+  flex: 1.3;
+}
+
+.login-btn-loading {
+  opacity: 0.7;
+}
+
+.login-guest {
+  flex: 0.9;
+}
+
+.login-tip {
+  margin-top: 16rpx;
+  text-align: center;
+  font-size: 21rpx;
+  color: #7b9186;
+  line-height: 1.5;
+}
+
+/* ---------- Settings card ---------- */
+.card {
+  position: relative;
+  z-index: 1;
+  margin-top: 24rpx;
+  padding: 26rpx 26rpx 28rpx;
+  border-radius: 28rpx;
+  background: rgba(16, 32, 25, 0.92);
+  border: 2rpx solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 14rpx 34rpx rgba(0, 0, 0, 0.3);
+}
+
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 18rpx;
+  border-bottom: 2rpx solid rgba(255, 255, 255, 0.08);
+}
+
+.card-title {
+  font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #fde9b8;
+}
+
+.card-hint {
+  font-size: 22rpx;
+  color: #7b9186;
+}
+
+.field {
+  margin-top: 24rpx;
+}
+
+.field-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12rpx;
+}
+
+.field-label {
+  font-size: 24rpx;
+  color: #b8c9c0;
+}
+
+.field-desc {
+  font-size: 22rpx;
+  color: #d9b46e;
+}
+
+.field-row {
+  display: flex;
+  gap: 20rpx;
+}
+
+.field-half {
+  flex: 1;
+  min-width: 0;
+}
+
+.seg-group {
+  display: flex;
+  gap: 10rpx;
+  padding: 8rpx;
+  border-radius: 18rpx;
+  background: rgba(4, 12, 9, 0.55);
+  border: 2rpx solid rgba(255, 255, 255, 0.08);
+}
+
+.seg-item {
+  flex: 1;
+  text-align: center;
+  padding: 16rpx 0;
+  border-radius: 12rpx;
+  font-size: 26rpx;
+  color: #b7c6bd;
+  font-weight: 500;
+}
+
+.seg-item-sm {
+  padding: 12rpx 0;
+  font-size: 25rpx;
+}
+
+.seg-active-amber {
+  background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
+  color: #1b1206;
+  font-weight: 800;
+  box-shadow: 0 4rpx 14rpx rgba(245, 158, 11, 0.35);
+}
+
+.seg-active-green {
+  background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 4rpx 14rpx rgba(16, 185, 129, 0.3);
+}
+
+/* ---------- Start button ---------- */
+.start-btn {
+  position: relative;
+  z-index: 1;
+  margin-top: 28rpx;
+  padding: 26rpx 0 22rpx;
+  border-radius: 28rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: linear-gradient(180deg, #fbbf24 0%, #f97316 100%);
+  box-shadow: 0 14rpx 32rpx rgba(245, 158, 11, 0.4), inset 0 2rpx 0 rgba(255, 255, 255, 0.45);
+}
+
+.start-btn-hover {
+  transform: translateY(2rpx) scale(0.995);
+  filter: brightness(1.04);
+}
+
+.start-btn-main {
+  font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+  font-size: 40rpx;
+  font-weight: 900;
+  letter-spacing: 6rpx;
+  color: #1b1206;
+}
+
+.start-btn-sub {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: rgba(60, 26, 4, 0.78);
+  letter-spacing: 1rpx;
+}
+
+/* ---------- 邀请好友卡片 ---------- */
+.invite-card {
+  background: linear-gradient(170deg, rgba(24, 44, 34, 0.94) 0%, rgba(14, 27, 21, 0.94) 100%);
+  border-color: rgba(52, 211, 153, 0.24);
+}
+
+.invite-code-row {
+  margin-top: 22rpx;
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+}
+
+.invite-code-box {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16rpx 22rpx;
+  border-radius: 20rpx;
+  background: rgba(4, 12, 9, 0.6);
+  border: 2rpx dashed rgba(251, 191, 36, 0.4);
+}
+
+.invite-code-label {
+  font-size: 21rpx;
+  color: #8fa69a;
+}
+
+.invite-code-val {
+  margin-top: 4rpx;
+  font-size: 40rpx;
+  font-weight: 800;
+  letter-spacing: 8rpx;
+  color: #fde9b8;
+}
+
+.invite-copy {
+  padding: 22rpx 26rpx;
+  font-size: 25rpx;
+  flex-shrink: 0;
+}
+
+.share-btn {
+  margin-top: 20rpx;
+  width: 100%;
+  padding: 22rpx 20rpx;
+  border-radius: 22rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: linear-gradient(135deg, #065f46 0%, #047857 55%, #0f766e 100%);
+  border: 2rpx solid rgba(110, 231, 183, 0.45);
+  box-shadow: 0 10rpx 26rpx rgba(6, 95, 70, 0.45);
+}
+
+.share-btn-hover {
+  transform: translateY(2rpx);
+  filter: brightness(1.06);
+}
+
+.share-btn-main {
+  font-size: 32rpx;
+  font-weight: 800;
+  letter-spacing: 2rpx;
+  color: #ecfdf5;
+}
+
+.share-btn-sub {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: rgba(209, 250, 229, 0.8);
+}
+
+.invite-log {
+  margin-top: 22rpx;
+  padding-top: 18rpx;
+  border-top: 2rpx solid rgba(255, 255, 255, 0.08);
+}
+
+.invite-log-title {
+  display: block;
+  font-size: 23rpx;
+  color: #9fb3a8;
+  margin-bottom: 12rpx;
+}
+
+.invite-log-row {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  padding: 10rpx 0;
+}
+
+.invite-log-avatar {
+  width: 48rpx;
+  height: 48rpx;
+  line-height: 48rpx;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #06281d;
+  background: linear-gradient(180deg, #86efac 0%, #34d399 100%);
+  flex-shrink: 0;
+}
+
+.invite-log-name {
+  font-size: 26rpx;
+  color: #e7efe9;
+  max-width: 220rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.invite-log-code {
+  flex: 1;
+  font-size: 22rpx;
+  color: #7f9a8c;
+  letter-spacing: 2rpx;
+}
+
+.invite-log-time {
+  font-size: 22rpx;
+  color: #7b9186;
+  flex-shrink: 0;
+}
+
+.invite-empty {
+  margin-top: 18rpx;
+  font-size: 22rpx;
+  line-height: 1.55;
+  color: #7b9186;
+  text-align: center;
+}
+
+/* ---------- Stats ---------- */
+.stats-bar {
+  position: relative;
+  z-index: 1;
+  margin-top: 24rpx;
+  padding: 20rpx 10rpx;
+  display: flex;
+  align-items: center;
+  border-radius: 24rpx;
+  background: rgba(16, 32, 25, 0.86);
+  border: 2rpx solid rgba(255, 255, 255, 0.08);
+}
+
+.stat-cell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stat-num {
+  font-size: 36rpx;
+  font-weight: 800;
+  color: #fde9b8;
+  line-height: 1.2;
+}
+
+.stat-label {
+  margin-top: 6rpx;
+  font-size: 21rpx;
+  color: #8ea297;
+}
+
+.stat-divider {
+  width: 2rpx;
+  height: 46rpx;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* ---------- Features ---------- */
+.feature-grid {
+  position: relative;
+  z-index: 1;
+  margin-top: 24rpx;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.feature-item {
+  width: calc(50% - 8rpx);
+  padding: 22rpx 20rpx;
+  border-radius: 22rpx;
+  background: rgba(16, 32, 25, 0.78);
+  border: 2rpx solid rgba(255, 255, 255, 0.07);
+  display: flex;
+  flex-direction: column;
+}
+
+.feature-emoji {
+  font-size: 34rpx;
+  color: #f6c453;
+  line-height: 1;
+}
+
+.feature-title {
+  margin-top: 12rpx;
+  font-size: 27rpx;
+  font-weight: 700;
+  color: #f0ead9;
+}
+
+.feature-desc {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  line-height: 1.5;
+  color: #8ea297;
+}
+
+.footer-note {
+  position: relative;
+  z-index: 1;
+  margin-top: 26rpx;
+  font-size: 22rpx;
+  line-height: 1.6;
+  color: #70857a;
+  text-align: center;
+}
+
+/* ---------- Audio panel ---------- */
+.mask {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
+  background: rgba(4, 10, 8, 0.72);
+  display: flex;
+  align-items: flex-end;
+}
+
+.audio-panel {
+  width: 100%;
+  padding: 28rpx 28rpx 44rpx;
+  border-radius: 32rpx 32rpx 0 0;
+  background: #101e34;
+  border-top: 2rpx solid rgba(251, 191, 36, 0.4);
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.audio-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.audio-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #fde9b8;
+}
+
+.audio-head-actions {
+  display: flex;
+  gap: 26rpx;
+}
+
+.audio-reset {
+  font-size: 24rpx;
+  color: #7dd3fc;
+}
+
+.audio-close {
+  font-size: 24rpx;
+  color: #cbd5e1;
+}
+
+.audio-row {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+}
+
+.audio-toggle {
+  width: 96rpx;
+  height: 72rpx;
+  line-height: 72rpx;
+  text-align: center;
+  border-radius: 18rpx;
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #94a3b8;
+  background: rgba(255, 255, 255, 0.08);
+  border: 2rpx solid rgba(255, 255, 255, 0.12);
+  flex-shrink: 0;
+}
+
+.toggle-amber {
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(251, 191, 36, 0.4);
+}
+
+.toggle-green {
+  color: #a7f3d0;
+  background: rgba(16, 185, 129, 0.2);
+  border-color: rgba(52, 211, 153, 0.4);
+}
+
+.toggle-sky {
+  color: #bae6fd;
+  background: rgba(14, 165, 233, 0.2);
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+.audio-slider-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.audio-slider-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 23rpx;
+  color: #cbd5e1;
+}
+
+.audio-slider {
+  margin: 6rpx 0 0;
+}
+
+.voice-pack-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.voice-pack-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.voice-pack-label {
+  font-size: 22rpx;
+  color: #a5b4fc;
+}
+
+.voice-pack-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.voice-pack-card {
+  width: calc(50% - 6rpx);
+  padding: 14rpx 16rpx;
+  border-radius: 16rpx;
+  background: rgba(255, 255, 255, 0.05);
+  border: 2rpx solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.voice-pack-active {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.72);
+  box-shadow: 0 0 18rpx rgba(245, 158, 11, 0.2);
+}
+
+.voice-pack-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8rpx;
+}
+
+.voice-pack-name {
+  font-size: 25rpx;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.voice-pack-active .voice-pack-name {
+  color: #fde68a;
+}
+
+.voice-pack-tag {
+  font-size: 19rpx;
+  color: #94a3b8;
+}
+
+.voice-pack-active .voice-pack-tag {
+  color: #fcd34d;
+}
+
+.voice-pack-desc {
+  font-size: 20rpx;
+  color: #94a3b8;
+}
+
+/* ---------- 云端同步状态 ---------- */
+.cloud-notice {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 18rpx;
+  padding: 16rpx 20rpx;
+  border-radius: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1rpx solid rgba(251, 191, 36, 0.38);
+}
+
+.cloud-notice-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 23rpx;
+  line-height: 1.5;
+  color: #fde68a;
+  word-break: break-all;
+}
+
+.cloud-notice-close {
+  flex-shrink: 0;
+  font-size: 23rpx;
+  color: #fbbf24;
+  padding: 4rpx 8rpx;
+}
+
+.profile-cloud {
+  margin-top: 6rpx;
+  font-size: 21rpx;
+  line-height: 1.4;
+}
+
+.profile-cloud.cloud-ok {
+  color: #6ee7b7;
+}
+
+.profile-cloud.cloud-warn {
+  color: #fbbf24;
+}

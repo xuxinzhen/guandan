@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "牌桌",
+  "navigationStyle": "custom",
+  "pageOrientation": "landscape",
+  "disableScroll": true,
+  "backgroundColor": "#0a2119",
+  "usingComponents": {}
+}

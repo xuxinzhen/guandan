@@ -1,0 +1,97 @@
+<view class="rules-page">
+  <view class="rules-glow"></view>
+
+  <!-- 全屏自定义导航条（保留返回按钮，右侧避开胶囊） -->
+  <view class="rules-nav" style="padding-top:{{navTop}}px;padding-right:{{capsuleInset}}px;">
+    <view class="rules-back" bindtap="goBack">‹ 返回牌社</view>
+    <text class="rules-nav-title">规则速查</text>
+  </view>
+
+  <view class="rules-head">
+    <text class="rules-title">掼蛋核心规则速查</text>
+    <text class="rules-sub">两副牌 · 四人隔位搭档 · 红蓝两队从 2 打到 A</text>
+  </view>
+
+  <view class="section">
+    <view class="section-head">
+      <text class="section-index font-mono-num">01</text>
+      <text class="section-title">基本牌局与搭档</text>
+    </view>
+    <text class="para">使用两副完整扑克牌共 <text class="num">108</text> 张，四人每人 <text class="num">27</text> 张。面对面的两位玩家为固定队友：<text class="red-text">南与北为红队</text>，<text class="blue-text">东与西为蓝队</text>。</text>
+    <text class="para">您固定坐南位（红队），其余三席由 AI 牌友补位；也可以点「邀请」把牌桌分享给微信好友或群聊，好友点开分享卡片即可应邀开局，与您隔空切磋同一套规则。</text>
+  </view>
+
+  <view class="section">
+    <view class="section-head">
+      <text class="section-index font-mono-num">02</text>
+      <text class="section-title">单牌大小与「逢人配」</text>
+    </view>
+    <text class="para">牌点从大到小为：<text class="num">大王 &gt; 小王 &gt; 当前级牌 &gt; A &gt; K &gt; Q &gt; J &gt; 10 &gt; … &gt; 2</text>。</text>
+    <text class="para">当前级牌的两张<text class="amber-text">红桃级牌</text>（牌面右下角带金色「配」印）为<text class="strong">逢人配（百搭牌）</text>，可任意充当除大小王以外的任意牌，用来组成对子、三带二、顺子、木板、钢板、炸弹或同花顺。</text>
+  </view>
+
+  <view class="section">
+    <view class="section-head">
+      <text class="section-index font-mono-num">03</text>
+      <text class="section-title">合法牌型与炸弹等级</text>
+    </view>
+
+    <view class="type-card">
+      <text class="type-card-title">普通牌型</text>
+      <text class="type-line">单张、对子、三张、三带二（比三张大小）</text>
+      <text class="type-line">顺子：恰好 5 张连续单牌（A2345 最小，10JQKA 最大）</text>
+      <text class="type-line">三连对（木板）：3 个连续对子，如 445566</text>
+      <text class="type-line">钢板（三同连张）：2 个连续三张，如 777888</text>
+    </view>
+
+    <view class="type-card type-card-bomb">
+      <text class="type-card-title bomb-title">炸弹大小顺序（由小到大）</text>
+      <text class="type-line num">4张炸弹 &lt; 5张炸弹 &lt; <text class="amber-text">同花顺</text> &lt; 6张炸弹 &lt; 7张炸弹 &lt; 8张以上炸弹 &lt; <text class="red-text">天王炸（四王）</text></text>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-head">
+      <text class="section-index font-mono-num">04</text>
+      <text class="section-title">接风、升级与进贡</text>
+    </view>
+    <view class="rule-item">
+      <text class="rule-name">接风</text>
+      <text class="rule-desc">玩家出完最后手牌后，若其余三家均不出，由其对家队友获得自由出牌权。</text>
+    </view>
+    <view class="rule-item">
+      <text class="rule-name">升级</text>
+      <text class="rule-desc">头游与二游同队（双下）升 3 级；头游与三游同队（单下）升 2 级；头游与末游同队升 1 级。打过 A 级且队友非末游，即赢下整场。</text>
+    </view>
+    <view class="rule-item">
+      <text class="rule-name">进贡 / 还贡 / 抗贡</text>
+      <text class="rule-desc">双下时末游、三游向头游、二游各进贡最大非配牌；单下时末游向头游进贡。收贡方还一张不大于 10 的牌。若输方共持有两张大王，则直接抗贡，由头游先出。</text>
+    </view>
+    <view class="rule-item">
+      <text class="rule-name">出牌与要不起</text>
+      <text class="rule-desc">轮到自己时可出比上家更大、同牌型同张数的牌，或过牌；其余三家都过牌后由最后出牌者重新自由出牌。没有能管上的牌时点「要不起」即可。</text>
+    </view>
+    <view class="rule-item">
+      <text class="rule-name">出牌倒计时 / 自动托管</text>
+      <text class="rule-desc">每次轮到你出牌都会开始 30 秒倒计时（显示在操作栏右侧）；倒计时结束仍未出牌，将自动开启 AI 托管代打，托管中可随时点「取消托管」恢复手动出牌。要不起自动过牌开启时，会在倒计时内先自动过牌。</text>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-head">
+      <text class="section-index font-mono-num">05</text>
+      <text class="section-title">微信牌友小贴士</text>
+    </view>
+    <view class="rule-item">
+      <text class="rule-name">微信登录</text>
+      <text class="rule-desc">大厅点「微信一键登录」后，可选用微信头像与微信昵称，并自动生成 6 位专属邀请码；昵称、战绩与邀请记录会保存到云端，换设备登录也能找回。</text>
+    </view>
+    <view class="rule-item">
+      <text class="rule-name">邀请好友</text>
+      <text class="rule-desc">点「邀请微信好友来牌桌」或牌桌右上角「邀请」，把分享卡片发给好友或群聊；好友点开后大厅会弹出应邀横幅，点「应邀开局」即可开打，应邀记录会同步到云端。对局中会显示受邀标识，结算后还能把战绩分享出去邀好友来战。</text>
+    </view>
+  </view>
+
+  <view class="back-btn" bindtap="goBack">返回牌社</view>
+  <view class="rules-foot">祝您手气长虹，早日过 A！</view>
+</view>

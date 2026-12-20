@@ -1,0 +1,15 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# 本地工具 / IDE 元数据
+.workbuddy/
+.wbapp_*.genie
+.aistudio/
+miniprogram/project.private.config.json
+.build/out*.txt

@@ -1,0 +1,448 @@
+/* 运行时冒烟测试：微信登录（云服务）、邀请分享/应邀、牌桌页加载（用 stub 模拟 wx 与云端） */
+const path = require('path');
+const Module = require('module');
+
+const storage = {};
+const calls = [];
+function makeAudioCtx() {
+  return new Proxy(
+    {},
+    {
+      get(t, p) {
+        if (p in t) return t[p];
+        return () => {};
+      },
+      set(t, p, v) {
+        t[p] = v;
+        return true;
+      },
+    }
+  );
+}
+
+// ---------- 模拟 WorkBuddy 云服务（与 utils/cloud.js 相同的模块形状） ----------
+function createFakeCloud() {
+  const state = {
+    session: null,
+    profiles: [],
+    accepts: [],
+    nextProfileId: 1,
+    nextAcceptId: 1,
+    rejectLogin: false,
+  };
+  const uid = () => (state.session && state.session.user ? state.session.user.id : '');
+  const myProfile = () => state.profiles.find((p) => p.owner_id === uid()) || null;
+  const denied = { code: '42501', message: 'permission denied' };
+
+  function from(table) {
+    const ctx = { table, action: 'select', payload: null, filterId: null };
+    const exec = () => {
+      const cur = uid();
+      if (!cur) return { data: null, error: denied };
+      if (table === 'player_profiles') {
+        if (ctx.action === 'select') return { data: myProfile(), error: null };
+        if (ctx.action === 'insert') {
+          if (state.profiles.some((p) => p.invite_code === ctx.payload.invite_code)) {
+            return { data: null, error: { code: '23505', message: 'duplicate key value' } };
+          }
+          const row = Object.assign(
+            {
+              id: state.nextProfileId++,
+              owner_id: cur,
+              avatar_url: null,
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            },
+            ctx.payload
+          );
+          state.profiles.push(row);
+          return { data: [Object.assign({}, row)], error: null };
+        }
+        if (ctx.action === 'update') {
+          const rows = state.profiles.filter((p) => p.id === ctx.filterId && p.owner_id === cur);
+          rows.forEach((r) => Object.assign(r, ctx.payload));
+          return { data: rows.map((r) => Object.assign({}, r)), error: null };
+        }
+      }
+      if (table === 'invite_accepts') {
+        if (ctx.action === 'insert') {
+          const row = Object.assign(
+            {
+              id: state.nextAcceptId++,
+              owner_id: cur,
+              created_at: new Date().toISOString(),
+            },
+            ctx.payload
+          );
+          state.accepts.push(row);
+          return { data: [Object.assign({}, row)], error: null };
+        }
+        return { data: [], error: null };
+      }
+      return { data: null, error: { code: '42P01', message: 'unknown table' } };
+    };
+    const api = {
+      select() {
+        return api;
+      },
+      insert(payload) {
+        ctx.action = 'insert';
+        ctx.payload = payload;
+        return api;
+      },
+      update(payload) {
+        ctx.action = 'update';
+        ctx.payload = payload;
+        return api;
+      },
+      eq(col, val) {
+        ctx.filterId = val;
+        return api;
+      },
+      maybeSingle() {
+        const r = exec();
+        if (r.error) return Promise.resolve(r);
+        return Promise.resolve({ data: Array.isArray(r.data) ? r.data[0] || null : r.data, error: null });
+      },
+      then(onFulfilled, onRejected) {
+        return Promise.resolve(exec()).then(onFulfilled, onRejected);
+      },
+    };
+    return api;
+  }
+
+  const cloud = {
+    auth: {
+      async signInWithWechat(code, appid) {
+        if (!code) return { data: null, error: { message: '缺少登录凭证' } };
+        if (state.rejectLogin) {
+          return { data: null, error: { kind: 'forbidden', status: 403, message: '小程序未授权给 WorkBuddy' } };
+        }
+        state.session = {
+          accessToken: 'mock-token',
+          user: { id: 'cloud_uid_1', provider: 'wechat', isAnonymous: false },
+        };
+        return { data: state.session, error: null };
+      },
+      async getSession() {
+        return { data: state.session, error: null };
+      },
+      async signOut() {
+        state.session = null;
+        return { data: null, error: null };
+      },
+    },
+    database: {
+      from,
+      async rpc(name, args) {
+        const cur = uid();
+        if (!cur) return { data: null, error: denied };
+        if (name === 'bump_my_share_count') {
+          const p = myProfile();
+          if (!p) return { data: null, error: null };
+          p.share_count = (Number(p.share_count) || 0) + 1;
+          return { data: p.share_count, error: null };
+        }
+        if (name === 'get_my_invite_accepts') {
+          const p = myProfile();
+          if (!p) return { data: [], error: null };
+          const limit = (args && args.limit_count) || 12;
+          const rows = state.accepts
+            .filter((a) => a.invite_code === p.invite_code)
+            .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+            .slice(0, limit)
+            .map((a) => ({
+              from_name: a.accepter_name,
+              from_code: a.invite_code,
+              accepted_at: a.created_at,
+            }));
+          return { data: rows, error: null };
+        }
+        return { data: null, error: { message: 'unknown rpc' } };
+      },
+    },
+  };
+  return {
+    cloud,
+    state,
+    moduleExports: { cloud, publicConfig: { endpoint: 'https://mock.local', publishableKey: 'mock-key' } },
+  };
+}
+
+const fakeCloud = createFakeCloud();
+const origLoad = Module._load;
+Module._load = function (request, parent, isMain) {
+  if (request === './cloud.js' && parent && /utils[\\/](user|invite)\.js$/.test(parent.filename)) {
+    return fakeCloud.moduleExports;
+  }
+  return origLoad.apply(this, arguments);
+};
+
+global.wx = {
+  getStorageSync: (k) => (k in storage ? storage[k] : ''),
+  setStorageSync: (k, v) => {
+    storage[k] = v;
+  },
+  removeStorageSync: (k) => {
+    delete storage[k];
+  },
+  login: (o) => {
+    calls.push('login');
+    setTimeout(() => o.success({ code: 'mock_code_123' }), 0);
+  },
+  createInnerAudioContext: () => makeAudioCtx(),
+  createWebAudioContext: () => undefined,
+  setInnerAudioOption: () => {},
+  navigateTo: (o) => calls.push('navigateTo:' + o.url),
+  reLaunch: (o) => calls.push('reLaunch:' + o.url),
+  navigateBack: () => calls.push('navigateBack'),
+  showToast: (o) => calls.push('toast:' + o.title),
+  showModal: (o) => {
+    o.success && o.success({ confirm: true });
+  },
+  setClipboardData: (o) => {
+    calls.push('clipboard:' + o.data);
+    o.success && o.success();
+  },
+  getFileSystemManager: () => ({
+    saveFile: (o) => o.success({ savedFilePath: '/saved/avatar.png' }),
+  }),
+  getSystemInfoSync: () => ({
+    platform: 'devtools',
+    windowWidth: mockWindow.windowWidth,
+    windowHeight: mockWindow.windowHeight,
+    statusBarHeight: mockWindow.statusBarHeight,
+  }),
+  getMenuButtonBoundingClientRect: () => ({
+    top: mockWindow.statusBarHeight + 4,
+    bottom: mockWindow.statusBarHeight + 36,
+    left: mockWindow.windowWidth - 94,
+    right: mockWindow.windowWidth - 7,
+    width: 87,
+    height: 32,
+  }),
+  onAudioInterruptionBegin: (fn) => {
+    audioInterrupt.begin = fn;
+  },
+  onAudioInterruptionEnd: (fn) => {
+    audioInterrupt.end = fn;
+  },
+};
+const mockWindow = { windowWidth: 375, windowHeight: 667, statusBarHeight: 20 };
+const audioInterrupt = { begin: null, end: null };
+
+let appInstance = null;
+global.App = (cfg) => {
+  appInstance = Object.assign({}, cfg);
+};
+let pageCfg = null;
+global.Page = (cfg) => {
+  pageCfg = cfg;
+};
+global.getApp = () => appInstance;
+
+function setData(patch) {
+  for (const k of Object.keys(patch)) this.data[k] = patch[k];
+}
+function instantiate(cfg) {
+  const inst = Object.assign({}, cfg);
+  inst.data = JSON.parse(JSON.stringify(cfg.data || {}));
+  inst.setData = setData;
+  return inst;
+}
+function wait(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+const assert = (cond, msg) => {
+  if (!cond) {
+    console.error('断言失败:', msg);
+    process.exitCode = 1;
+  } else {
+    console.log('  ✓', msg);
+  }
+};
+
+(async () => {
+  const MP = path.join(__dirname, '..', 'miniprogram');
+  require(path.join(MP, 'app.js'));
+  assert(Boolean(appInstance), 'App 已注册');
+  appInstance.onLaunch({ query: {} });
+
+  // ---------- 大厅页 ----------
+  require(path.join(MP, 'pages/index/index.js'));
+  const index = instantiate(pageCfg);
+  index.onLoad();
+  await wait(20);
+  console.log('[大厅] 初始状态');
+  assert(index.data.user.loggedIn === false, '初始为未登录');
+  assert(/^[A-Z2-9]{6}$/.test(index.data.user.inviteCode), '生成 6 位邀请码: ' + index.data.user.inviteCode);
+  assert(index.data.user.nickName.length > 0, '已有默认昵称: ' + index.data.user.nickName);
+  assert(/^v\d+\.\d+\.\d+$/.test(index.data.versionText), '首页版本号: ' + index.data.versionText);
+  assert(index.data.capsuleInset > 0, '首页右上角版本号避让胶囊: ' + index.data.capsuleInset + 'px');
+
+  console.log('[大厅] 微信登录与云端档案');
+  index.onWechatLogin();
+  assert(index.data.loggingIn === true, '进入登录中状态');
+  await wait(40);
+  assert(index.data.user.loggedIn === true, '登录成功');
+  assert(index.data.user.typeLabel === '微信已登录', '登录类型: ' + index.data.user.typeLabel);
+  assert(index.data.user.cloudSynced === true, '云端档案已同步');
+  assert(calls.indexOf('login') !== -1, '调用了 wx.login');
+  assert(fakeCloud.state.profiles.length === 1, '云端 player_profiles 已创建档案');
+  assert(fakeCloud.state.profiles[0].invite_code === index.data.user.inviteCode, '云端邀请码与本机一致');
+  assert(fakeCloud.state.profiles[0].owner_id === 'cloud_uid_1', '档案归属云端登录用户');
+  index.onChooseAvatar({ detail: { avatarUrl: 'wxfile://tmp_avatar' } });
+  await wait(20);
+  assert(index.data.user.avatarUrl === '/saved/avatar.png', '头像已转存并更新');
+  index.onNicknameBlur({ detail: { value: '淮安小牌王' } });
+  await wait(20);
+  assert(index.data.user.nickName === '淮安小牌王', '昵称已更新');
+  assert(fakeCloud.state.profiles[0].nick_name === '淮安小牌王', '昵称已同步到云端');
+
+  console.log('[大厅] 分享邀请');
+  const share = index.onShareAppMessage();
+  await wait(20);
+  assert(share.title.indexOf('淮安小牌王') !== -1, '分享标题带昵称: ' + share.title);
+  assert(share.path.indexOf('/pages/index/index?invite=') === 0, '分享路径带邀请参数: ' + share.path);
+  assert(share.path.indexOf('from=' + encodeURIComponent('淮安小牌王')) !== -1, 'from 参数已编码');
+  assert(index.data.shareCount === 1, '邀请次数 +1');
+  assert(fakeCloud.state.profiles[0].share_count === 1, '分享次数已累计到云端档案');
+  const timeline = index.onShareTimeline();
+  await wait(20);
+  assert(timeline.query.indexOf('invite=') === 0, '朋友圈分享参数: ' + timeline.query);
+  assert(fakeCloud.state.profiles[0].share_count === 2, '朋友圈分享也累计到云端');
+
+  const codeBefore = index.data.user.inviteCode;
+  index.onCopyInviteCode();
+  assert(calls.some((c) => c === 'clipboard:' + codeBefore), '复制邀请码');
+
+  console.log('[大厅] 好友应邀流程');
+  appInstance.captureInvite({ query: { invite: 'ABC234', from: encodeURIComponent('老周'), scene: 'lobby' } });
+  index.onShow();
+  await wait(30);
+  assert(index.data.inviteBanner.show === true, '弹出应邀横幅');
+  assert(index.data.inviteBanner.from === '老周', '横幅显示邀请人: ' + index.data.inviteBanner.from);
+  index.onInviteAccept();
+  await wait(30);
+  assert(index.data.inviteBanner.show === false, '应邀后横幅关闭');
+  assert(calls.indexOf('navigateTo:/pages/game/game') !== -1, '应邀后进入牌桌');
+  assert(index.data.inviteLog.length >= 1 && index.data.inviteLog[0].from === '老周', '应邀记录写入列表');
+  assert(fakeCloud.state.accepts.length === 1, '应邀记录写入云端 invite_accepts');
+  assert(
+    fakeCloud.state.accepts[0].invite_code === 'ABC234' &&
+      fakeCloud.state.accepts[0].inviter_name === '老周' &&
+      fakeCloud.state.accepts[0].accepter_name === '淮安小牌王',
+    '云端应邀记录字段正确'
+  );
+  index.onShow();
+  await wait(30);
+  assert(index.data.inviteBanner.show === false, '同一邀请不会再次弹出');
+  assert(index.data.inviteLog.some((i) => i.from === '老周'), '合并后仍保留本机应邀记录');
+
+  console.log('[牌桌] 加载与受邀标识');
+  require(path.join(MP, 'pages/game/game.js'));
+  const game = instantiate(pageCfg);
+  game.onLoad({});
+  assert(game.data.ready === true, '牌桌已就绪');
+  assert(game.data.invitedBy === '老周', '牌桌显示受邀来源: ' + game.data.invitedBy);
+  assert(game.data.columns.length > 0, '手牌已渲染: ' + game.data.columns.length + ' 列');
+  assert(game.data.myName === '淮安小牌王', '牌桌玩家昵称来自登录档案: ' + game.data.myName);
+  const gameShare = game.onShareAppMessage();
+  await wait(20);
+  assert(gameShare.path.indexOf('/pages/index/index?invite=') === 0, '牌桌分享路径: ' + gameShare.path);
+  assert(gameShare.title.indexOf('淮安小牌王') !== -1, '牌桌分享标题: ' + gameShare.title);
+  const gameTimeline = game.onShareTimeline();
+  await wait(20);
+  assert(gameTimeline.query.indexOf('invite=') === 0, '牌桌朋友圈分享参数');
+  assert(fakeCloud.state.profiles[0].share_count === 4, '牌桌分享次数同步云端（累计 4 次）');
+  // 战绩保存：本机 + 云端
+  game.recordStats({ lastRoundResult: { winningTeam: 'red', matchWinner: null } });
+  await wait(20);
+  assert(fakeCloud.state.profiles[0].rounds === 1 && fakeCloud.state.profiles[0].wins === 1, '战绩已同步到云端档案');
+
+  console.log('[牌桌] 横屏自适应（全屏）');
+  assert(game.data.isLandscape === false, '初始为竖屏布局（模拟器默认）');
+  assert(/rpx/.test(game.data.columns[0].style), '竖屏手牌使用 rpx 布局');
+  assert(game.data.hudStyle.indexOf('padding-top:') !== -1, 'HUD 已按状态栏/胶囊计算顶部安全间距');
+  mockWindow.windowWidth = 844;
+  mockWindow.windowHeight = 390;
+  mockWindow.statusBarHeight = 0;
+  game.onResize({ size: { windowWidth: 844, windowHeight: 390 } });
+  assert(game.data.isLandscape === true, '横屏后切换为横屏布局');
+  assert(/px/.test(game.data.columns[0].style), '横屏手牌使用 px 布局: ' + game.data.columns[0].style);
+  assert(/px$/.test(game.data.columns[0].cards[0].rankFont), '横屏牌面字号为 px: ' + game.data.columns[0].cards[0].rankFont);
+  assert(game.data.hudStyle.indexOf('padding-right:') !== -1, '横屏 HUD 右侧避开胶囊按钮');
+  const colWidth = Number(String(game.data.columns[0].style).match(/width:([\d.]+)px/)[1]);
+  assert(colWidth > 20 && colWidth < 60, '横屏单列宽度适配: ' + colWidth + 'px');
+
+  console.log('[牌桌] 出牌倒计时与超时自动托管');
+  const eng = game._engine;
+  eng.clearBotTimer();
+  eng.room.phase = 'playing';
+  eng.room.finishOrder = [];
+  eng.room.tribute = null;
+  eng.room.lastRoundResult = null;
+  eng.room.lastCombo = null;
+  eng.room.lastComboSeat = null;
+  eng.room.passCountSinceLastPlay = 0;
+  eng.room.trickLeader = 0;
+  eng.room.currentTurn = 0;
+  eng.room.seats[0].isManaged = false;
+  eng.broadcast();
+  assert(game.data.isMyTurn === true, '轮到真人出牌');
+  assert(game.data.turnTimerOn === true, '开始出牌倒计时');
+  assert(game.data.turnSec === 30, '倒计时初始 30 秒: ' + game.data.turnSec);
+  assert(game.data.seatClocks.bottom && game.data.seatClocks.bottom.sec === 30, '己方座位倒计时同步显示');
+  game._turnDeadline = Date.now() - 1;
+  game.tickTurnCountdown();
+  assert(game.data.isManaged === true, '超时后自动切换到 AI 托管');
+  assert(game.data.turnTimerOn === false, '超时后倒计时关闭');
+  assert(String(game.data.notice).indexOf('托管') !== -1, '提示已自动切换托管: ' + game.data.notice);
+  assert(eng.room.seats[0].isManaged === true, '引擎座位已托管');
+  game.onToggleManaged();
+  assert(game.data.isManaged === false, '可手动取消托管');
+  assert(game.data.turnTimerOn === true && game.data.turnSec === 30, '取消托管后重新开始 30 秒倒计时');
+
+  // 轮到其他玩家时，对应座位也会显示倒计时表盘
+  eng.room.currentTurn = 1;
+  eng.broadcast();
+  assert(game.data.seatClocks.right && game.data.seatClocks.right.show === true && game.data.seatClocks.right.sec === 30, '下家 AI 座位显示倒计时表盘');
+  eng.room.currentTurn = 2;
+  eng.broadcast();
+  assert(game.data.seatClocks.top && game.data.seatClocks.top.show === true, '对家 AI 座位显示倒计时表盘');
+  eng.room.currentTurn = 3;
+  eng.broadcast();
+  assert(game.data.seatClocks.left && game.data.seatClocks.left.show === true, '上家 AI 座位显示倒计时表盘');
+
+  // 女声风格切换
+  game.onPickVoicePack({ currentTarget: { dataset: { pack: 'dongbei' } } });
+  assert(game.data.voicePack === 'dongbei' && game.data.voicePackName === '俏皮东北', '牌桌内可切换方言女声: ' + game.data.voicePackName);
+  game.onPickVoicePack({ currentTarget: { dataset: { pack: 'sweet' } } });
+  assert(game.data.voicePack === 'sweet', '切回甜美少女语音包');
+
+  game.onUnload();
+
+  console.log('[分享直达] 直接点开牌桌分享卡片');
+  const invited2 = game.resolveInvitedBy({ invite: 'ZZZ789', from: encodeURIComponent('小李') });
+  assert(invited2 === '小李', '解析直接进入的邀请人: ' + invited2);
+
+  console.log('[退出登录]');
+  index.onLogout();
+  await wait(20);
+  assert(index.data.user.loggedIn === false, '退出后回到游客身份');
+  assert(index.data.user.inviteCode === codeBefore, '退出登录不更换邀请码');
+  assert(fakeCloud.state.session === null, '云端会话已清除');
+
+  console.log('[登录失败路径]');
+  fakeCloud.state.rejectLogin = true;
+  index.onWechatLogin();
+  await wait(40);
+  assert(index.data.user.loggedIn === false, '登录失败不会产生登录态');
+  assert(index.data.cloudNotice.indexOf('未授权') !== -1, '登录失败提示云端返回原因: ' + index.data.cloudNotice);
+
+  if (process.exitCode) {
+    console.log('冒烟测试存在失败项');
+  } else {
+    console.log('冒烟测试全部通过');
+  }
+})();

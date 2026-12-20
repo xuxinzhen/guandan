@@ -2091,6 +2091,32 @@ page {
   text-align: center;
 }
 
+.result-ready {
+  margin-top: 14rpx;
+  padding: 10rpx 14rpx;
+  border-radius: 12rpx;
+  background: rgba(6, 32, 24, 0.55);
+  border: 2rpx solid rgba(120, 220, 170, 0.32);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  font-size: 22rpx;
+  line-height: 1.4;
+  color: #d1fae5;
+}
+
+.result-ready-who {
+  flex-shrink: 0;
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+  background: rgba(52, 211, 153, 0.2);
+  border: 2rpx solid rgba(52, 211, 153, 0.5);
+  font-size: 20rpx;
+  font-weight: 700;
+  color: #a7f3d0;
+}
+
 .result-actions {
   margin-top: 24rpx;
   display: flex;
@@ -3562,6 +3588,21 @@ page {
   border-radius: 8px;
   border-width: 1px;
   font-size: 11px;
+}
+
+.game.is-landscape .result-ready {
+  margin-top: 5px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border-width: 1px;
+  gap: 6px;
+  font-size: 10px;
+}
+
+.game.is-landscape .result-ready-who {
+  padding: 1px 7px;
+  border-width: 1px;
+  font-size: 9px;
 }
 
 .game.is-landscape .result-actions {

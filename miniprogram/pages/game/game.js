@@ -64,7 +64,23 @@ function readMatchOptions() {
   const enableTribute = tributeRaw !== false && tributeRaw !== '0';
   const seatRaw = Number(readStorage('guandan_my_seat', 0));
   const humanSeat = seatRaw === 1 || seatRaw === 2 || seatRaw === 3 ? seatRaw : 0;
-  return { playerName: name, difficulty, startingLevel, enableTribute, humanSeat, avatar };
+  const ruleRaw = readStorage('guandan_rule_settings', null);
+  const rule = ruleRaw && typeof ruleRaw === 'object' ? ruleRaw : {};
+  const winRule = ['pass6', 'pass10', 'passA', 'passA2'].indexOf(rule.winRule) !== -1 ? rule.winRule : 'passA';
+  const doubleDownDelta = Number(rule.doubleDownDelta) === 4 ? 4 : 3;
+  const turnRaw = Number(rule.turnSeconds);
+  const turnSeconds = turnRaw === 0 || turnRaw === 15 || turnRaw === 30 ? turnRaw : 30;
+  return {
+    playerName: name,
+    difficulty,
+    startingLevel,
+    enableTribute,
+    humanSeat,
+    avatar,
+    winRule,
+    doubleDownDelta,
+    turnSeconds,
+  };
 }
 
 function readStats() {
@@ -126,6 +142,9 @@ Page({
     showLevelIntro: false,
     levelIntroLabel: '',
     roundResult: null,
+    myReady: false,
+    readyCount: 0,
+    readyTotal: 0,
     confirmModal: '',
     audioPanelOpen: false,
     bgmOn: true,
@@ -419,6 +438,9 @@ Page({
         difficulty: settings.difficulty,
         startingLevel: settings.startingLevel,
         enableTribute: settings.enableTribute,
+        winRule: settings.winRule,
+        doubleDownDelta: settings.doubleDownDelta,
+        turnSeconds: settings.turnSeconds,
         network: true,
         onViews: (views) => this.onEngineViews(views),
       },
@@ -727,7 +749,17 @@ Page({
     return room
       .sendAction(this._roomId, this._mySeat, kind, payload || {})
       .then((res) => {
-        if (res && res.ok) return true;
+        if (res && res.ok) {
+          // 准备/取消准备是幂等的切换操作，提交成功后立即解锁，方便连续切换
+          if (kind === 'ready') {
+            this._sendingAction = false;
+            if (this._sendUnlockTimer) {
+              clearTimeout(this._sendUnlockTimer);
+              this._sendUnlockTimer = null;
+            }
+          }
+          return true;
+        }
         this._sendingAction = false;
         if (this._sendUnlockTimer) {
           clearTimeout(this._sendUnlockTimer);
@@ -967,14 +999,25 @@ Page({
     return clocks;
   },
 
+  /** 本桌出牌倒计时上限（秒）：房间规则可选 15s / 30s / 0（不限时、不自动托管） */
+  turnLimitOf(state) {
+    const st = state || this._state;
+    const settings = st && st.settings ? st.settings : {};
+    const raw = Number(settings.turnSeconds);
+    if (raw === 0 || raw === 15 || raw === 30) return raw;
+    return TURN_TIME_LIMIT_SEC;
+  },
+
   syncTurnCountdown(state, isMyTurn, isManaged) {
     const turnSeat = state.currentTurn;
     const seatObj =
       turnSeat === 0 || turnSeat === 1 || turnSeat === 2 || turnSeat === 3
         ? state.seats[turnSeat]
         : null;
+    const limit = this.turnLimitOf(state);
     const active = Boolean(
-      state.phase === 'playing' &&
+      limit > 0 &&
+        state.phase === 'playing' &&
         seatObj &&
         seatObj.finishedOrder === null &&
         !(isMyTurn && isManaged) &&
@@ -1006,17 +1049,18 @@ Page({
 
   startTurnCountdown(key, turnSeat, isHumanActive) {
     this.stopTurnCountdown();
+    const limit = this.turnLimitOf(this._state) || TURN_TIME_LIMIT_SEC;
     this._turnTimerOn = true;
     this._turnKey = key;
     this._turnSeat = turnSeat;
     this._turnIsHuman = Boolean(isHumanActive);
-    this._turnDeadline = Date.now() + TURN_TIME_LIMIT_SEC * 1000;
+    this._turnDeadline = Date.now() + limit * 1000;
     this._lastUrgentTickSec = 0;
     this.setData({
       turnTimerOn: Boolean(isHumanActive),
-      turnSec: isHumanActive ? TURN_TIME_LIMIT_SEC : 0,
+      turnSec: isHumanActive ? limit : 0,
       turnHurry: false,
-      seatClocks: this.buildSeatClocks(turnSeat, TURN_TIME_LIMIT_SEC, false),
+      seatClocks: this.buildSeatClocks(turnSeat, limit, false),
     });
     this._turnCountdownTimer = setInterval(() => {
       this.tickTurnCountdown();
@@ -1127,7 +1171,8 @@ Page({
       .catch(() => {});
     return {
       title,
-      path: invite.buildSharePath('/pages/index/index', profile, 'game', shareCode),
+      // 联机牌桌邀请走新的「好友同玩」规则页：好友点开卡片自动入座房间
+      path: invite.buildSharePath(shareCode ? '/pages/rule/rule' : '/pages/index/index', profile, 'game', shareCode),
     };
   },
 
@@ -1708,6 +1753,33 @@ Page({
 
     const showResult =
       (state.phase === 'round_over' || state.phase === 'match_over') && state.lastRoundResult;
+    const online = Boolean(this.data.onlineMode);
+    const humanSeats = Array.isArray(state.humanSeats) ? state.humanSeats : [];
+    const readySeats = state.readySeats && typeof state.readySeats === 'object' ? state.readySeats : {};
+    const mySeatNo = mySeat !== null ? mySeat : 0;
+    const readyTotal = online ? humanSeats.length : 0;
+    const readyCount = online ? humanSeats.filter((s) => Boolean(readySeats[s])).length : 0;
+    const myReady = Boolean(online && showResult && readySeats[mySeatNo]);
+    let roundResultVm = showResult ? view.buildRoundResultVM(state) : null;
+    if (roundResultVm && online) {
+      roundResultVm.isReady = myReady;
+      roundResultVm.readyAll = readyTotal > 0 && readyCount >= readyTotal;
+      if (roundResultVm.readyAll) {
+        roundResultVm.btnLabel = '全员已准备 · 即将开局';
+        roundResultVm.readyText = '所有人都已准备，马上进入下一局…';
+      } else {
+        roundResultVm.btnLabel = myReady
+          ? `已准备 ${readyCount}/${readyTotal} · 等牌友`
+          : state.phase === 'match_over'
+            ? '准备再战'
+            : '准备下一局';
+        roundResultVm.readyText = myReady
+          ? `已准备 ${readyCount}/${readyTotal} 人，其他人准备后自动开始下一局`
+          : readyCount > 0
+            ? `已有 ${readyCount}/${readyTotal} 人准备，点击「${roundResultVm.btnLabel}」准备下一局`
+            : '点击准备下一局，全部牌友准备后自动开局（空位由 AI 自动补位）';
+      }
+    }
 
     const counterItems = view.buildCounterItems(state.remainingRankCounts, levelRank);
 
@@ -1763,7 +1835,10 @@ Page({
         message: state.tribute ? state.tribute.message : '',
       },
       counterItems,
-      roundResult: showResult ? view.buildRoundResultVM(state) : null,
+      myReady,
+      readyCount,
+      readyTotal,
+      roundResult: roundResultVm,
       myName: bottomSeat.name,
       myAvatar: (bottomSeat.avatar || this._localAvatar || ''),
       myCount: bottomSeat.cardCount,
@@ -2157,10 +2232,36 @@ Page({
   onNextRound() {
     soundEngine.unlockAudio();
     soundEngine.playButtonTap();
-    if (this.isGuestMode()) {
-      this.sendOnlineAction('next', {}).then((ok) => {
-        if (ok) this.showNotice('已请求房主开始下一局…', 1600);
-      });
+    // 联机牌桌：一局结束后留在房间内，点「准备」切换准备状态，所有真人（含房主）都准备好后自动开下一局
+    if (this.data.onlineMode) {
+      const state = this._state;
+      const phase = state && state.phase;
+      if (phase !== 'round_over' && phase !== 'match_over') return;
+      const readySeats = (state && state.readySeats) || {};
+      const mySeatNo = this._mySeat !== undefined ? this._mySeat : state.mySeat;
+      const nextReady = !readySeats[mySeatNo];
+      if (this.isGuestMode()) {
+        this.sendOnlineAction('ready', { ready: nextReady }).then((ok) => {
+          if (!ok) return;
+          // 本地先行更新准备状态，避免下一次状态轮询前连点按钮又发出相同的 ready 值
+          const cur = this._state;
+          if (cur && cur.readySeats && cur.readySeats[mySeatNo] !== nextReady) {
+            cur.readySeats[mySeatNo] = nextReady;
+            this.refreshView();
+          }
+          this.showNotice(nextReady ? '已准备，全员准备后自动开始下一局' : '已取消准备', 1800);
+        });
+        return;
+      }
+      if (!this._engine) return;
+      const res = this._engine.setReady(nextReady, mySeatNo);
+      if (!res || !res.ok) {
+        this.showNotice((res && res.error) || '操作失败，请重试');
+        return;
+      }
+      if (nextReady) {
+        this.showNotice(res.allReady ? '全员已准备，即将开始下一局' : '已准备，等待其他牌友准备', 1800);
+      }
       return;
     }
     if (!this._engine) return;
@@ -2211,7 +2312,8 @@ Page({
     }
     wx.navigateBack({
       fail: () => {
-        wx.reLaunch({ url: '/pages/index/index' });
+        // 新的「好友同玩」流程：规则页 → 房间页 → 牌桌页均用 redirectTo，返回时直接回规则页
+        wx.reLaunch({ url: '/pages/rule/rule' });
       },
     });
   },

@@ -1,0 +1,169 @@
+<!-- 座位模板 -->
+<template name="seatTpl">
+  <view
+    class="seat seat-{{slot}} {{occupied ? '' : 'seat-ai'}}"
+    data-seat="{{seatIndex}}"
+    data-bot="{{isBot ? '1' : '0'}}"
+    data-role="{{role}}"
+    bindtap="onSeatTap"
+  >
+    <view class="seat-role seat-role-{{roleClass}}">{{role}}</view>
+    <view class="seat-avatar {{occupied ? 'seat-avatar-human' : 'seat-avatar-ai'}}">
+      <image class="seat-avatar-img" wx:if="{{avatar}}" src="{{avatar}}" mode="aspectFill" />
+      <text class="seat-avatar-glyph" wx:else>{{initial}}</text>
+      <text class="seat-host" wx:if="{{isHost}}">房</text>
+    </view>
+    <view class="seat-info">
+      <text class="seat-name">{{name}}</text>
+      <text class="seat-status seat-status-{{statusClass}}">{{statusLabel}}</text>
+    </view>
+    <view class="seat-sit" wx:if="{{!occupied}}">
+      <text class="seat-sit-text">坐下</text>
+    </view>
+  </view>
+</template>
+
+<view class="room-page {{panelOpen ? 'room-page-panel' : ''}}" style="padding-bottom:{{safeBottom}}px;">
+  <view class="room-felt"></view>
+  <view class="room-oval"></view>
+
+  <!-- 左上：更多 / 目标 -->
+  <view class="room-tl" style="top:{{navTop}}px;">
+    <view class="tl-btn" bindtap="onToggleMore">
+      <text class="tl-sym">☰</text>
+      <text class="tl-text">更多</text>
+    </view>
+    <view class="tl-goal">
+      <text class="tl-goal-cap">目标</text>
+      <text class="tl-goal-val">{{goalLabel}}</text>
+    </view>
+  </view>
+
+  <!-- 右上：观战 / 站起 / 规则 / 对局 -->
+  <view class="room-tr" style="top:{{navTop}}px;right:{{capsuleInset}}px;">
+    <view class="tr-item" bindtap="onWatch">
+      <text class="tr-sym">◎</text>
+      <text class="tr-text">观战</text>
+    </view>
+    <view class="tr-item" bindtap="onStandUp">
+      <text class="tr-sym">↥</text>
+      <text class="tr-text">站起</text>
+    </view>
+    <view class="tr-item" bindtap="onOpenRules">
+      <text class="tr-sym">☰</text>
+      <text class="tr-text">规则</text>
+    </view>
+    <view class="tr-item" bindtap="onOpenInfo">
+      <text class="tr-sym">▤</text>
+      <text class="tr-text">对局</text>
+    </view>
+  </view>
+
+  <!-- 牌桌主区 -->
+  <view class="room-main">
+    <template is="seatTpl" data="{{...seatLeft}}" />
+    <template is="seatTpl" data="{{...seatTop}}" />
+    <template is="seatTpl" data="{{...seatRight}}" />
+
+    <!-- 中央：标题 / 摘要 / 按钮 -->
+    <view class="room-center">
+      <view class="center-logo">
+        <text class="logo-main">掼蛋</text>
+        <text class="logo-sub">牌社 · 好友同玩</text>
+      </view>
+      <view class="center-summary">
+        <text class="summary-text">{{summaryText}}</text>
+        <text class="summary-room font-mono-num">房间号：{{roomCode}}</text>
+      </view>
+      <view class="center-actions">
+        <button class="invite-btn" open-type="share" hover-class="invite-btn-hover">邀请好友</button>
+        <view class="primary-btn {{primaryReady ? 'primary-btn-ready' : ''}} {{busy ? 'primary-btn-busy' : ''}}" bindtap="onPrimary">{{primaryLabel}}</view>
+      </view>
+      <text class="center-sub">{{primarySub}}</text>
+      <text class="center-safe">私人房仅供娱乐，请勿做他用</text>
+    </view>
+  </view>
+
+  <!-- 底部：自己 / 同花顺 / 理牌 -->
+  <view class="room-dock">
+    <view class="dock-me">
+      <view class="me-avatar">
+        <image class="me-avatar-img" wx:if="{{me.avatar}}" src="{{me.avatar}}" mode="aspectFill" />
+        <text class="me-avatar-glyph" wx:else>{{me.initial}}</text>
+        <text class="me-host" wx:if="{{me.isHost}}">房</text>
+      </view>
+      <view class="me-info">
+        <view class="me-name-row">
+          <text class="me-name">{{me.name}}</text>
+          <text class="me-tag">我</text>
+        </view>
+        <view class="me-score-row">
+          <text class="me-score-cap">分</text>
+          <text class="me-score-num font-mono-num">0</text>
+          <text class="me-score-cap">倍</text>
+          <text class="me-score-num font-mono-num">0</text>
+        </view>
+      </view>
+    </view>
+    <view class="dock-mid">
+      <text class="dock-sf-text">同花顺</text>
+      <text class="dock-sf-suits">
+        <text class="suit-red">♠</text>
+        <text class="suit-red">♥</text>
+        <text class="suit-dark">♣</text>
+        <text class="suit-dark">♦</text>
+      </text>
+    </view>
+    <view class="dock-sort">
+      <text class="dock-sort-text">理牌</text>
+    </view>
+  </view>
+
+  <!-- 右侧邀请面板 -->
+  <view class="room-panel {{panelOpen ? '' : 'room-panel-collapsed'}}">
+    <view class="panel-toggle" bindtap="onTogglePanel">{{panelOpen ? '›' : '‹'}}</view>
+    <view class="panel-inner" wx:if="{{panelOpen}}">
+      <invite-panel room-code="{{roomCode}}" />
+    </view>
+  </view>
+
+  <!-- 更多菜单 -->
+  <view class="more-mask" wx:if="{{moreOpen}}" bindtap="onCloseMore">
+    <view class="more-menu" catchtap="noop">
+      <view class="more-item" bindtap="onMoreAudio">
+        <text class="more-sym">♪</text>
+        <text class="more-text">音乐 / 音效 / 音色</text>
+      </view>
+      <view class="more-item" bindtap="onMoreRules">
+        <text class="more-sym">☰</text>
+        <text class="more-text">规则速查</text>
+      </view>
+      <view class="more-item more-item-danger" bindtap="onMoreExit">
+        <text class="more-sym">↥</text>
+        <text class="more-text">{{isHost ? '解散房间' : '离开房间'}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 对局信息 -->
+  <view class="mask" wx:if="{{infoOpen}}" bindtap="onCloseInfo">
+    <view class="info-card" catchtap="noop">
+      <text class="info-title">对局信息 · {{hostName}} 的房间</text>
+      <text class="info-line">房间号 {{roomCode}} · 当前 {{humanCount}} 位真人已入座，其余位置由 AI 自动补位</text>
+      <text class="info-line" wx:for="{{ruleLines}}" wx:key="*this">{{item}}</text>
+      <view class="info-actions">
+        <view class="info-btn" bindtap="onCloseInfo">关闭</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 同步遮罩 -->
+  <view class="loading-mask" wx:if="{{loading}}">
+    <view class="loading-card">
+      <text class="loading-title">正在进入房间…</text>
+      <text class="loading-desc">同步座位与牌桌设置</text>
+    </view>
+  </view>
+
+  <audio-panel open="{{audioPanelOpen}}" bind:close="onCloseAudio" />
+</view>

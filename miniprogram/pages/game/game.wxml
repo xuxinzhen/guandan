@@ -342,8 +342,12 @@
           </view>
         </view>
         <view class="result-match" wx:if="{{roundResult.matchNote}}">{{roundResult.matchNote}}</view>
+        <view class="result-ready" wx:if="{{roundResult.readyText}}">
+          <text>{{roundResult.readyText}}</text>
+          <text class="result-ready-who">{{roundResult.readyAll ? '全员已准备' : (myReady ? '我已准备' : '待准备')}}</text>
+        </view>
         <view class="result-actions">
-          <view class="pill pill-amber result-btn-main" bindtap="onNextRound">{{roundResult.btnLabel}}</view>
+          <view class="pill {{roundResult.isReady ? 'pill-disabled result-btn-main' : 'pill-amber result-btn-main'}}" bindtap="onNextRound">{{roundResult.btnLabel}}</view>
           <view class="result-sub-actions">
             <button class="pill pill-share result-sub-btn" open-type="share">分享战绩</button>
             <view class="pill pill-ghost result-sub-btn" bindtap="onRequestExit">返回大厅</view>

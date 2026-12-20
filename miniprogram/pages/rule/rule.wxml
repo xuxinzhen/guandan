@@ -1,0 +1,173 @@
+<view class="rule-page" style="padding-bottom:{{safeBottom}}px;">
+  <view class="rule-bg"></view>
+
+  <!-- 顶栏 -->
+  <view class="rule-top" style="padding-top:{{navTop}}px;padding-right:{{capsuleInset}}px;">
+    <view class="top-brand">
+      <view class="top-seal">掼</view>
+      <text class="top-title">好友同玩</text>
+      <text class="top-sub">私人房仅供娱乐，请勿做他用</text>
+    </view>
+    <view class="top-actions">
+      <view class="top-btn" bindtap="onOpenDetail">详情</view>
+      <view class="top-btn top-btn-strong" bindtap="onOpenJoin">加入房间</view>
+      <view class="top-btn top-btn-recent" wx:if="{{recentRoom}}" bindtap="onRejoinRecent">回到刚才牌桌 {{recentRoom.code}}</view>
+      <view class="top-sound" bindtap="onOpenAudio">♪</view>
+    </view>
+  </view>
+
+  <!-- 主体：左分类 / 中规则 / 右邀请 -->
+  <view class="rule-body">
+    <view class="side-col">
+      <view class="side-tabs">
+        <view class="side-tab side-tab-on" data-key="classic" bindtap="onPickCategory">经典</view>
+        <view class="side-tab" data-key="fu" bindtap="onPickCategory">复式</view>
+        <view class="side-tab" data-key="zhuan" bindtap="onPickCategory">转蛋</view>
+        <view class="side-tab" data-key="three" bindtap="onPickCategory">三人</view>
+      </view>
+      <view class="side-stats" bindtap="onOpenStats">
+        <view class="side-medal">战</view>
+        <text class="side-stats-text">我的战绩</text>
+      </view>
+    </view>
+
+    <view class="rules-card">
+      <scroll-view scroll-y class="rules-scroll">
+        <view class="r-row" wx:for="{{groups}}" wx:key="key" wx:for-item="group">
+          <text class="r-label">{{group.label}}</text>
+          <view class="r-opts">
+            <view
+              wx:for="{{group.options}}"
+              wx:key="value"
+              wx:for-item="opt"
+              class="r-opt {{opt.on ? 'r-opt-on' : ''}} {{opt.disabled ? 'r-opt-off' : ''}}"
+              data-key="{{group.key}}"
+              data-value="{{opt.value}}"
+              bindtap="onPickRule"
+            >
+              <view class="r-dot {{opt.on ? 'r-dot-on' : ''}}"></view>
+              <text class="r-opt-text">{{opt.label}}</text>
+              <text class="r-opt-tag" wx:if="{{opt.disabled}}">待开放</text>
+            </view>
+          </view>
+        </view>
+        <view class="r-summary">
+          <text class="r-summary-cap">当前：</text>
+          <text class="r-summary-text">{{selectionSummary}}</text>
+        </view>
+      </scroll-view>
+      <view class="rules-foot">
+        <view class="create-btn {{roomBusy ? 'create-btn-busy' : ''}}" bindtap="onCreateRoom">
+          {{roomBusy ? '正在创建房间…' : '创建房间'}}
+        </view>
+        <text class="create-hint">空位默认由 AI 牌友补位 · 好友点开邀请卡片自动入座</text>
+      </view>
+    </view>
+
+    <view class="panel-col {{panelOpen ? '' : 'panel-col-collapsed'}}">
+      <view class="panel-toggle" bindtap="onTogglePanel">{{panelOpen ? '›' : '‹'}}</view>
+      <view class="panel-inner" wx:if="{{panelOpen}}">
+        <invite-panel />
+      </view>
+    </view>
+  </view>
+
+  <!-- 版本 -->
+  <text class="rule-version">{{versionText}}</text>
+
+  <!-- 加入房间 -->
+  <view class="mask" wx:if="{{joinDialog}}" bindtap="onCloseJoin">
+    <view class="dialog" catchtap="noop">
+      <text class="dialog-title">加入房间</text>
+      <text class="dialog-desc">输入房主分享的房间号（字母数字），加入后自动入座</text>
+      <input
+        class="join-input font-mono-num"
+        value="{{joinCode}}"
+        maxlength="8"
+        placeholder="请输入房间号"
+        placeholder-class="join-ph"
+        confirm-type="done"
+        bindinput="onJoinCodeInput"
+        bindconfirm="onConfirmJoin"
+      />
+      <view class="dialog-actions">
+        <view class="dialog-btn dialog-btn-ghost" bindtap="onCloseJoin">取消</view>
+        <view class="dialog-btn dialog-btn-gold" bindtap="onConfirmJoin">{{joinBusy ? '加入中…' : '加入'}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 应邀入座 -->
+  <view class="mask" wx:if="{{invitePrompt}}">
+    <view class="dialog">
+      <text class="dialog-title">好友「{{invitePrompt.from}}」邀你入座</text>
+      <text class="dialog-desc">牌桌号 {{invitePrompt.room}} · 入座后空位由 AI 自动补位</text>
+      <text class="dialog-error" wx:if="{{invitePrompt.error}}">{{invitePrompt.error}}</text>
+      <view class="dialog-actions">
+        <view class="dialog-btn dialog-btn-ghost" bindtap="onInviteDismiss">先看看</view>
+        <view class="dialog-btn dialog-btn-gold" bindtap="onInviteRetry">{{invitePrompt.busy ? '正在入座…' : '立即入座'}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 登录 -->
+  <view class="mask" wx:if="{{loginDialog.show}}" bindtap="onLoginCancel">
+    <view class="dialog" catchtap="noop">
+      <text class="dialog-title">微信一键登录</text>
+      <text class="dialog-desc">{{loginDialog.text}}</text>
+      <view class="dialog-actions">
+        <view class="dialog-btn dialog-btn-ghost" bindtap="onLoginCancel">暂不登录</view>
+        <view class="dialog-btn dialog-btn-gold" bindtap="onWechatLogin">{{loginDialog.busy ? '登录中…' : '微信一键登录'}}</view>
+      </view>
+      <text class="dialog-link" wx:if="{{loginDialog.allowGuest}}" bindtap="onGuestLocal">游客单机试玩（3 个 AI 陪打）›</text>
+    </view>
+  </view>
+
+  <!-- 我的战绩 -->
+  <view class="mask" wx:if="{{statsDialog}}" bindtap="onCloseStats">
+    <view class="dialog" catchtap="noop">
+      <text class="dialog-title">{{user.nickName}} 的战绩</text>
+      <view class="stat-grid">
+        <view class="stat-cell">
+          <text class="stat-num">{{stats.rounds}}</text>
+          <text class="stat-cap">累计局数</text>
+        </view>
+        <view class="stat-cell">
+          <text class="stat-num">{{stats.wins}}</text>
+          <text class="stat-cap">胜局</text>
+        </view>
+        <view class="stat-cell">
+          <text class="stat-num">{{winRate}}%</text>
+          <text class="stat-cap">胜率</text>
+        </view>
+        <view class="stat-cell">
+          <text class="stat-num">{{stats.matchWins}}</text>
+          <text class="stat-cap">过A整场胜</text>
+        </view>
+      </view>
+      <view class="dialog-actions">
+        <view class="dialog-btn dialog-btn-gold" bindtap="onCloseStats">关闭</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 详情 -->
+  <view class="mask" wx:if="{{detailDialog}}" bindtap="onCloseDetail">
+    <view class="dialog dialog-wide" catchtap="noop">
+      <text class="dialog-title">好友同玩 · 规则详情</text>
+      <text class="detail-line">当前设置：{{selectionSummary}}</text>
+      <text class="detail-line">· 经典掼蛋：两副牌 108 张，四人两两组队，对家是队友，从 2 打到目标级牌。</text>
+      <text class="detail-line">· 过6 / 过10 / 过A：打级一方在目标级牌赢下单下或双下即可通关；过A翻山连续 3 把未过 A 退回 2。</text>
+      <text class="detail-line">· 进贡：双下时败方向胜方进贡最大牌（红桃级牌除外），抗贡成功则免进贡。</text>
+      <text class="detail-line">· 出牌时间：15s / 30s 超时自动进入 AI 托管；「无托管」不限时也不自动托管。</text>
+      <text class="detail-line">· 观战 / 不洗牌 / AI 精选牌局 / 翻倍玩法暂未开放，选项中已标注「待开放」。</text>
+      <text class="detail-line">· 创建房间后，空位默认由 AI 牌友补位；好友点开邀请卡片直接入座，打完一局后全员点准备即可继续下一局。</text>
+      <view class="dialog-actions">
+        <view class="dialog-btn dialog-btn-ghost" bindtap="onGoRules">完整规则速查</view>
+        <view class="dialog-btn dialog-btn-gold" bindtap="onCloseDetail">知道了</view>
+      </view>
+    </view>
+  </view>
+
+  <audio-panel open="{{audioPanelOpen}}" bind:close="onCloseAudio" />
+</view>

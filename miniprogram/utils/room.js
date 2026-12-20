@@ -33,6 +33,21 @@ function normalizeSeat(value) {
   return n === 1 || n === 2 || n === 3 ? n : 0;
 }
 
+/** 规则页可选项（与 pages/rule 页面及引擎保持一致） */
+const WIN_RULES = ['pass6', 'pass10', 'passA', 'passA2'];
+const DOUBLE_DOWN_OPTIONS = [3, 4];
+const TURN_SECONDS_OPTIONS = [15, 30, 0];
+const SPECTATE_MODES = ['off', 'live', 'delay'];
+const DEAL_MODES = ['random', 'noShuffle', 'ai'];
+const DOUBLE_MODES = ['none', 'four', 'sf'];
+
+/** 规则「过几」对应整场通关目标级牌：过 6 / 过 10 / 过 A（翻山同为过 A） */
+function winLevelOf(winRule) {
+  if (winRule === 'pass6') return 6;
+  if (winRule === 'pass10') return 10;
+  return 14;
+}
+
 function normalizeSettings(raw) {
   const s = raw && typeof raw === 'object' ? raw : {};
   const difficulty = s.difficulty === 'easy' || s.difficulty === 'hard' ? s.difficulty : 'medium';
@@ -40,7 +55,23 @@ function normalizeSettings(raw) {
   const startingLevel = [2, 5, 10, 14].indexOf(level) !== -1 ? level : 2;
   const tributeRaw = s.enableTribute;
   const enableTribute = tributeRaw !== false && tributeRaw !== '0' && tributeRaw !== 0;
-  return { difficulty, startingLevel, enableTribute };
+  const winRule = WIN_RULES.indexOf(s.winRule) !== -1 ? s.winRule : 'passA';
+  const doubleDownDelta = Number(s.doubleDownDelta) === 4 ? 4 : 3;
+  const turnSeconds = Number(s.turnSeconds) === 15 ? 15 : Number(s.turnSeconds) === 0 ? 0 : 30;
+  const spectate = SPECTATE_MODES.indexOf(s.spectate) !== -1 ? s.spectate : 'off';
+  const dealMode = DEAL_MODES.indexOf(s.dealMode) !== -1 ? s.dealMode : 'random';
+  const doubleMode = DOUBLE_MODES.indexOf(s.doubleMode) !== -1 ? s.doubleMode : 'none';
+  return {
+    difficulty,
+    startingLevel,
+    enableTribute,
+    winRule,
+    doubleDownDelta,
+    turnSeconds,
+    spectate,
+    dealMode,
+    doubleMode,
+  };
 }
 
 function rowsOf(res) {
@@ -104,6 +135,7 @@ function normalizeSeatRow(row) {
     seatIndex: Number(row.seat_index) || 0,
     name: String(row.player_name || '牌友'),
     avatar: String(row.avatar_data || ''),
+    ready: Boolean(row.ready),
     joinedAt: String(row.joined_at || ''),
     lastSeenAt: String(row.last_seen_at || ''),
   };
@@ -487,6 +519,25 @@ async function touchSeat(roomId) {
   }
 }
 
+/** 更新自己在牌桌座位上的「准备」状态（等待开局 / 准备下一局时由房间页调用） */
+async function setSeatReady(roomId, ready) {
+  const uid = currentUid();
+  const id = Number(roomId);
+  if (!uid || !id) return { ok: false, error: '牌桌信息无效' };
+  const flag = Boolean(ready);
+  try {
+    const res = await cloud.database
+      .from('game_room_seats')
+      .update({ ready: flag, last_seen_at: nowIso() })
+      .eq('room_id', id)
+      .eq('owner_id', uid);
+    if (res && res.error) return { ok: false, error: friendly(res.error, '更新准备状态失败') };
+    return { ok: true, ready: flag, error: '' };
+  } catch (e) {
+    return { ok: false, error: friendly(e, '更新准备状态失败') };
+  }
+}
+
 /**
  * 离开牌桌。
  * - 默认删除自己的座位（等待大厅里退出，让出位置）；
@@ -783,6 +834,13 @@ module.exports = {
   PRESENCE_POLL_MS,
   HEARTBEAT_MS,
   OFFLINE_MS,
+  WIN_RULES,
+  DOUBLE_DOWN_OPTIONS,
+  TURN_SECONDS_OPTIONS,
+  SPECTATE_MODES,
+  DEAL_MODES,
+  DOUBLE_MODES,
+  winLevelOf,
   normalizeSeat,
   normalizeSettings,
   normalizeRoom,
@@ -805,6 +863,7 @@ module.exports = {
   updateMyName,
   moveSeat,
   touchSeat,
+  setSeatReady,
   leaveRoom,
   closeRoom,
   updateSettings,

@@ -1,0 +1,67 @@
+<view class="invite-panel">
+  <view class="ip-tabs">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="key"
+      class="ip-tab {{tab === item.key ? 'ip-tab-on' : ''}}"
+      data-key="{{item.key}}"
+      bind:tap="onPickTab"
+    >{{item.label}}</view>
+  </view>
+
+  <!-- 微信 -->
+  <view class="ip-body" wx:if="{{tab === 'wechat'}}">
+    <button class="ip-share" open-type="share" hover-class="ip-share-hover">
+      <text class="ip-share-icon">＋</text>
+      <text class="ip-share-text">邀请微信好友</text>
+    </button>
+    <text class="ip-tip" wx:if="{{roomCode}}">点开卡片直接进入房间 {{roomCode}} 入座</text>
+    <text class="ip-tip" wx:else>转发给好友或群聊，一起开局</text>
+    <view class="ip-list" wx:if="{{hasFriends}}">
+      <view class="ip-row" wx:for="{{friends}}" wx:key="key">
+        <view class="ip-avatar">{{item.initial}}</view>
+        <view class="ip-row-info">
+          <text class="ip-row-name">{{item.name}}</text>
+          <text class="ip-row-sub">{{item.sub}}</text>
+        </view>
+        <button class="ip-invite-btn" open-type="share" hover-class="ip-invite-btn-hover">邀请</button>
+      </view>
+    </view>
+    <view class="ip-empty" wx:else>
+      <text class="ip-empty-title">还没有牌友应邀</text>
+      <text class="ip-empty-sub">点上方按钮把卡片发给好友</text>
+    </view>
+  </view>
+
+  <!-- 好友 -->
+  <view class="ip-body" wx:elif="{{tab === 'friends'}}">
+    <view class="ip-list" wx:if="{{hasFriends}}">
+      <view class="ip-row" wx:for="{{friends}}" wx:key="key">
+        <view class="ip-avatar">{{item.initial}}</view>
+        <view class="ip-row-info">
+          <text class="ip-row-name">{{item.name}}</text>
+          <text class="ip-row-sub">{{item.sub}}</text>
+        </view>
+        <button class="ip-invite-btn" open-type="share" hover-class="ip-invite-btn-hover">邀请</button>
+      </view>
+    </view>
+    <view class="ip-empty" wx:else>
+      <text class="ip-empty-title">暂无好友记录</text>
+      <text class="ip-empty-sub">应邀过的牌友会出现在这里</text>
+    </view>
+  </view>
+
+  <!-- 招募 -->
+  <view class="ip-body" wx:else>
+    <view class="ip-recruit">
+      <text class="ip-recruit-cap">房间号</text>
+      <text class="ip-recruit-code font-mono-num">{{roomCode || '创建后生成'}}</text>
+      <text class="ip-tip" wx:if="{{roomCode}}">好友在首页点「加入房间」输入房间号即可入座</text>
+      <text class="ip-tip" wx:else>先创建房间，再把房间号发给牌友</text>
+    </view>
+    <view class="ip-empty">
+      <text class="ip-empty-title">公开招募暂未开放</text>
+      <text class="ip-empty-sub">目前仅支持邀请微信好友组局</text>
+    </view>
+  </view>
+</view>

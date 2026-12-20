@@ -1,7 +1,9 @@
 {
   "pages": [
-    "pages/index/index",
+    "pages/rule/rule",
+    "pages/room/room",
     "pages/game/game",
+    "pages/index/index",
     "pages/rules/rules"
   ],
   "window": {

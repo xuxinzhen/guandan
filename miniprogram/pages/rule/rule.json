@@ -1,0 +1,11 @@
+{
+  "navigationBarTitleText": "好友同玩",
+  "navigationStyle": "custom",
+  "pageOrientation": "landscape",
+  "disableScroll": true,
+  "backgroundColor": "#0e2a4d",
+  "usingComponents": {
+    "invite-panel": "/components/invite-panel/invite-panel",
+    "audio-panel": "/components/audio-panel/audio-panel"
+  }
+}

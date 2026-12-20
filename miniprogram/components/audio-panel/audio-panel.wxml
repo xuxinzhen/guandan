@@ -1,0 +1,66 @@
+<view class="ap-mask" wx:if="{{open}}" bind:tap="onMaskTap">
+  <view class="ap-card" catch:tap="noop">
+    <view class="ap-head">
+      <text class="ap-title">声音与女声风格</text>
+      <view class="ap-head-actions">
+        <text class="ap-reset" bind:tap="onResetAudio">恢复默认</text>
+        <text class="ap-close" bind:tap="onClose">关闭</text>
+      </view>
+    </view>
+
+    <view class="ap-row">
+      <view class="ap-toggle {{bgmOn ? 'ap-toggle-amber' : ''}}" data-channel="bgm" bind:tap="onPickChannel">音乐</view>
+      <view class="ap-slider-wrap">
+        <view class="ap-slider-label">
+          <text>背景音乐（播报自动避让）</text>
+          <text class="ap-num">{{bgmOn ? bgmPct + '%' : '静音'}}</text>
+        </view>
+        <slider class="ap-slider" min="0" max="100" step="1" value="{{bgmPct}}" activeColor="#f59e0b" backgroundColor="#163529" block-size="16" data-channel="bgm" bind:change="onSliderChange" />
+      </view>
+    </view>
+
+    <view class="ap-row">
+      <view class="ap-toggle {{voiceOn ? 'ap-toggle-green' : ''}}" data-channel="voice" bind:tap="onPickChannel">语音</view>
+      <view class="ap-slider-wrap">
+        <view class="ap-slider-label">
+          <text>真人女声播报</text>
+          <text class="ap-num">{{voiceOn ? voicePct + '%' : '静音'}}</text>
+        </view>
+        <slider class="ap-slider" min="0" max="100" step="1" value="{{voicePct}}" activeColor="#34d399" backgroundColor="#163529" block-size="16" data-channel="voice" bind:change="onSliderChange" />
+      </view>
+    </view>
+
+    <view class="ap-row">
+      <view class="ap-toggle {{sfxOn ? 'ap-toggle-sky' : ''}}" data-channel="sfx" bind:tap="onPickChannel">音效</view>
+      <view class="ap-slider-wrap">
+        <view class="ap-slider-label">
+          <text>牌桌立体音效</text>
+          <text class="ap-num">{{sfxOn ? sfxPct + '%' : '静音'}}</text>
+        </view>
+        <slider class="ap-slider" min="0" max="100" step="1" value="{{sfxPct}}" activeColor="#38bdf8" backgroundColor="#163529" block-size="16" data-channel="sfx" bind:change="onSliderChange" />
+      </view>
+    </view>
+
+    <view class="ap-pack-section">
+      <view class="ap-pack-head">
+        <text class="ap-pack-title">报牌女声风格</text>
+        <text class="ap-pack-sub">点击即切换并试听</text>
+      </view>
+      <view class="ap-pack-grid">
+        <view
+          wx:for="{{voicePacks}}"
+          wx:key="id"
+          class="ap-pack-card {{voicePack === item.id ? 'ap-pack-active' : ''}}"
+          data-pack="{{item.id}}"
+          bind:tap="onPickVoicePack"
+        >
+          <view class="ap-pack-top">
+            <text class="ap-pack-name">{{item.name}}</text>
+            <text class="ap-pack-tag">{{item.dialect}}</text>
+          </view>
+          <text class="ap-pack-desc">{{item.desc}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

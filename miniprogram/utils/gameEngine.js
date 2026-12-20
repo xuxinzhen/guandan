@@ -136,6 +136,13 @@ class GameEngine {
 
     const difficulty = opts.difficulty === 'easy' || opts.difficulty === 'hard' ? opts.difficulty : 'medium';
     const startingLevel = Math.min(14, Math.max(2, Number(opts.startingLevel) || 2));
+    // 规则页设置：过几（整场通关目标级牌）、双下升级级数、过A翻山（3 把不过回 2）
+    const winRule = ['pass6', 'pass10', 'passA', 'passA2'].indexOf(opts.winRule) !== -1 ? opts.winRule : 'passA';
+    const winLevel = winRule === 'pass6' ? 6 : winRule === 'pass10' ? 10 : 14;
+    const doubleDownDelta = Number(opts.doubleDownDelta) === 4 ? 4 : 3;
+    const bounceBackAtA = winRule === 'passA2';
+    const turnRaw = Number(opts.turnSeconds);
+    const turnSeconds = turnRaw === 0 || turnRaw === 15 || turnRaw === 30 ? turnRaw : 30;
     const seatSpecs = resolveSeatSpecs(opts);
     const humanSeats = [];
     for (let i = 0; i < 4; i++) {
@@ -158,7 +165,14 @@ class GameEngine {
         defaultBotDifficulty: difficulty,
         enableTribute: opts.enableTribute !== false,
         startingLevel,
+        winRule,
+        winLevel,
+        doubleDownDelta,
+        bounceBackAtA,
+        turnSeconds,
       },
+      readySeats: {},
+      aFailByTeam: { red: 0, blue: 0 },
       seats: [
         createSeat(0, difficulty, seatSpecs[0]),
         createSeat(1, difficulty, seatSpecs[1]),
@@ -329,6 +343,37 @@ class GameEngine {
     return { ok: true, managed: seat.isManaged };
   }
 
+  /**
+   * 一局结束后准备下一局：记录真人座位的准备状态，全部真人（含房主）都准备好后自动开下一局。
+   * 仅 round_over / match_over 阶段可用；AI 座位视为自动准备，无需等待。
+   */
+  setReady(ready, seatIndex) {
+    const room = this.room;
+    const seatIdx = this.resolveSeat(seatIndex);
+    if (!this.isHumanSeatIndex(seatIdx)) return { ok: false, error: '该座位不是真人玩家' };
+    if (room.phase !== 'round_over' && room.phase !== 'match_over') {
+      return { ok: false, error: '当前不在结算阶段，无需准备' };
+    }
+    if (!room.readySeats || typeof room.readySeats !== 'object') room.readySeats = {};
+    const flag = Boolean(ready);
+    room.readySeats[seatIdx] = flag;
+    const allReady = this.humanSeats.every((s) => Boolean(room.readySeats[s]));
+    if (this.readyTimer) {
+      clearTimeout(this.readyTimer);
+      this.readyTimer = null;
+    }
+    if (allReady) {
+      this.readyTimer = this.later(() => {
+        this.readyTimer = null;
+        if (this.destroyed) return;
+        const cur = this.room;
+        if (cur.phase === 'round_over' || cur.phase === 'match_over') this.nextRound();
+      }, 900);
+    }
+    this.broadcast();
+    return { ok: true, ready: flag, allReady };
+  }
+
   tributeAction(cardId, seatIndex) {
     const room = this.room;
     const seatIdx = this.resolveSeat(seatIndex);
@@ -404,6 +449,7 @@ class GameEngine {
       return this.tributeAction(String(payload.cardId || ''), seat);
     }
     if (kind === 'managed') return this.setManaged(Boolean(payload.managed), seat);
+    if (kind === 'ready') return this.setReady(Boolean(payload.ready), seat);
     if (kind === 'chat') return { ok: this.sendQuickChat(payload, seat) };
     if (kind === 'next') return this.nextRound();
     return { ok: false, error: '未知动作' };
@@ -484,6 +530,7 @@ class GameEngine {
       room.currentLevelRank = room.settings.startingLevel;
       room.roundNumber = 0;
       room.lastRoundFinishOrder = [];
+      room.aFailByTeam = { red: 0, blue: 0 };
     }
     this.startNewRound();
     return { ok: true };
@@ -494,6 +541,12 @@ class GameEngine {
   startNewRound() {
     const room = this.room;
     this.clearBotTimer();
+    if (this.readyTimer) {
+      clearTimeout(this.readyTimer);
+      this.readyTimer = null;
+    }
+    room.readySeats = {};
+    if (!room.aFailByTeam || typeof room.aFailByTeam !== 'object') room.aFailByTeam = { red: 0, blue: 0 };
     room.roundNumber += 1;
     room.currentLevelRank = room.teamLevels[room.bankerTeam];
     room.lastCombo = null;
@@ -851,22 +904,42 @@ class GameEngine {
     const teammate = getTeammateSeat(first);
     const teammatePos = room.finishOrder.indexOf(teammate) + 1;
 
+    const targetLevel = Math.min(14, Number(room.settings.winLevel) || 14);
+    const doubleDelta = room.settings.doubleDownDelta === 4 ? 4 : 3;
     let levelDelta = 1;
     let resultLabel = '保级 (+1级)';
     if (teammatePos === 2) {
-      levelDelta = 3;
-      resultLabel = '双下 (+3级)';
+      levelDelta = doubleDelta;
+      resultLabel = `双下 (+${doubleDelta}级)`;
     } else if (teammatePos === 3) {
       levelDelta = 2;
       resultLabel = '单下 (+2级)';
     }
 
     const prevLevel = room.teamLevels[winningTeam];
+    const bankerBefore = room.bankerTeam;
     let matchWinner = null;
-    if (prevLevel >= 14 && teammatePos <= 3) {
+    if (prevLevel >= targetLevel && teammatePos <= 3) {
       matchWinner = winningTeam;
     } else {
-      room.teamLevels[winningTeam] = Math.min(14, prevLevel + levelDelta);
+      const cap = Math.max(prevLevel, targetLevel);
+      room.teamLevels[winningTeam] = Math.min(cap, prevLevel + levelDelta);
+      // 过A翻山（3 把不过回 2）：打 A 的一方本局没能过 A 记一次，累计 3 次退回起始级牌
+      if (room.settings.bounceBackAtA) {
+        if (!room.aFailByTeam || typeof room.aFailByTeam !== 'object') {
+          room.aFailByTeam = { red: 0, blue: 0 };
+        }
+        const aTeam = room.teamLevels[bankerBefore] >= 14 ? bankerBefore : '';
+        if (aTeam) {
+          const fails = (Number(room.aFailByTeam[aTeam]) || 0) + 1;
+          if (fails >= 3) {
+            room.teamLevels[aTeam] = room.settings.startingLevel;
+            room.aFailByTeam[aTeam] = 0;
+          } else {
+            room.aFailByTeam[aTeam] = fails;
+          }
+        }
+      }
     }
 
     room.bankerTeam = winningTeam;
@@ -878,7 +951,9 @@ class GameEngine {
       roundNumber: room.roundNumber,
       finishOrder: room.finishOrder.slice(),
       winningTeam,
-      resultLabel: matchWinner ? '成功过A，赢得整场胜利！' : resultLabel,
+      resultLabel: matchWinner
+        ? `成功过${formatRankLabel(targetLevel)}，赢得整场胜利！`
+        : resultLabel,
       levelDelta: matchWinner ? 0 : levelDelta,
       newLevels: { red: room.teamLevels.red, blue: room.teamLevels.blue },
       matchWinner,
@@ -1072,6 +1147,8 @@ class GameEngine {
       roundNumber: room.roundNumber,
       settings: Object.assign({}, room.settings),
       seats,
+      humanSeats: this.humanSeats.slice(),
+      readySeats: Object.assign({}, room.readySeats || {}),
       teamLevels: Object.assign({}, room.teamLevels),
       bankerTeam: room.bankerTeam,
       currentLevelRank: room.currentLevelRank,

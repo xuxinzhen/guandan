@@ -1,0 +1,11 @@
+{
+  "navigationBarTitleText": "房间",
+  "navigationStyle": "custom",
+  "pageOrientation": "landscape",
+  "disableScroll": true,
+  "backgroundColor": "#0b3a2c",
+  "usingComponents": {
+    "invite-panel": "/components/invite-panel/invite-panel",
+    "audio-panel": "/components/audio-panel/audio-panel"
+  }
+}

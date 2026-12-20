@@ -213,6 +213,68 @@ page {
   flex: 1;
 }
 
+/* ---------- 联机牌桌标识与连接遮罩 ---------- */
+.online-ribbon {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(125, 211, 252, 0.42);
+}
+
+.online-ribbon-dot {
+  color: #06202b;
+  background: #7dd3fc;
+}
+
+.online-ribbon-text {
+  color: #d5f1ff;
+}
+
+.online-mask {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 70;
+  background: rgba(3, 9, 7, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40rpx;
+}
+
+.online-card {
+  width: 100%;
+  max-width: 620rpx;
+  padding: 38rpx 32rpx 34rpx;
+  border-radius: 28rpx;
+  background: linear-gradient(170deg, #16382b 0%, #0d1f18 100%);
+  border: 2rpx solid rgba(125, 211, 252, 0.38);
+  box-shadow: 0 24rpx 60rpx rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.online-title {
+  font-size: 32rpx;
+  font-weight: 800;
+  color: #d5f1ff;
+}
+
+.online-desc {
+  margin-top: 16rpx;
+  font-size: 25rpx;
+  line-height: 1.6;
+  color: #b6c6bd;
+}
+
+.online-btn {
+  margin-top: 28rpx;
+  padding: 18rpx 56rpx;
+  font-size: 28rpx;
+}
+
 /* ---------- 记牌器浮层 ---------- */
 .counter-panel {
   position: absolute;

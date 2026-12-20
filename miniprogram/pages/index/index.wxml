@@ -21,7 +21,8 @@
       <view class="invite-banner-icon">邀</view>
       <view class="invite-banner-text">
         <text class="invite-banner-title">好友「{{inviteBanner.from}}」邀你入座对弈</text>
-        <text class="invite-banner-sub">对方邀请码 {{inviteBanner.invite}} · 应邀后选个位置即可开局</text>
+        <text class="invite-banner-sub" wx:if="{{inviteBanner.room}}">牌桌号 {{inviteBanner.room}} · 应邀后直接进入同一张牌桌联机</text>
+        <text class="invite-banner-sub" wx:else>对方邀请码 {{inviteBanner.invite}} · 应邀后选个位置即可开局</text>
       </view>
     </view>
     <view class="invite-banner-actions">
@@ -113,21 +114,32 @@
     </view>
   </view>
 
-  <!-- 邀请好友组队 + 牌局设置 -->
+  <!-- 邀请好友组队（实时联机牌桌）+ 牌局设置 -->
   <view class="card team-card">
     <view class="card-head">
-      <text class="card-title">邀请好友组队</text>
-      <text class="card-hint">4 人桌 · 空位 AI 补位</text>
+      <text class="card-title">{{inRoom ? '好友组队牌桌' : '邀请好友组队'}}</text>
+      <text class="card-hint">{{inRoom ? '牌桌 ' + roomCode : '4 人桌 · 空位 AI 补位'}}</text>
     </view>
 
-    <view class="invited-tip" wx:if="{{invitedBy}}">「{{invitedBy}}」邀请你入座，选个位置一起开局</view>
+    <!-- 已在联机牌桌中：牌桌号与成员数 -->
+    <view class="room-bar" wx:if="{{inRoom}}">
+      <view class="room-bar-left">
+        <text class="room-code-label">牌桌号</text>
+        <text class="room-code font-mono-num">{{roomCode}}</text>
+        <text class="room-role {{roomIsHost ? 'room-role-host' : 'room-role-guest'}}">{{roomIsHost ? '我是房主' : '好友牌桌'}}</text>
+      </view>
+      <text class="room-count">{{roomMemberCount}}/4 真人</text>
+    </view>
+    <view class="room-tip" wx:if="{{inRoom}}">{{lobbyHint}}</view>
 
-    <!-- 四个位置自选入座 -->
+    <view class="invited-tip" wx:if="{{invitedBy && !inRoom}}">「{{invitedBy}}」邀请你入座，选个位置一起开局</view>
+
+    <!-- 四个位置自选入座：真实牌友/我占座，空位由 AI 补位 -->
     <view class="seat-board">
       <view
         wx:for="{{seatBoard}}"
         wx:key="index"
-        class="seat {{item.posClass}} {{item.isMe ? 'seat-active' : ''}} {{item.teamClass}}"
+        class="seat {{item.posClass}} {{item.isMe ? 'seat-active' : ''}} {{item.teamClass}} {{item.taken ? 'seat-taken' : ''}}"
         data-index="{{item.index}}"
         bindtap="onPickSeat"
       >
@@ -140,23 +152,49 @@
       </view>
       <view class="seat-center">
         <text class="seat-center-title">牌桌</text>
-        <text class="seat-center-sub">点位置入座</text>
+        <text class="seat-center-sub">{{inRoom ? '点空位换座' : '点位置入座'}}</text>
       </view>
     </view>
     <view class="seat-hint">四个位置可自选入座，对位（对家）是你的队友；没有真人牌友的位置自动由 AI 补位。</view>
 
-    <view class="invite-code-row">
-      <view class="invite-code-box">
-        <text class="invite-code-label">我的专属邀请码</text>
-        <text class="invite-code-val font-mono-num">{{user.inviteCode}}</text>
+    <!-- 已在牌桌：邀请好友入座同一张牌桌 -->
+    <block wx:if="{{inRoom}}">
+      <view class="invite-code-row">
+        <view class="invite-code-box">
+          <text class="invite-code-label">牌桌号 · 发给好友即可入座</text>
+          <text class="invite-code-val font-mono-num">{{roomCode}}</text>
+        </view>
+        <view class="btn btn-ghost invite-copy" bindtap="onCopyInviteCode">复制牌桌号</view>
       </view>
-      <view class="btn btn-ghost invite-copy" bindtap="onCopyInviteCode">复制邀请码</view>
-    </view>
+      <button class="share-btn" open-type="share" hover-class="share-btn-hover">
+        <text class="share-btn-main">邀请微信好友来入座</text>
+        <text class="share-btn-sub">{{roomMemberCount}} 人已入座 · 好友点开卡片直接加入同一张牌桌</text>
+      </button>
+      <view class="room-actions">
+        <view class="room-action-danger" wx:if="{{roomIsHost}}" bindtap="onDissolveRoom">解散牌桌</view>
+        <view class="room-action-danger" wx:else bindtap="onLeaveRoom">离开牌桌</view>
+      </view>
+    </block>
 
-    <button class="share-btn" open-type="share" hover-class="share-btn-hover">
-      <text class="share-btn-main">邀请微信好友来入座</text>
-      <text class="share-btn-sub">分享给好友或群聊 · 好友点开即可应邀选座组队</text>
-    </button>
+    <!-- 未在牌桌：创建联机牌桌 / 专属邀请码 -->
+    <block wx:else>
+      <view class="invite-code-row">
+        <view class="invite-code-box">
+          <text class="invite-code-label">我的专属邀请码</text>
+          <text class="invite-code-val font-mono-num">{{user.inviteCode}}</text>
+        </view>
+        <view class="btn btn-ghost invite-copy" bindtap="onCopyInviteCode">复制邀请码</view>
+      </view>
+
+      <button class="share-btn" open-type="share" hover-class="share-btn-hover">
+        <text class="share-btn-main">邀请微信好友来入座</text>
+        <text class="share-btn-sub">{{user.loggedIn ? '先创建牌桌，好友点开卡片即可入座同一桌联机' : '分享给好友或群聊 · 登录后可创建联机牌桌'}}</text>
+      </button>
+
+      <view class="create-room-btn {{roomBusy ? 'create-room-btn-busy' : ''}}" bindtap="onCreateRoom">
+        {{roomBusy ? '正在创建牌桌…' : (user.loggedIn ? '创建联机牌桌 · 等好友入座' : '微信登录后创建联机牌桌')}}
+      </view>
+    </block>
 
     <view class="invite-log" wx:if="{{inviteLog.length > 0}}">
       <text class="invite-log-title">应邀牌友</text>
@@ -173,7 +211,7 @@
     <view class="setup-block">
       <view class="setup-head">
         <text class="setup-title">牌局设置</text>
-        <text class="setup-hint">空余位置由 AI 牌友补位</text>
+        <text class="setup-hint">{{inRoom && !roomIsHost ? '由房主设置' : '空余位置由 AI 牌友补位'}}</text>
       </view>
 
       <view class="field">
@@ -224,9 +262,9 @@
     </view>
   </view>
 
-  <button class="start-btn" hover-class="start-btn-hover" bindtap="onStart">
-    <text class="start-btn-main">开始牌局</text>
-    <text class="start-btn-sub">{{user.loggedIn ? user.nickName + ' · ' : ''}}你坐{{mySeatCompass}}位 · 立即发牌 · 27 张上手</text>
+  <button class="start-btn {{roomBusy ? 'start-btn-busy' : ''}}" hover-class="start-btn-hover" bindtap="onStart">
+    <text class="start-btn-main">{{startMain}}</text>
+    <text class="start-btn-sub">{{startSub}}</text>
   </button>
 
   <!-- 音量设置面板 -->

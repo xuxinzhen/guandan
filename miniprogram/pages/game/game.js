@@ -4,6 +4,7 @@ const view = require('../../utils/gameView.js');
 const { soundEngine } = require('../../utils/sound.js');
 const user = require('../../utils/user.js');
 const invite = require('../../utils/invite.js');
+const room = require('../../utils/room.js');
 const ui = require('../../utils/ui.js');
 
 const { FUNNY_VOICE_LINES, formatRankLabel, getSeatTeam } = core;
@@ -137,6 +138,15 @@ Page({
     turnTimerOn: false,
     turnSec: 0,
     turnHurry: false,
+    // 联机牌桌
+    onlineMode: false,
+    onlineRole: 'local',
+    onlineLoading: false,
+    onlineError: '',
+    roomCode: '',
+    onlineHostName: '',
+    confirmTitle: '确认退出当前牌局？',
+    confirmDesc: '退出后当前牌局进度将不会保留，您可以回到大厅重新开始一局。',
   },
 
   // ==================== 生命周期 ====================
@@ -200,6 +210,14 @@ Page({
     });
 
     const options = readMatchOptions();
+    if (query && query.room) {
+      this.initOnlineRoom(query, options);
+    } else {
+      this.startLocalEngine(options);
+    }
+  },
+
+  startLocalEngine(options) {
     const engine = new GameEngine(options, (state) => {
       if (!this._engine || this._engine.destroyed) {
         this._pendingState = state;
@@ -233,6 +251,449 @@ Page({
     } catch (e) {
       return '';
     }
+  },
+
+  // ==================== 联机牌桌（房主 / 好友） ====================
+
+  isGuestMode() {
+    return this.data.onlineMode && this.data.onlineRole === 'guest';
+  },
+
+  clearOnlineTimers() {
+    const intervals = ['_viewTimer', '_actionTimer', '_presenceTimer', '_heartbeatTimer'];
+    intervals.forEach((k) => {
+      if (this[k]) {
+        clearInterval(this[k]);
+        this[k] = null;
+      }
+    });
+    const timeouts = ['_publishTimer', '_publishRetryTimer', '_sendUnlockTimer'];
+    timeouts.forEach((k) => {
+      if (this[k]) {
+        clearTimeout(this[k]);
+        this[k] = null;
+      }
+    });
+    this._pollingView = false;
+    this._pollingActions = false;
+    this._publishingViews = false;
+    this._checkingPresence = false;
+    this._checkingAlive = false;
+  },
+
+  initOnlineRoom(query, options) {
+    const rid = Number(query && query.room) || 0;
+    const code = String((query && query.code) || '').trim();
+    this._roomId = rid;
+    this._roomCode = code;
+    this._onlineRole = '';
+    this._onlineClosed = false;
+    this._pollingView = false;
+    this._pollingActions = false;
+    this._publishingViews = false;
+    this._checkingPresence = false;
+    this._checkingAlive = false;
+    this._lastActionId = 0;
+    this._lastSeq = 0;
+    this._lastViewAt = 0;
+    this._viewStamp = 0;
+    this._hostGoneNotice = false;
+    this._guestMissCount = 0;
+    this._lastPublished = {};
+    this._viewSeq = Date.now();
+    this._pendingViews = null;
+    this._hostSeats = {};
+    this._sendingAction = false;
+    this.setData({
+      onlineMode: true,
+      onlineRole: 'guest',
+      onlineLoading: true,
+      onlineError: '',
+      roomCode: code,
+    });
+    const uid = room.currentUid();
+    if (!rid || !uid) {
+      this.failOnlineRoom('登录状态失效，请返回大厅重新进入牌桌');
+      return;
+    }
+    Promise.all([room.fetchRoomById(rid), room.fetchSeats(rid)])
+      .then((results) => {
+        const infoRes = results[0] || {};
+        const seatRes = results[1] || {};
+        const roomInfo = infoRes.ok ? infoRes.room : null;
+        const seats = seatRes.ok ? seatRes.seats : [];
+        if (!roomInfo) {
+          this.failOnlineRoom(infoRes.error || '牌桌不存在或已解散');
+          return;
+        }
+        if (roomInfo.status === 'closed') {
+          this.failOnlineRoom('牌桌已解散，请返回大厅');
+          return;
+        }
+        const mySeatRow = seats.find((s) => s.ownerId === uid);
+        if (!mySeatRow) {
+          this.failOnlineRoom('你不在该牌桌中，请返回大厅重新入座');
+          return;
+        }
+        this._roomInfo = roomInfo;
+        this._roomCode = roomInfo.code || code;
+        this._mySeat = mySeatRow.seatIndex;
+        this._hostSeats = {};
+        seats.forEach((s) => {
+          this._hostSeats[s.ownerId] = s;
+        });
+        if (roomInfo.hostId === uid) this.startHostGame(roomInfo, seats, options);
+        else this.startGuestGame(roomInfo, mySeatRow);
+      })
+      .catch(() => {
+        this.failOnlineRoom('联机牌桌连接失败，请检查网络后重试');
+      });
+  },
+
+  failOnlineRoom(message) {
+    this._onlineRole = '';
+    this.clearOnlineTimers();
+    this.setData({ onlineLoading: false, onlineError: message || '联机牌桌连接失败' });
+  },
+
+  startHostGame(roomInfo, seats, options) {
+    this._onlineRole = 'host';
+    this._hostUid = roomInfo.hostId;
+    const settings = room.normalizeSettings(roomInfo.settings);
+    const seatSpecs = [0, 1, 2, 3].map((i) => {
+      const row = seats.find((s) => s.seatIndex === i);
+      if (!row) return { isHuman: false };
+      return { isHuman: true, name: row.name, isHost: row.ownerId === roomInfo.hostId };
+    });
+    this.setData({
+      onlineRole: 'host',
+      onlineLoading: false,
+      onlineError: '',
+      roomCode: roomInfo.code || this._roomCode,
+      onlineHostName: roomInfo.hostName || '',
+    });
+    this._pendingViews = null;
+    const engine = new GameEngine(
+      {
+        seats: seatSpecs,
+        mySeat: this._mySeat,
+        difficulty: settings.difficulty,
+        startingLevel: settings.startingLevel,
+        enableTribute: settings.enableTribute,
+        network: true,
+        onViews: (views) => this.onEngineViews(views),
+      },
+      (state) => {
+        if (!this._engine || this._engine.destroyed) {
+          this._pendingState = state;
+          return;
+        }
+        this.handleState(state);
+      }
+    );
+    this._engine = engine;
+    if (this._pendingState) {
+      const pending = this._pendingState;
+      this._pendingState = null;
+      this.handleState(pending);
+    }
+    if (this._pendingViews) {
+      const views = this._pendingViews;
+      this._pendingViews = null;
+      this.onEngineViews(views);
+    }
+    room.touchSeat(this._roomId);
+    this._heartbeatTimer = setInterval(() => {
+      room.touchSeat(this._roomId);
+      room.heartbeatView(this._roomId, this._mySeat);
+    }, room.HEARTBEAT_MS);
+    this._presenceTimer = setInterval(() => this.checkGuestPresence(), room.PRESENCE_POLL_MS);
+    this._actionTimer = setInterval(() => this.pollHostActions(), room.ACTION_POLL_MS);
+  },
+
+  startGuestGame(roomInfo, mySeatRow) {
+    this._onlineRole = 'guest';
+    this._hostUid = roomInfo.hostId;
+    this._hostName = roomInfo.hostName || '房主';
+    this._onlineClosed = false;
+    this._lastSeq = 0;
+    this.setData({
+      onlineRole: 'guest',
+      onlineLoading: true,
+      onlineError: '',
+      roomCode: roomInfo.code || this._roomCode,
+      onlineHostName: this._hostName,
+    });
+    this._heartbeatTimer = setInterval(() => {
+      room.touchSeat(this._roomId);
+    }, room.HEARTBEAT_MS);
+    this._viewTimer = setInterval(() => this.pollGuestView(), room.VIEW_POLL_MS);
+    this.pollGuestView();
+  },
+
+  onEngineViews(views) {
+    if (!views || views.length === 0) return;
+    if (!this._engine) {
+      this._pendingViews = views;
+      return;
+    }
+    this._pendingViews = views;
+    this.schedulePublishViews();
+  },
+
+  schedulePublishViews() {
+    if (this._publishTimer) return;
+    this._publishTimer = setTimeout(() => {
+      this._publishTimer = null;
+      this.publishViews();
+    }, 120);
+  },
+
+  /** 房主把各真人座位变化后的脱敏状态写入云端视图表 */
+  publishViews() {
+    if (this._onlineRole !== 'host' || !this._roomId || this._publishingViews) return;
+    const views = this._pendingViews;
+    if (!views || views.length === 0) return;
+    this._pendingViews = null;
+    const changed = [];
+    views.forEach((v) => {
+      let sig = '';
+      try {
+        sig = JSON.stringify(v.state);
+      } catch (e) {
+        sig = `${Date.now()}_${Math.random()}`;
+      }
+      if (this._lastPublished[v.seatIndex] !== sig) {
+        this._lastPublished[v.seatIndex] = sig;
+        changed.push({ seatIndex: v.seatIndex, state: v.state });
+      }
+    });
+    if (changed.length === 0) return;
+    this._viewSeq = Math.max(Number(this._viewSeq) || 0, Date.now()) + 1;
+    const seq = this._viewSeq;
+    this._publishingViews = true;
+    const rollback = () => {
+      this._publishingViews = false;
+      changed.forEach((c) => {
+        delete this._lastPublished[c.seatIndex];
+      });
+      this._pendingViews = views;
+      if (!this._publishRetryTimer && this._roomId) {
+        this._publishRetryTimer = setTimeout(() => {
+          this._publishRetryTimer = null;
+          this.publishViews();
+        }, 1200);
+      }
+    };
+    room
+      .pushViews(this._roomId, changed, seq)
+      .then((res) => {
+        if (res && !res.ok) {
+          rollback();
+          return;
+        }
+        this._publishingViews = false;
+        if (this._pendingViews) this.schedulePublishViews();
+      })
+      .catch(() => rollback());
+  },
+
+  pollGuestView() {
+    if (this._pollingView || !this._roomId || this._onlineRole !== 'guest') return;
+    const roomId = this._roomId;
+    this._pollingView = true;
+    room
+      .fetchView(roomId, this._mySeat)
+      .then((res) => {
+        this._pollingView = false;
+        if (!this._roomId || this._roomId !== roomId) return;
+        if (!res.ok) return;
+        const view = res.view;
+        if (!view) {
+          this._guestMissCount += 1;
+          if (this._guestMissCount % 5 === 0) this.checkRoomAliveForGuest();
+          return;
+        }
+        this._guestMissCount = 0;
+        const stamp = Date.parse(view.updatedAt) || 0;
+        this._viewStamp = stamp;
+        if (view.seq && view.seq > this._lastSeq) {
+          this._lastSeq = view.seq;
+          this._lastViewAt = Date.now();
+          this._sendingAction = false;
+          this._hostGoneNotice = false;
+          this.applyGuestState(view.state);
+        } else if (stamp) {
+          // 同一份状态的心跳：刷新房主在线时间
+          this._lastViewAt = Date.now();
+        }
+        const age = stamp ? Date.now() - stamp : 0;
+        if (age > 30000 && !this._hostGoneNotice) {
+          this._hostGoneNotice = true;
+          this.showNotice('房主连接中断，正在等待恢复…', 2600);
+        }
+        if (age > 90000 && !this._onlineClosed) {
+          this._onlineClosed = true;
+          this.showNotice('房主已掉线，联机牌局结束，正在返回大厅…', 2200);
+          setTimeout(() => {
+            if (this._roomId) this.exitToLobby();
+          }, 1800);
+        }
+      })
+      .catch(() => {
+        this._pollingView = false;
+      });
+  },
+
+  applyGuestState(state) {
+    if (!state) return;
+    if (this.data.onlineLoading || this.data.onlineError) {
+      this.setData({ onlineLoading: false, onlineError: '' });
+    }
+    this.handleState(state);
+  },
+
+  checkRoomAliveForGuest() {
+    if (this._checkingAlive || !this._roomId || this._onlineRole !== 'guest') return;
+    const roomId = this._roomId;
+    this._checkingAlive = true;
+    room
+      .fetchRoomById(roomId)
+      .then((res) => {
+        this._checkingAlive = false;
+        if (!this._roomId || this._roomId !== roomId || !res.ok) return;
+        if (!res.room || res.room.status === 'closed') {
+          if (this._onlineClosed) return;
+          this._onlineClosed = true;
+          this.showNotice('房主已解散牌桌，正在返回大厅…', 1600);
+          setTimeout(() => {
+            if (this._roomId) this.exitToLobby();
+          }, 1200);
+        }
+      })
+      .catch(() => {
+        this._checkingAlive = false;
+      });
+  },
+
+  /** 房主轮询处理好友提交的出牌/过牌/进贡/托管/聊天动作 */
+  pollHostActions() {
+    if (this._onlineRole !== 'host' || !this._roomId || !this._engine || this._pollingActions) return;
+    const roomId = this._roomId;
+    this._pollingActions = true;
+    room
+      .pollActions(roomId, this._lastActionId)
+      .then((res) => {
+        this._pollingActions = false;
+        if (!res.ok || !res.actions || res.actions.length === 0) return;
+        if (!this._engine || this._roomId !== roomId) return;
+        const ids = [];
+        res.actions.forEach((action) => {
+          if (action.id > this._lastActionId) this._lastActionId = action.id;
+          ids.push(action.id);
+          const expected = this._hostSeats[action.ownerId];
+          if (expected && expected.seatIndex !== action.seatIndex) return;
+          if (!this._engine || this._engine.destroyed) return;
+          try {
+            this._engine.applyRemoteAction(action);
+          } catch (e) {}
+        });
+        if (ids.length > 0) room.ackActions(ids);
+      })
+      .catch(() => {
+        this._pollingActions = false;
+      });
+  },
+
+  /** 房主定期检查好友心跳，掉线或离开的座位自动切换为 AI 托管 */
+  checkGuestPresence() {
+    if (this._onlineRole !== 'host' || !this._roomId || this._checkingPresence) return;
+    const roomId = this._roomId;
+    this._checkingPresence = true;
+    room
+      .fetchSeats(roomId)
+      .then((res) => {
+        this._checkingPresence = false;
+        if (!res.ok || !this._engine || this._roomId !== roomId) return;
+        const bySeat = {};
+        res.seats.forEach((s) => {
+          bySeat[s.seatIndex] = s;
+        });
+        this._hostSeats = {};
+        res.seats.forEach((s) => {
+          this._hostSeats[s.ownerId] = s;
+        });
+        const now = Date.now();
+        for (let i = 0; i < 4; i++) {
+          if (i === this._mySeat) continue;
+          if (!this._engine.isHumanSeatIndex(i)) continue;
+          const seat = this._engine.room.seats[i];
+          if (!seat || seat.isManaged) continue;
+          const row = bySeat[i];
+          const last = row ? Date.parse(row.lastSeenAt) : 0;
+          const gone = !row || !Number.isFinite(last) || now - last > room.OFFLINE_MS;
+          if (gone) {
+            const resManaged = this._engine.setManaged(true, i);
+            if (resManaged && resManaged.ok) {
+              this.showNotice(`${seat.name} 掉线，已自动切换为 AI 托管`, 2600);
+            }
+          }
+        }
+      })
+      .catch(() => {
+        this._checkingPresence = false;
+      });
+  },
+
+  /** 好友向云端提交一条动作，由房主轮询处理 */
+  sendOnlineAction(kind, payload) {
+    if (this._onlineRole !== 'guest' || !this._roomId) return Promise.resolve(false);
+    if (this._sendingAction) return Promise.resolve(false);
+    this._sendingAction = true;
+    if (this._sendUnlockTimer) clearTimeout(this._sendUnlockTimer);
+    this._sendUnlockTimer = setTimeout(() => {
+      this._sendingAction = false;
+      this._sendUnlockTimer = null;
+    }, 2200);
+    return room
+      .sendAction(this._roomId, this._mySeat, kind, payload || {})
+      .then((res) => {
+        if (res && res.ok) return true;
+        this._sendingAction = false;
+        if (this._sendUnlockTimer) {
+          clearTimeout(this._sendUnlockTimer);
+          this._sendUnlockTimer = null;
+        }
+        this.showNotice((res && res.error) || '操作提交失败，请重试', 2200);
+        return false;
+      })
+      .catch(() => {
+        this._sendingAction = false;
+        if (this._sendUnlockTimer) {
+          clearTimeout(this._sendUnlockTimer);
+          this._sendUnlockTimer = null;
+        }
+        this.showNotice('操作提交失败，请检查网络后重试', 2200);
+        return false;
+      });
+  },
+
+  cleanupOnlineOnExit() {
+    this.clearOnlineTimers();
+    const rid = this._roomId;
+    const role = this._onlineRole || this.data.onlineRole;
+    const online = Boolean(this.data.onlineMode);
+    this._roomId = 0;
+    this._onlineRole = '';
+    this._pendingViews = null;
+    if (!rid || !online) return;
+    if (role === 'host') {
+      // 房主离开即解散牌桌，并清理本桌座位
+      room.closeRoom(rid, true);
+    } else {
+      room.leaveRoom(rid);
+    }
+    room.clearActiveRoom();
   },
 
   // ==================== 全屏 / 横竖屏布局 ====================
@@ -363,7 +824,7 @@ Page({
   onTurnTimeout() {
     this.stopTurnCountdown();
     this.setData({ turnTimerOn: false, turnSec: 0, turnHurry: false });
-    if (!this._engine || !this._state) return;
+    if (!this._state) return;
     const state = this._state;
     const mySeat = state.mySeat;
     if (state.phase !== 'playing' || state.currentTurn !== mySeat) return;
@@ -376,6 +837,17 @@ Page({
     this._selected = new Set();
     this._lastTap = null;
     this._hintActive = false;
+    if (this.isGuestMode()) {
+      this.refreshView();
+      this.sendOnlineAction('managed', { managed: true }).then((ok) => {
+        if (ok) {
+          soundEngine.playCannotBeat();
+          this.showNotice('出牌超时，已自动切换为 AI 托管', 2600);
+        }
+      });
+      return;
+    }
+    if (!this._engine) return;
     const res = this._engine.setManaged(true);
     if (res && res.ok) {
       soundEngine.playCannotBeat();
@@ -387,8 +859,11 @@ Page({
   onShareAppMessage() {
     const profile = user.ensureUser();
     const rr = this.data.roundResult;
+    const roomCode = this.data.onlineMode ? this.data.roomCode || this._roomCode || '' : '';
     let title = `${profile.nickName} 正在打 ${this.data.levelLabel} 级掼蛋，邀你入桌切磋`;
-    if (rr && rr.isMatchOver) {
+    if (roomCode) {
+      title = `${profile.nickName} 在掼蛋牌社开了牌桌 ${roomCode}，点开直接入座一起打`;
+    } else if (rr && rr.isMatchOver) {
       title = `${profile.nickName} 过 A 赢下整场掼蛋，敢来应战吗？`;
     } else if (rr) {
       title = `${profile.nickName} 刚在掼蛋牌社打完一局，邀你上桌过 A`;
@@ -402,12 +877,13 @@ Page({
       .catch(() => {});
     return {
       title,
-      path: invite.buildSharePath('/pages/index/index', profile, 'game'),
+      path: invite.buildSharePath('/pages/index/index', profile, 'game', roomCode),
     };
   },
 
   onShareTimeline() {
     const profile = user.ensureUser();
+    const roomCode = this.data.onlineMode ? this.data.roomCode || this._roomCode || '' : '';
     invite
       .recordShare()
       .then((res) => {
@@ -415,14 +891,17 @@ Page({
       })
       .catch(() => {});
     return {
-      title: `${profile.nickName} 邀你来掼蛋牌社，两副牌逢人配`,
-      query: invite.buildShareQuery(profile, 'game'),
+      title: roomCode
+        ? `${profile.nickName} 的联机牌桌 ${roomCode}，点开入座一起掼蛋`
+        : `${profile.nickName} 邀你来掼蛋牌社，两副牌逢人配`,
+      query: invite.buildShareQuery(profile, 'game', roomCode),
     };
   },
 
   onUnload() {
     this.stopTurnCountdown();
     this.clearAllTimers();
+    this.cleanupOnlineOnExit();
     if (this._engine) {
       this._engine.destroy();
       this._engine = null;
@@ -606,12 +1085,18 @@ Page({
     if (this._autoPass && cannotBeat && !isManaged && state.phase === 'playing') {
       this._autoPassTimer = setTimeout(() => {
         this._autoPassTimer = null;
-        if (!this._engine || !this._state) return;
+        if (!this._state) return;
         const cur = this._state;
         if (cur.phase !== 'playing' || cur.currentTurn !== mySeat) return;
         if (this._hints.length > 0) return;
         this._selected = new Set();
         this._hintActive = false;
+        if (this.isGuestMode()) {
+          this.refreshView();
+          this.sendOnlineAction('pass', {});
+          return;
+        }
+        if (!this._engine) return;
         const res = this._engine.pass();
         if (!res.ok) this.showNotice(res.error || '过牌失败');
       }, 900);
@@ -1152,7 +1637,7 @@ Page({
   },
 
   onPlay() {
-    if (!this._state || !this._engine) return;
+    if (!this._state) return;
     if (!this.data.canSubmit) {
       if (!this.data.isMyTurn) return;
       if (this._selected.size === 0) this.showNotice('请先选择要出的牌');
@@ -1165,6 +1650,16 @@ Page({
     this._hintActive = false;
     const ids = [];
     this._selected.forEach((id) => ids.push(id));
+    if (this.isGuestMode()) {
+      this.sendOnlineAction('play', { cardIds: ids }).then((ok) => {
+        if (!ok) return;
+        this._selected = new Set();
+        this._lastTap = null;
+        this.refreshView();
+      });
+      return;
+    }
+    if (!this._engine) return;
     const res = this._engine.playCards(ids);
     if (!res.ok) {
       this.showNotice(res.error || '出牌失败');
@@ -1175,17 +1670,23 @@ Page({
   },
 
   onPass() {
-    if (!this._state || !this._engine) return;
+    if (!this._state) return;
     soundEngine.unlockAudio();
     this._selected = new Set();
     this._lastTap = null;
     this._hintActive = false;
+    if (this.isGuestMode()) {
+      this.refreshView();
+      this.sendOnlineAction('pass', {});
+      return;
+    }
+    if (!this._engine) return;
     const res = this._engine.pass();
     if (!res.ok) this.showNotice(res.error || '过牌失败');
   },
 
   onTributeConfirm() {
-    if (!this._state || !this._engine || !this._tributeRole) return;
+    if (!this._state || !this._tributeRole) return;
     if (this._selected.size !== 1) {
       this.showNotice('请选择一张需要进贡/还贡的牌');
       return;
@@ -1195,6 +1696,16 @@ Page({
     this._selected.forEach((id) => {
       cardId = id;
     });
+    if (this.isGuestMode()) {
+      this.sendOnlineAction('tribute', { cardId }).then((ok) => {
+        if (!ok) return;
+        this._selected = new Set();
+        this._lastTap = null;
+        this.refreshView();
+      });
+      return;
+    }
+    if (!this._engine) return;
     const res = this._engine.tributeAction(cardId);
     if (!res.ok) {
       this.showNotice(res.error || '操作失败');
@@ -1205,7 +1716,7 @@ Page({
   },
 
   onToggleManaged() {
-    if (!this._state || !this._engine) return;
+    if (!this._state) return;
     soundEngine.unlockAudio();
     soundEngine.playSelect();
     const next = !this.data.isManaged;
@@ -1214,6 +1725,14 @@ Page({
       this._lastTap = null;
       this._hintActive = false;
     }
+    if (this.isGuestMode()) {
+      this.refreshView();
+      this.sendOnlineAction('managed', { managed: next }).then((ok) => {
+        if (ok) this.showNotice(next ? '已开启 AI 托管代打' : '已取消托管，恢复手动出牌');
+      });
+      return;
+    }
+    if (!this._engine) return;
     const res = this._engine.setManaged(next);
     if (!res.ok) {
       this.showNotice(res.error || '托管失败');
@@ -1250,12 +1769,21 @@ Page({
   onSendChat(e) {
     const idx = Number(e.currentTarget.dataset.idx);
     const line = CHAT_LINES[idx];
-    if (!line || !this._engine) return;
+    if (!line) return;
     soundEngine.unlockAudio();
+    const mood = FUNNY_VOICE_LINES[idx] ? FUNNY_VOICE_LINES[idx].mood : 'happy';
+    if (this.isGuestMode()) {
+      const payload = { text: line.text, voiceKey: line.voiceKey, mood };
+      this.sendOnlineAction('chat', payload).then((ok) => {
+        if (ok) this.setData({ chatOpen: false });
+      });
+      return;
+    }
+    if (!this._engine) return;
     const ok = this._engine.sendQuickChat({
       text: line.text,
       voiceKey: line.voiceKey,
-      mood: FUNNY_VOICE_LINES[idx].mood,
+      mood,
     });
     if (ok) this.setData({ chatOpen: false });
   },
@@ -1277,8 +1805,12 @@ Page({
   // ==================== 结算 / 导航 ====================
 
   onNextRound() {
-    if (!this._engine) return;
     soundEngine.unlockAudio();
+    if (this.isGuestMode()) {
+      this.sendOnlineAction('next', {});
+      return;
+    }
+    if (!this._engine) return;
     this.setData({ roundResult: null });
     const res = this._engine.nextRound();
     if (!res.ok) this.showNotice(res.error || '无法开始下一局');
@@ -1287,6 +1819,22 @@ Page({
   onRequestExit() {
     soundEngine.unlockAudio();
     const phase = this.data.phase;
+    const online = Boolean(this.data.onlineMode);
+    const isHost = online && this.data.onlineRole === 'host';
+    if (online) {
+      const other = this.data.onlineHostName ? `房主 ${this.data.onlineHostName}` : '房主';
+      this.setData({
+        confirmTitle: isHost ? '确认解散牌桌并退出？' : '确认离开当前联机牌桌？',
+        confirmDesc: isHost
+          ? `你是本桌房主，离开后牌桌将解散，其他好友会被请回大厅。`
+          : `离开后你的座位将由 AI 托管，仍可重新点开邀请卡片入座；${other} 的牌局不会中断。`,
+      });
+    } else {
+      this.setData({
+        confirmTitle: '确认退出当前牌局？',
+        confirmDesc: '退出后当前牌局进度将不会保留，您可以回到大厅重新开始一局。',
+      });
+    }
     if (phase === 'playing' || phase === 'tribute') {
       this.setData({ confirmModal: 'leave' });
       return;
@@ -1304,6 +1852,7 @@ Page({
   },
 
   exitToLobby() {
+    this.cleanupOnlineOnExit();
     if (this._engine) {
       this._engine.destroy();
       this._engine = null;

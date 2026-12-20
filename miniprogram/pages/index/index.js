@@ -1,6 +1,7 @@
 const { soundEngine } = require('../../utils/sound.js');
 const user = require('../../utils/user.js');
 const invite = require('../../utils/invite.js');
+const room = require('../../utils/room.js');
 const ui = require('../../utils/ui.js');
 const version = require('../../utils/version.js');
 
@@ -30,26 +31,49 @@ function normalizeSeat(value) {
   return n === 1 || n === 2 || n === 3 ? n : 0;
 }
 
-/** 生成首页四人桌座位视图：真人只有自己，其余位置自动由 AI 补位 */
-function buildSeatBoard(mySeat, nickName, difficulty) {
+/**
+ * 生成首页四人桌座位视图：
+ * - members 为云端牌桌的真实入座成员（seat_ index / name / ownerId）；
+ * - 其余空位显示「AI 补位」，由 AI 在开局后自动补位。
+ */
+function buildSeatBoard(mySeat, nickName, difficulty, members) {
   const me = normalizeSeat(mySeat);
   const myTeam = SEAT_META[me].team;
   const diffShort = (DIFF_META[difficulty] || DIFF_META.medium).short;
-  const name = String(nickName || '我').slice(0, 8);
+  const name = String(nickName || '我').slice(0, 6);
+  const bySeat = {};
+  (Array.isArray(members) ? members : []).forEach((m) => {
+    if (m && m.seatIndex >= 0 && m.seatIndex <= 3) bySeat[m.seatIndex] = m;
+  });
   return SEAT_META.map((s) => {
     const isMe = s.index === me;
     const isAlly = !isMe && s.team === myTeam;
+    const member = bySeat[s.index] || null;
+    let occupant = 'AI 补位';
+    let occupantClass = 'seat-occupant-ai';
+    let subLabel = `${s.teamLabel} · ${diffShort}AI`;
+    if (isMe) {
+      occupant = name;
+      occupantClass = 'seat-occupant-me';
+      subLabel = `${s.teamLabel} · 已入座`;
+    } else if (member) {
+      occupant = String(member.name || '牌友').slice(0, 6);
+      occupantClass = 'seat-occupant-friend';
+      subLabel = `${s.teamLabel} · 好友`;
+    }
     return {
       index: s.index,
       compass: s.compass,
       posClass: s.posClass,
       teamClass: s.team === 'red' ? 'seat-team-red' : 'seat-team-blue',
       isMe,
+      taken: Boolean(member) && !isMe,
+      occupied: isMe || Boolean(member),
       roleLabel: isMe ? '我' : isAlly ? '队友' : '对手',
       roleClass: isMe ? 'seat-role-me' : isAlly ? 'seat-role-ally' : 'seat-role-rival',
-      occupant: isMe ? name : 'AI 补位',
-      occupantClass: isMe ? 'seat-occupant-me' : 'seat-occupant-ai',
-      subLabel: isMe ? `${s.teamLabel} · 已入座` : `${s.teamLabel} · ${diffShort}AI`,
+      occupant,
+      occupantClass,
+      subLabel,
     };
   });
 }
@@ -89,7 +113,7 @@ Page({
     loggingIn: false,
     cloudNotice: '',
     cloudSyncing: false,
-    inviteBanner: { show: false, from: '', invite: '' },
+    inviteBanner: { show: false, from: '', invite: '', room: '' },
     inviteLog: [],
     shareCount: 0,
     difficulty: 'medium',
@@ -115,10 +139,31 @@ Page({
     mySeatCompass: '南',
     seatBoard: [],
     invitedBy: '',
+    // 联机牌桌（等待开局的大厅）
+    room: null,
+    inRoom: false,
+    roomCode: '',
+    roomIsHost: false,
+    roomStatus: '',
+    roomMemberCount: 0,
+    roomBusy: false,
+    lobbyHint: '',
+    startMain: '开始牌局',
+    startSub: '',
   },
 
   onLoad() {
     this._justAcceptedInvite = false;
+    this._room = null;
+    this._roomSeats = [];
+    this._roomPollTimer = null;
+    this._pollingLobby = false;
+    this._movingSeat = false;
+    this._navigating = false;
+    this._pruneCounter = 0;
+    this._pruning = false;
+    this._lastTouchAt = 0;
+    this._settingsTimer = null;
     const layout = ui.getWindowMetrics();
     const pageTop = Math.max(24, layout.statusBarHeight + 12);
     const savedDiff = readOption('guandan_difficulty', 'medium');
@@ -149,6 +194,7 @@ Page({
     this.refreshInvite();
     this.refreshAudio();
     this.refreshStats();
+    this.tryResumeRoom();
   },
 
   onShow() {
@@ -157,6 +203,19 @@ Page({
     this.refreshAudio();
     this.refreshStats();
     this.restoreCloudSession();
+    this.tryResumeRoom();
+  },
+
+  onHide() {
+    this.stopLobbyPolling();
+  },
+
+  onUnload() {
+    this.stopLobbyPolling();
+    if (this._settingsTimer) {
+      clearTimeout(this._settingsTimer);
+      this._settingsTimer = null;
+    }
   },
 
   onResize() {
@@ -212,26 +271,418 @@ Page({
     this.refreshSeatBoard();
   },
 
-  /** 重建首页四人桌座位视图（我的座位、昵称、AI 难度变化时调用） */
+  // ==================== 联机牌桌大厅 ====================
+
+  collectSettings() {
+    return {
+      difficulty: this.data.difficulty,
+      startingLevel: this.data.startingLevel,
+      enableTribute: this.data.enableTribute,
+    };
+  },
+
+  updateStartMeta() {
+    const inRoom = Boolean(this.data.inRoom);
+    const nick = (this.data.user && this.data.user.nickName) || '牌友';
+    const compass = SEAT_META[normalizeSeat(this.data.mySeat)].compass;
+    let startMain = '开始牌局';
+    let startSub = `${this.data.user && this.data.user.loggedIn ? nick + ' · ' : ''}你坐${compass}位 · 立即发牌 · 27 张上手`;
+    if (inRoom) {
+      if (this.data.roomStatus === 'playing') {
+        startMain = '进入牌桌';
+        startSub = '牌局进行中，点击回到牌桌';
+      } else if (this.data.roomIsHost) {
+        startMain = '开始牌局';
+        startSub = `已入座 ${this.data.roomMemberCount} 人 · 空位 AI 补位 · 点击发牌`;
+      } else {
+        startMain = '等待房主开始';
+        startSub = `房主 ${(this._room && this._room.hostName) || '好友'} 点击开始后自动进入牌桌`;
+      }
+    }
+    this.setData({ startMain, startSub });
+  },
+
+  buildLobbyHint(roomVm, memberCount) {
+    if (!roomVm) return '';
+    if (roomVm.isHost) {
+      return memberCount >= 4
+        ? '4 位牌友已全部入座，点下方「开始牌局」发牌'
+        : `已有 ${memberCount} 人入座，点「邀请微信好友来入座」发到群聊，空位由 AI 自动补位`;
+    }
+    return `已入座，等房主 ${roomVm.hostName || '好友'} 点开始；可先点空位换个喜欢的位置`;
+  },
+
+  /** 重建首页四人桌座位视图（我的座位、昵称、难度或牌桌成员变化时调用） */
   refreshSeatBoard(nextSeat) {
     const mySeat = normalizeSeat(nextSeat !== undefined ? nextSeat : this.data.mySeat);
     const nickName = (this.data.user && this.data.user.nickName) || '我';
+    const members = this._room ? this._roomSeats : null;
     this.setData({
       mySeat,
       mySeatCompass: SEAT_META[mySeat].compass,
-      seatBoard: buildSeatBoard(mySeat, nickName, this.data.difficulty),
+      seatBoard: buildSeatBoard(mySeat, nickName, this.data.difficulty, members),
     });
+    this.updateStartMeta();
+  },
+
+  applyRoomState(roomInfo, seats) {
+    if (!roomInfo) {
+      this.clearRoomState();
+      return;
+    }
+    const uid = room.currentUid();
+    const list = Array.isArray(seats) ? seats : [];
+    const mine = list.find((s) => s.ownerId === uid) || null;
+    const isHost = roomInfo.hostId === uid;
+    const mySeat = mine ? normalizeSeat(mine.seatIndex) : normalizeSeat(this.data.mySeat);
+    const settings = room.normalizeSettings(roomInfo.settings);
+    const vm = {
+      id: roomInfo.id,
+      code: roomInfo.code,
+      hostId: roomInfo.hostId,
+      hostName: roomInfo.hostName,
+      status: roomInfo.status,
+      isHost,
+    };
+    this._room = roomInfo;
+    this._roomSeats = list;
+    const patch = {
+      room: vm,
+      inRoom: true,
+      roomCode: roomInfo.code,
+      roomIsHost: isHost,
+      roomStatus: roomInfo.status,
+      roomMemberCount: list.length,
+      lobbyHint: this.buildLobbyHint(vm, list.length),
+      mySeat,
+      mySeatCompass: SEAT_META[mySeat].compass,
+      seatBoard: buildSeatBoard(
+        mySeat,
+        (this.data.user && this.data.user.nickName) || '我',
+        settings.difficulty,
+        list
+      ),
+    };
+    if (isHost || roomInfo.status === 'waiting') {
+      patch.difficulty = settings.difficulty;
+      patch.diffDesc = DIFF_META[settings.difficulty].desc;
+      patch.startingLevel = settings.startingLevel;
+      patch.enableTribute = settings.enableTribute;
+    }
+    this.setData(patch);
+    this.updateStartMeta();
+  },
+
+  clearRoomState() {
+    this._room = null;
+    this._roomSeats = [];
+    this.stopLobbyPolling();
+    this.setData({
+      room: null,
+      inRoom: false,
+      roomCode: '',
+      roomIsHost: false,
+      roomStatus: '',
+      roomMemberCount: 0,
+      lobbyHint: '',
+      roomBusy: false,
+    });
+    this.refreshSeatBoard();
+  },
+
+  handleRoomGone(message) {
+    this.clearRoomState();
+    room.clearActiveRoom();
+    if (message) {
+      this.setCloudNotice(message);
+      wx.showToast({ title: message, icon: 'none' });
+    }
+  },
+
+  startLobbyPolling() {
+    if (this._roomPollTimer) return;
+    this._lastTouchAt = 0;
+    this._roomPollTimer = setInterval(() => this.pollLobby(), room.ROOM_POLL_MS);
+  },
+
+  stopLobbyPolling() {
+    if (this._roomPollTimer) {
+      clearInterval(this._roomPollTimer);
+      this._roomPollTimer = null;
+    }
+    this._pollingLobby = false;
+  },
+
+  pollLobby() {
+    if (!this._room || this._pollingLobby) return;
+    const roomId = this._room.id;
+    this._pollingLobby = true;
+    Promise.all([room.fetchRoomById(roomId), room.fetchSeats(roomId)])
+      .then((results) => {
+        this._pollingLobby = false;
+        if (!this._room || this._room.id !== roomId) return;
+        const infoRes = results[0] || {};
+        const seatRes = results[1] || {};
+        if (!infoRes.ok) return;
+        if (!infoRes.room) {
+          this.handleRoomGone('牌桌已不存在');
+          return;
+        }
+        const uid = room.currentUid();
+        if (infoRes.room.status === 'closed') {
+          this.handleRoomGone(infoRes.room.hostId === uid ? '' : '房主已解散牌桌');
+          return;
+        }
+        const seats = seatRes.ok ? seatRes.seats : this._roomSeats;
+        if (!seats.some((s) => s.ownerId === uid)) {
+          this.handleRoomGone('你已不在该牌桌中');
+          return;
+        }
+        if (infoRes.room.status === 'playing') {
+          this.applyRoomState(infoRes.room, seats);
+          if (!this._navigating) this.enterGameFromLobby();
+          return;
+        }
+        this.applyRoomState(infoRes.room, seats);
+        if (Date.now() - (this._lastTouchAt || 0) > 5000) {
+          this._lastTouchAt = Date.now();
+          room.touchSeat(roomId);
+        }
+        if (infoRes.room.hostId === uid && !this._pruning) {
+          this._pruneCounter += 1;
+          if (this._pruneCounter % 15 === 0) {
+            this._pruning = true;
+            room
+              .pruneStaleSeats(roomId, 150000)
+              .then((list) => {
+                this._pruning = false;
+                if (list && list.length > 0) this.pollLobby();
+              })
+              .catch(() => {
+                this._pruning = false;
+              });
+          }
+        }
+      })
+      .catch(() => {
+        this._pollingLobby = false;
+      });
+  },
+
+  tryResumeRoom() {
+    const active = room.readActiveRoom();
+    if (!room.isLoggedIn()) {
+      if (active) room.clearActiveRoom();
+      if (this._room) this.clearRoomState();
+      return;
+    }
+    if (!active) {
+      if (this._room) this.clearRoomState();
+      else this.stopLobbyPolling();
+      return;
+    }
+    if (this._resumingRoom) return;
+    this._resumingRoom = true;
+    const roomId = active.roomId;
+    Promise.all([room.fetchRoomById(roomId), room.fetchSeats(roomId)])
+      .then((results) => {
+        this._resumingRoom = false;
+        const infoRes = results[0] || {};
+        const seatRes = results[1] || {};
+        const roomInfo = infoRes.ok ? infoRes.room : null;
+        const uid = room.currentUid();
+        const seats = seatRes.ok ? seatRes.seats : [];
+        if (!roomInfo || roomInfo.status !== 'waiting' || !seats.some((s) => s.ownerId === uid)) {
+          room.clearActiveRoom();
+          if (this._room) this.clearRoomState();
+          return;
+        }
+        this.applyRoomState(roomInfo, seats);
+        this.startLobbyPolling();
+      })
+      .catch(() => {
+        this._resumingRoom = false;
+      });
+  },
+
+  enterGameFromLobby() {
+    if (this._navigating) return;
+    const r = this._room;
+    if (!r) return;
+    this._navigating = true;
+    this.stopLobbyPolling();
+    const url = `/pages/game/game?room=${r.id}&code=${encodeURIComponent(r.code)}`;
+    wx.navigateTo({
+      url,
+      complete: () => {
+        this._navigating = false;
+      },
+    });
+    setTimeout(() => {
+      this._navigating = false;
+    }, 900);
+  },
+
+  navigateLocalGame() {
+    if (this._justAcceptedInvite) {
+      this._justAcceptedInvite = false;
+    } else {
+      invite.clearInvitedBy();
+      if (this.data.invitedBy) this.setData({ invitedBy: '' });
+    }
+    wx.navigateTo({ url: '/pages/game/game' });
+  },
+
+  promptLogin(message) {
+    this.setCloudNotice(message || '请先微信一键登录');
+    wx.showToast({ title: '请先微信登录', icon: 'none' });
+  },
+
+  onCreateRoom() {
+    if (this.data.roomBusy || this._room) return;
+    soundEngine.unlockAudio();
+    soundEngine.playSelect();
+    if (!room.isLoggedIn()) {
+      this.promptLogin('微信登录后才能创建联机牌桌，邀请好友实时入座');
+      return;
+    }
+    this.setData({ roomBusy: true });
+    room
+      .createRoom({
+        name: this.data.user.nickName || user.ensureUser().nickName,
+        seatIndex: this.data.mySeat,
+        settings: this.collectSettings(),
+      })
+      .then((res) => {
+        if (!res.ok) {
+          this.setData({ roomBusy: false });
+          if (res.needLogin) this.promptLogin(res.error);
+          else {
+            this.setCloudNotice(res.error || '创建牌桌失败，请稍后重试');
+            wx.showToast({ title: '创建牌桌失败，请稍后重试', icon: 'none' });
+          }
+          return;
+        }
+        this.applyRoomState(res.room, [res.seat]);
+        this.setData({ roomBusy: false });
+        this.startLobbyPolling();
+        wx.showToast({ title: '牌桌已创建，邀请好友入座吧', icon: 'none' });
+      })
+      .catch(() => {
+        this.setData({ roomBusy: false });
+        this.setCloudNotice('创建牌桌失败，请检查网络后重试');
+        wx.showToast({ title: '创建牌桌失败', icon: 'none' });
+      });
+  },
+
+  onDissolveRoom() {
+    if (!this._room || !this.data.roomIsHost) return;
+    const roomId = this._room.id;
+    wx.showModal({
+      title: '解散牌桌',
+      content: '解散后已入座的好友会收到提示并返回大厅，需要重新组队。',
+      confirmText: '解散',
+      success: (res) => {
+        if (!res.confirm) return;
+        room
+          .closeRoom(roomId, true)
+          .then((r) => {
+            if (!r.ok) {
+              this.setCloudNotice(r.error || '解散牌桌失败');
+              return;
+            }
+            this.clearRoomState();
+            wx.showToast({ title: '牌桌已解散', icon: 'none' });
+          })
+          .catch(() => {
+            this.setCloudNotice('解散牌桌失败，请稍后重试');
+          });
+      },
+    });
+  },
+
+  onLeaveRoom() {
+    if (!this._room || this.data.roomIsHost) return;
+    const roomId = this._room.id;
+    wx.showModal({
+      title: '离开牌桌',
+      content: '离开后你的座位会空出，可由其他好友或 AI 补位。',
+      confirmText: '离开',
+      success: (res) => {
+        if (!res.confirm) return;
+        room.leaveRoom(roomId).then(() => {
+          this.clearRoomState();
+          wx.showToast({ title: '已离开牌桌', icon: 'none' });
+        });
+      },
+    });
+  },
+
+  cleanupRoomForLogout() {
+    if (!this._room) return;
+    const roomId = this._room.id;
+    if (this.data.roomIsHost) room.closeRoom(roomId, true);
+    else room.leaveRoom(roomId);
+    this.clearRoomState();
+    room.clearActiveRoom();
+  },
+
+  scheduleSettingsSync() {
+    if (!this._room || !this.data.roomIsHost) return;
+    if (this._settingsTimer) clearTimeout(this._settingsTimer);
+    const roomId = this._room.id;
+    this._settingsTimer = setTimeout(() => {
+      this._settingsTimer = null;
+      if (!this._room || this._room.id !== roomId || !this.data.roomIsHost) return;
+      room.updateSettings(roomId, this.collectSettings()).then((res) => {
+        if (!res.ok && res.error) this.setCloudNotice(res.error);
+      });
+    }, 250);
   },
 
   onPickSeat(e) {
     const raw = Number(e && e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset.index : NaN);
     if (!SEAT_META.some((s) => s.index === raw)) return;
     if (raw === this.data.mySeat) return;
+    const meta = SEAT_META[raw];
+    if (this._room) {
+      if (this.data.roomStatus !== 'waiting') {
+        wx.showToast({ title: '牌局已开始，不能再换座位', icon: 'none' });
+        return;
+      }
+      const uid = room.currentUid();
+      const occupied = (this._roomSeats || []).some((s) => s.seatIndex === raw && s.ownerId !== uid);
+      if (occupied) {
+        wx.showToast({ title: '这个位置已有牌友，换一个空位吧', icon: 'none' });
+        return;
+      }
+      if (this._movingSeat) return;
+      this._movingSeat = true;
+      soundEngine.unlockAudio();
+      soundEngine.playSelect();
+      room
+        .moveSeat(this._room.id, raw, this.data.user.nickName)
+        .then((res) => {
+          this._movingSeat = false;
+          if (!res.ok) {
+            wx.showToast({ title: res.error || '换座失败，请重试', icon: 'none' });
+            this.pollLobby();
+            return;
+          }
+          this.applyRoomState(this._room, res.seats && res.seats.length ? res.seats : this._roomSeats);
+          save('guandan_my_seat', raw);
+          wx.showToast({ title: `已入座${meta.compass}位 · ${meta.teamLabel}`, icon: 'none' });
+        })
+        .catch(() => {
+          this._movingSeat = false;
+          wx.showToast({ title: '换座失败，请重试', icon: 'none' });
+        });
+      return;
+    }
     soundEngine.unlockAudio();
     soundEngine.playSelect();
     save('guandan_my_seat', raw);
     this.refreshSeatBoard(raw);
-    const meta = SEAT_META[raw];
     wx.showToast({ title: `已入座${meta.compass}位 · ${meta.teamLabel}`, icon: 'none' });
   },
 
@@ -273,6 +724,10 @@ Page({
           wx.showToast({ title: '已登录，云端同步稍后重试', icon: 'none' });
         } else {
           wx.showToast({ title: '微信登录成功，云端档案已同步', icon: 'none' });
+        }
+        // 登录前点过“应邀入座”：登录成功后自动加入好友牌桌
+        if (this.data.inviteBanner.show && this.data.inviteBanner.room) {
+          this.onInviteAccept();
         }
       })
       .catch(() => {
@@ -347,6 +802,7 @@ Page({
               return;
             }
             this.setCloudNotice('');
+            this.cleanupRoomForLogout();
             this.refreshInvite();
             wx.showToast({ title: '已退出登录', icon: 'none' });
           })
@@ -362,9 +818,14 @@ Page({
   refreshInvite() {
     const app = getApp();
     const pending = (app && app.globalData && app.globalData.pendingInvite) || invite.readPendingInvite();
-    let banner = { show: false, from: '', invite: '' };
+    let banner = { show: false, from: '', invite: '', room: '' };
     if (pending && pending.from && !invite.isConsumed(pending)) {
-      banner = { show: true, from: pending.from, invite: pending.invite || 'GUANDAN' };
+      banner = {
+        show: true,
+        from: pending.from,
+        invite: pending.invite || 'GUANDAN',
+        room: pending.room || '',
+      };
     }
     const inviter = invite.readInvitedBy();
     this.setData({
@@ -402,26 +863,61 @@ Page({
     soundEngine.playSelect();
     const app = getApp();
     if (app && app.globalData) app.globalData.pendingInvite = null;
-    invite
-      .acceptInvite({ invite: banner.invite, from: banner.from })
-      .then((accepted) => {
-        this._justAcceptedInvite = true;
-        this.setData({
-          inviteBanner: { show: false, from: '', invite: '' },
-          invitedBy: banner.from,
-          inviteLog: accepted.vmLog || invite.buildInviteLogVM(),
+    if (banner.room && !room.isLoggedIn()) {
+      this.promptLogin('微信登录后才能应邀加入好友牌桌');
+      return;
+    }
+    if (banner.room) {
+      if (this._joiningRoom) return;
+      this._joiningRoom = true;
+      room
+        .joinRoomByCode(banner.room, undefined, this.data.user.nickName)
+        .then((joined) => {
+          this._joiningRoom = false;
+          if (!joined.ok) {
+            this.setCloudNotice(joined.error || '加入牌桌失败，请稍后重试');
+            wx.showToast({ title: joined.error ? '未能加入牌桌' : '加入失败', icon: 'none' });
+            return;
+          }
+          this.completeInviteAccept(banner, joined);
+        })
+        .catch(() => {
+          this._joiningRoom = false;
+          this.setCloudNotice('加入牌桌失败，请检查网络后重试');
         });
-        if (accepted.warning) this.setCloudNotice(accepted.warning);
+      return;
+    }
+    this.completeInviteAccept(banner, null);
+  },
+
+  completeInviteAccept(banner, joined) {
+    const finish = (vmLog, warning) => {
+      this._justAcceptedInvite = true;
+      this.setData({
+        inviteBanner: { show: false, from: '', invite: '', room: '' },
+        invitedBy: banner.from,
+        inviteLog: vmLog || invite.buildInviteLogVM(),
+      });
+      if (warning) this.setCloudNotice(warning);
+      if (joined && joined.room) {
+        this.applyRoomState(joined.room, joined.seats || [joined.seat]);
+        this.startLobbyPolling();
+        const seatIdx = normalizeSeat(joined.seat ? joined.seat.seatIndex : this.data.mySeat);
+        wx.showToast({
+          title: joined.alreadyIn ? `已回到牌桌${SEAT_META[seatIdx].compass}位` : `已入座${SEAT_META[seatIdx].compass}位，等房主开局`,
+          icon: 'none',
+        });
+      } else {
         wx.showToast({ title: `已应邀入座，选个位置与${banner.from}切磋`, icon: 'none' });
-        this.saveOptions();
-      })
+      }
+      this.saveOptions();
+    };
+    invite
+      .acceptInvite({ invite: banner.invite, from: banner.from, room: banner.room || '' })
+      .then((accepted) => finish(accepted.vmLog, accepted.warning))
       .catch(() => {
-        this._justAcceptedInvite = true;
-        this.setData({
-          inviteBanner: { show: false, from: '', invite: '' },
-          invitedBy: banner.from,
-        });
-        this.setCloudNotice('应邀记录同步失败，已按本机记录入座');
+        const fallbackLog = invite.buildInviteLogVM();
+        finish(fallbackLog, '应邀记录同步失败，已按本机记录入座');
       });
   },
 
@@ -429,16 +925,17 @@ Page({
     const app = getApp();
     if (app && app.globalData) app.globalData.pendingInvite = null;
     invite.dismissInvite();
-    this.setData({ inviteBanner: { show: false, from: '', invite: '' } });
+    this.setData({ inviteBanner: { show: false, from: '', invite: '', room: '' } });
   },
 
   onCopyInviteCode() {
-    const code = this.data.user.inviteCode;
+    const inRoom = Boolean(this.data.inRoom);
+    const code = inRoom ? this.data.roomCode : this.data.user.inviteCode;
     if (!code) return;
     wx.setClipboardData({
       data: code,
       success: () => {
-        wx.showToast({ title: '邀请码已复制', icon: 'none' });
+        wx.showToast({ title: inRoom ? '牌桌号已复制' : '邀请码已复制', icon: 'none' });
       },
     });
   },
@@ -453,6 +950,12 @@ Page({
         if (res.warning) this.setCloudNotice(res.warning);
       })
       .catch(() => {});
+    if (this._room && this._room.status === 'waiting') {
+      return {
+        title: `${profile.nickName} 在牌桌 ${this._room.code} 等你入座，四缺一速来`,
+        path: invite.buildSharePath('/pages/index/index', profile, 'lobby', this._room.code),
+      };
+    }
     return {
       title: `${profile.nickName} 邀你来打掼蛋：两副牌逢人配，三缺一就差你`,
       path: invite.buildSharePath('/pages/index/index', profile, 'lobby'),
@@ -468,9 +971,12 @@ Page({
         if (res.warning) this.setCloudNotice(res.warning);
       })
       .catch(() => {});
+    const inRoom = Boolean(this._room && this._room.status === 'waiting');
     return {
-      title: `${profile.nickName} 邀你来掼蛋牌社，从 2 打到 A`,
-      query: invite.buildShareQuery(profile, 'lobby'),
+      title: inRoom
+        ? `${profile.nickName} 在牌桌 ${this._room.code} 等你入座，一起来打掼蛋`
+        : `${profile.nickName} 邀你来掼蛋牌社，从 2 打到 A`,
+      query: invite.buildShareQuery(profile, 'lobby', inRoom ? this._room.code : ''),
     };
   },
 
@@ -495,31 +1001,45 @@ Page({
     });
   },
 
+  settingsLocked() {
+    if (this._room && this.data.roomStatus === 'waiting' && !this.data.roomIsHost) {
+      wx.showToast({ title: '牌局设置由房主决定', icon: 'none' });
+      return true;
+    }
+    return Boolean(this._room && this.data.roomStatus !== 'waiting');
+  },
+
   onPickDifficulty(e) {
     const key = e.currentTarget.dataset.key;
     if (DIFFICULTIES.indexOf(key) === -1) return;
+    if (this.settingsLocked()) return;
     soundEngine.unlockAudio();
     soundEngine.playSelect();
     this.setData({ difficulty: key, diffDesc: DIFF_META[key].desc });
     this.refreshSeatBoard();
     save('guandan_difficulty', key);
+    this.scheduleSettingsSync();
   },
 
   onPickLevel(e) {
     const value = Number(e.currentTarget.dataset.value);
     if (!LEVEL_OPTIONS.some((l) => l.value === value)) return;
+    if (this.settingsLocked()) return;
     soundEngine.unlockAudio();
     soundEngine.playSelect();
     this.setData({ startingLevel: value });
     save('guandan_start_level', value);
+    this.scheduleSettingsSync();
   },
 
   onPickTribute(e) {
     const enabled = e.currentTarget.dataset.value === 'on';
+    if (this.settingsLocked()) return;
     soundEngine.unlockAudio();
     soundEngine.playSelect();
     this.setData({ enableTribute: enabled });
     save('guandan_enable_tribute', enabled);
+    this.scheduleSettingsSync();
   },
 
   onToggleBgm() {
@@ -591,15 +1111,85 @@ Page({
   },
 
   onStart() {
+    if (this.data.roomBusy) return;
     soundEngine.unlockAudio();
-    // 应邀后的第一次开局保留受邀标识，让牌桌显示邀请人；之后主动开局清除上一局遗留的应邀标记
-    if (this._justAcceptedInvite) {
-      this._justAcceptedInvite = false;
-    } else {
-      invite.clearInvitedBy();
-      if (this.data.invitedBy) this.setData({ invitedBy: '' });
-    }
     this.saveOptions();
-    wx.navigateTo({ url: '/pages/game/game' });
+
+    // 已在联机牌桌中：房主负责开始，好友等待房主开局后自动进入牌桌
+    if (this._room) {
+      if (this.data.roomStatus === 'playing') {
+        this.enterGameFromLobby();
+        return;
+      }
+      if (!this.data.roomIsHost) {
+        wx.showToast({ title: '等待房主开始牌局', icon: 'none' });
+        return;
+      }
+      if (this._justAcceptedInvite) this._justAcceptedInvite = false;
+      else invite.clearInvitedBy();
+      this.setData({ roomBusy: true });
+      room
+        .startRoom(this._room.id, this.collectSettings())
+        .then((res) => {
+          this.setData({ roomBusy: false });
+          if (!res.ok) {
+            this.setCloudNotice(res.error || '开始牌局失败，请稍后重试');
+            wx.showToast({ title: res.error || '开始失败', icon: 'none' });
+            return;
+          }
+          if (res.room) {
+            this._room = res.room;
+            this.setData({ roomStatus: res.room.status });
+          }
+          this.enterGameFromLobby();
+        })
+        .catch(() => {
+          this.setData({ roomBusy: false });
+          this.setCloudNotice('开始牌局失败，请检查网络后重试');
+        });
+      return;
+    }
+
+    // 登录后未创建牌桌：先创建一张牌桌再立即开始（好友仍可凭牌桌号加入等待中的牌桌；开局后空位 AI 补位）
+    if (room.isLoggedIn()) {
+      this.setData({ roomBusy: true });
+      const settings = this.collectSettings();
+      room
+        .createRoom({
+          name: this.data.user.nickName || user.ensureUser().nickName,
+          seatIndex: this.data.mySeat,
+          settings,
+        })
+        .then((created) => {
+          if (!created.ok) {
+            this.setData({ roomBusy: false });
+            this.setCloudNotice((created.error || '创建牌桌失败') + '，已按单机开局');
+            this.navigateLocalGame();
+            return null;
+          }
+          return room.startRoom(created.room.id, settings).then((started) => {
+            this.setData({ roomBusy: false });
+            if (!started.ok) {
+              this.setCloudNotice(started.error || '开始牌局失败，请稍后重试');
+              room.closeRoom(created.room.id, true);
+              return;
+            }
+            this._room = started.room || created.room;
+            this._roomSeats = [created.seat];
+            if (this._justAcceptedInvite) this._justAcceptedInvite = false;
+            else invite.clearInvitedBy();
+            this.enterGameFromLobby();
+          });
+        })
+        .catch(() => {
+          this.setData({ roomBusy: false });
+          this.setCloudNotice('联机牌桌连接失败，已按单机开局');
+          this.navigateLocalGame();
+        });
+      return;
+    }
+
+    // 游客 / 未登录：单机 3 位 AI 陪打
+    this.navigateLocalGame();
   },
 });

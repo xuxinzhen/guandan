@@ -53,19 +53,25 @@ function cleanCode(text) {
 
 function inviteKey(inv) {
   if (!inv) return '';
-  return `${cleanCode(inv.invite)}|${cleanName(inv.from)}`;
+  const base = `${cleanCode(inv.invite)}|${cleanName(inv.from)}`;
+  // 带牌桌号的分享视为一次新的联机邀请（同一邀请人新开牌桌也能再次弹出横幅）
+  const room = cleanCode(inv.room);
+  return room ? `${base}|${room}` : base;
 }
 
-/** 解析页面 onLoad / App onShow 的 query，识别邀请参数 */
+/** 解析页面 onLoad / App onShow 的 query，识别邀请参数（含联机牌桌号 room） */
 function parseInviteOptions(options) {
   if (!options || typeof options !== 'object') return null;
   const rawInvite = options.invite || options.inviterCode || '';
   const rawFrom = options.from || options.inviter || '';
+  const rawRoom = options.room || options.roomCode || '';
   const invite = cleanCode(rawInvite);
-  if (!invite && !rawFrom) return null;
+  const room = cleanCode(rawRoom).slice(0, 12);
+  if (!invite && !rawFrom && !room) return null;
   return {
     invite: invite || 'GUANDAN',
-    from: cleanName(rawFrom),
+    from: rawFrom ? cleanName(rawFrom) : '牌友',
+    room,
     scene: String(options.scene || 'lobby'),
     ts: Date.now(),
   };
@@ -96,6 +102,7 @@ function storePendingInvite(inv) {
   const gift = {
     invite: cleanCode(inv.invite) || 'GUANDAN',
     from: cleanName(inv.from),
+    room: cleanCode(inv.room).slice(0, 12),
     scene: String(inv.scene || 'lobby'),
     ts: Date.now(),
   };
@@ -114,6 +121,7 @@ function readPendingInvite() {
   const inv = {
     invite: cleanCode(raw.invite) || 'GUANDAN',
     from: cleanName(raw.from),
+    room: cleanCode(raw.room).slice(0, 12),
     scene: String(raw.scene || 'lobby'),
     ts,
   };
@@ -173,12 +181,23 @@ async function acceptInvite(inv) {
   markConsumed(inv);
   clearPendingInvite();
   const log = readInviteLog().filter(
-    (item) => !(item && item.from === inv.from && now - (Number(item.ts) || 0) < 6 * 3600 * 1000)
+    (item) =>
+      !(
+        item &&
+        item.from === inv.from &&
+        (item.room || '') === (cleanCode(inv.room) || '') &&
+        now - (Number(item.ts) || 0) < 6 * 3600 * 1000
+      )
   );
-  log.unshift({ from: cleanName(inv.from), invite: cleanCode(inv.invite) || 'GUANDAN', ts: now });
+  log.unshift({
+    from: cleanName(inv.from),
+    invite: cleanCode(inv.invite) || 'GUANDAN',
+    room: cleanCode(inv.room) || '',
+    ts: now,
+  });
   const trimmed = log.slice(0, LOG_MAX);
   saveRaw(LOG_KEY, trimmed);
-  saveRaw(INVITED_BY_KEY, { from: cleanName(inv.from), ts: now });
+  saveRaw(INVITED_BY_KEY, { from: cleanName(inv.from), room: cleanCode(inv.room) || '', ts: now });
   const cloudRes = await pushCloudAccept(inv);
   return {
     accepted: true,
@@ -196,7 +215,11 @@ function dismissInvite() {
 function readInvitedBy() {
   const raw = readRaw(INVITED_BY_KEY, null);
   if (!raw || typeof raw !== 'object' || !raw.from) return null;
-  return { from: cleanName(raw.from), ts: Number(raw.ts) || 0 };
+  return {
+    from: cleanName(raw.from),
+    room: cleanCode(raw.room).slice(0, 12),
+    ts: Number(raw.ts) || 0,
+  };
 }
 
 function clearInvitedBy() {
@@ -303,16 +326,17 @@ function buildInviteLogVM(list) {
   });
 }
 
-function buildShareQuery(userInfo, scene) {
+function buildShareQuery(userInfo, scene, roomCode) {
   const code = userInfo && userInfo.inviteCode ? userInfo.inviteCode : 'GUANDAN';
   const name = encodeURIComponent((userInfo && userInfo.nickName) || '牌友');
   const sc = scene === 'game' ? 'game' : 'lobby';
-  return `invite=${code}&from=${name}&scene=${sc}`;
+  const room = cleanCode(roomCode).slice(0, 12);
+  return `invite=${code}&from=${name}&scene=${sc}${room ? `&room=${encodeURIComponent(room)}` : ''}`;
 }
 
-function buildSharePath(basePath, userInfo, scene) {
+function buildSharePath(basePath, userInfo, scene, roomCode) {
   const path = basePath || '/pages/index/index';
-  return `${path}?${buildShareQuery(userInfo, scene)}`;
+  return `${path}?${buildShareQuery(userInfo, scene, roomCode)}`;
 }
 
 module.exports = {

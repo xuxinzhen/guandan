@@ -1,7 +1,8 @@
 /**
- * 本地单机对局引擎：玩家可选坐东南西北任一位置（默认南位 0 号位），其余三席由 AI 机器人补位。
+ * 掼蛋对局引擎：支持单机（1 真人 + 3 AI）与联机房主模式（多真人 + 空位 AI 补位）。
  * 规则遵循经典淮安掼蛋：
  * 发牌、出牌/过牌、接风、进贡/还贡/抗贡、升级、过 A 结算、托管代打、机器人出牌节奏。
+ * 联机模式下引擎跑在房主端，通过 buildStateForSeat 给每个真人座位输出脱敏状态。
  */
 const core = require('./core.js');
 const {
@@ -41,26 +42,77 @@ function cloneSeat(seat) {
   return Object.assign({}, seat);
 }
 
-function createSeat(seatIndex, difficulty, humanSeat, humanName) {
-  const isHumanSeat = seatIndex === humanSeat;
+function createSeat(seatIndex, difficulty, spec) {
+  const cfg = spec || {};
+  const isHumanSeat = Boolean(cfg.isHuman);
   const botName = `${BOT_NAMES[difficulty][seatIndex % BOT_NAMES[difficulty].length]} (${
     BOT_DIFFICULTY_LABELS[difficulty].short
   }AI)`;
+  const humanName = String(cfg.name || '').trim().slice(0, 12) || `牌友${seatIndex + 1}`;
   return {
     seatIndex,
     team: getSeatTeam(seatIndex),
     compassLabel: SEAT_COMPASS[seatIndex],
     occupiedBy: isHumanSeat ? 'human' : 'bot',
-    playerId: isHumanSeat ? 'player_me' : `bot_${seatIndex}`,
+    playerId: isHumanSeat ? `player_${seatIndex}` : `bot_${seatIndex}`,
     name: isHumanSeat ? humanName : botName,
     connected: true,
-    isHost: isHumanSeat,
+    isHost: Boolean(cfg.isHost),
     botDifficulty: difficulty,
     isManaged: false,
     cardCount: 0,
     finishedOrder: null,
     lastAction: null,
   };
+}
+
+/** 解析传入的座位配置（支持单机 humanSeat 与联机 seats/humanSeats 两种写法） */
+function resolveSeatSpecs(opts) {
+  const explicit = Array.isArray(opts.seats) ? opts.seats : null;
+  const fallbackName = String(opts.playerName || '牌友').trim().slice(0, 12) || '牌友';
+  if (explicit) {
+    const specs = [0, 1, 2, 3].map((i) => {
+      const src = explicit[i] && typeof explicit[i] === 'object' ? explicit[i] : {};
+      const isHuman =
+        src.isHuman !== undefined
+          ? Boolean(src.isHuman)
+          : src.occupiedBy === 'human' || src.type === 'human' || src.type === 'player';
+      return {
+        isHuman,
+        name: isHuman ? String(src.name || '').trim().slice(0, 12) || fallbackName : '',
+        isHost: Boolean(src.isHost),
+      };
+    });
+    if (!specs.some((s) => s.isHuman)) {
+      const seat = normalizeHumanSeat(opts.mySeat !== undefined ? opts.mySeat : opts.humanSeat);
+      specs[seat].isHuman = true;
+      specs[seat].name = fallbackName;
+    }
+    return specs;
+  }
+  let humanSeats = [];
+  if (Array.isArray(opts.humanSeats)) {
+    humanSeats = opts.humanSeats
+      .map((n) => Number(n))
+      .filter((n, idx, arr) => n >= 0 && n <= 3 && arr.indexOf(n) === idx);
+  }
+  if (humanSeats.length === 0) {
+    humanSeats = [normalizeHumanSeat(opts.humanSeat)];
+  }
+  if (opts.mySeat !== undefined) {
+    const mine = Number(opts.mySeat);
+    if (mine >= 0 && mine <= 3 && humanSeats.indexOf(mine) === -1) humanSeats = [mine].concat(humanSeats);
+  }
+  const names = Array.isArray(opts.seatNames) ? opts.seatNames : [];
+  return [0, 1, 2, 3].map((i) => {
+    const isHuman = humanSeats.indexOf(i) !== -1;
+    const rawName = names[i] !== undefined && names[i] !== null ? names[i] : fallbackName;
+    return {
+      isHuman,
+      name: isHuman ? String(rawName || '').trim().slice(0, 12) || fallbackName : '',
+      isHost: i === humanSeats[0],
+    };
+  });
 }
 
 class GameEngine {
@@ -75,9 +127,18 @@ class GameEngine {
 
     const difficulty = opts.difficulty === 'easy' || opts.difficulty === 'hard' ? opts.difficulty : 'medium';
     const startingLevel = Math.min(14, Math.max(2, Number(opts.startingLevel) || 2));
-    const humanSeat = normalizeHumanSeat(opts.humanSeat);
+    const seatSpecs = resolveSeatSpecs(opts);
+    const humanSeats = [];
+    for (let i = 0; i < 4; i++) {
+      if (seatSpecs[i].isHuman) humanSeats.push(i);
+    }
+    const wantedSeat = Number(opts.mySeat !== undefined ? opts.mySeat : opts.humanSeat);
+    const humanSeat = humanSeats.indexOf(wantedSeat) !== -1 ? wantedSeat : humanSeats[0];
+    this.humanSeats = humanSeats;
     this.humanSeat = humanSeat;
-    this.botSeatList = [0, 1, 2, 3].filter((idx) => idx !== humanSeat);
+    this.botSeatList = [0, 1, 2, 3].filter((idx) => !seatSpecs[idx].isHuman);
+    this.network = Boolean(opts.network) || humanSeats.length > 1;
+    this.onViews = typeof opts.onViews === 'function' ? opts.onViews : null;
 
     this.room = {
       roomId: 'LOCAL',
@@ -90,10 +151,10 @@ class GameEngine {
         startingLevel,
       },
       seats: [
-        createSeat(0, difficulty, humanSeat, opts.playerName || '牌友'),
-        createSeat(1, difficulty, humanSeat, opts.playerName || '牌友'),
-        createSeat(2, difficulty, humanSeat, opts.playerName || '牌友'),
-        createSeat(3, difficulty, humanSeat, opts.playerName || '牌友'),
+        createSeat(0, difficulty, seatSpecs[0]),
+        createSeat(1, difficulty, seatSpecs[1]),
+        createSeat(2, difficulty, seatSpecs[2]),
+        createSeat(3, difficulty, seatSpecs[3]),
       ],
       hands: { 0: [], 1: [], 2: [], 3: [] },
       teamLevels: { red: startingLevel, blue: startingLevel },
@@ -152,16 +213,30 @@ class GameEngine {
     return this.buildState();
   }
 
-  playCards(cardIds) {
+  /** 把可选座位参数解析为合法座位号；未传时默认当前视角座位 */
+  resolveSeat(seatIndex) {
+    if (seatIndex === undefined || seatIndex === null) return this.humanSeat;
+    const n = Number(seatIndex);
+    if (n === 0 || n === 1 || n === 2 || n === 3) return n;
+    return this.humanSeat;
+  }
+
+  isHumanSeatIndex(seatIndex) {
+    return this.humanSeats.indexOf(seatIndex) !== -1;
+  }
+
+  playCards(cardIds, seatIndex) {
     const room = this.room;
+    const seatIdx = this.resolveSeat(seatIndex);
+    if (!this.isHumanSeatIndex(seatIdx)) return { ok: false, error: '该座位不是真人玩家' };
     if (room.phase !== 'playing') return { ok: false, error: '当前不在出牌阶段' };
-    const seat = room.seats[this.humanSeat];
-    if (room.currentTurn !== this.humanSeat) return { ok: false, error: '还没轮到您出牌' };
+    const seat = room.seats[seatIdx];
+    if (room.currentTurn !== seatIdx) return { ok: false, error: '还没轮到您出牌' };
 
     const ids = Array.isArray(cardIds) ? cardIds : [];
     if (ids.length === 0) return { ok: false, error: '请选择要出的牌' };
 
-    const hand = room.hands[this.humanSeat];
+    const hand = room.hands[seatIdx];
     const cardMap = new Map(hand.map((c) => [c.id, c]));
     const selectedCards = [];
     const uniqueIds = new Set(ids);
@@ -175,35 +250,39 @@ class GameEngine {
     const combo = evaluateCombo(selectedCards, room.currentLevelRank);
     if (!combo) return { ok: false, error: '所选牌型不合法，请重新选牌' };
 
-    const isLeading = room.lastCombo === null || room.lastComboSeat === this.humanSeat;
+    const isLeading = room.lastCombo === null || room.lastComboSeat === seatIdx;
     if (!isLeading && !canBeat(combo, room.lastCombo)) {
       return { ok: false, error: '所选牌型管不上当前桌面上的牌' };
     }
 
     if (seat.isManaged) seat.isManaged = false;
-    this.executePlay(this.humanSeat, combo);
+    this.executePlay(seatIdx, combo);
     return { ok: true };
   }
 
-  pass() {
+  pass(seatIndex) {
     const room = this.room;
+    const seatIdx = this.resolveSeat(seatIndex);
+    if (!this.isHumanSeatIndex(seatIdx)) return { ok: false, error: '该座位不是真人玩家' };
     if (room.phase !== 'playing') return { ok: false, error: '当前不在出牌阶段' };
-    if (room.currentTurn !== this.humanSeat) return { ok: false, error: '还没轮到您出牌' };
-    const isLeading = room.lastCombo === null || room.lastComboSeat === this.humanSeat;
+    if (room.currentTurn !== seatIdx) return { ok: false, error: '还没轮到您出牌' };
+    const isLeading = room.lastCombo === null || room.lastComboSeat === seatIdx;
     if (isLeading) return { ok: false, error: '您当前拥有出牌权，必须出牌' };
 
-    const seat = room.seats[this.humanSeat];
+    const seat = room.seats[seatIdx];
     if (seat.isManaged) seat.isManaged = false;
-    this.executePass(this.humanSeat);
+    this.executePass(seatIdx);
     return { ok: true };
   }
 
-  setManaged(managed) {
+  setManaged(managed, seatIndex) {
     const room = this.room;
+    const seatIdx = this.resolveSeat(seatIndex);
+    if (!this.isHumanSeatIndex(seatIdx)) return { ok: false, error: '该座位不是真人玩家' };
     if (room.phase !== 'playing' && room.phase !== 'tribute') {
       return { ok: false, error: '当前阶段无需托管' };
     }
-    const seat = room.seats[this.humanSeat];
+    const seat = room.seats[seatIdx];
     seat.isManaged = Boolean(managed);
     room.lastActivityAt = Date.now();
     this.broadcast();
@@ -211,18 +290,22 @@ class GameEngine {
     return { ok: true, managed: seat.isManaged };
   }
 
-  tributeAction(cardId) {
+  tributeAction(cardId, seatIndex) {
     const room = this.room;
+    const seatIdx = this.resolveSeat(seatIndex);
+    if (!this.isHumanSeatIndex(seatIdx)) return { ok: false, error: '该座位不是真人玩家' };
     if (room.phase !== 'tribute' || !room.tribute) {
       return { ok: false, error: '当前不在进贡/还贡阶段' };
     }
-    const seat = room.seats[this.humanSeat];
+    const seat = room.seats[seatIdx];
     if (seat.isManaged) seat.isManaged = false;
-    return this.handleTributeCard(this.humanSeat, cardId);
+    return this.handleTributeCard(seatIdx, cardId);
   }
 
-  sendQuickChat(payload) {
+  sendQuickChat(payload, seatIndex) {
     const room = this.room;
+    const seatIdx = this.resolveSeat(seatIndex);
+    if (!this.isHumanSeatIndex(seatIdx)) return false;
     const text = String((payload && payload.text) || '').trim().slice(0, 40);
     if (!text) return false;
     const now = Date.now();
@@ -234,10 +317,10 @@ class GameEngine {
     const validMoods = ['tease', 'hype', 'cry', 'coop'];
     const mood = payload && validMoods.indexOf(payload.mood) !== -1 ? payload.mood : undefined;
 
-    const seat = room.seats[this.humanSeat];
+    const seat = room.seats[seatIdx];
     const bubble = {
       id: `${now}_${Math.random().toString(36).slice(2, 6)}`,
-      seatIndex: this.humanSeat,
+      seatIndex: seatIdx,
       senderName: seat.name,
       text,
       voiceKey,
@@ -247,12 +330,43 @@ class GameEngine {
     room.recentChats = room.recentChats.slice(-11).concat([bubble]);
     this.broadcast();
 
-    // 机器人有一定概率接话，增加牌桌气氛
-    if (Math.random() < 0.62) {
+    // 机器人有一定概率接话，增加牌桌气氛（没有 AI 座位时不触发）
+    if (this.botSeatList.length > 0 && Math.random() < 0.62) {
       const delay = 1200 + Math.random() * 1400;
       this.later(() => this.botReplyChat(voiceKey), delay);
     }
     return true;
+  }
+
+  /**
+   * 联机房主处理一条来自好友座位的动作（已通过云数据库按成员身份校验）。
+   * action: { seatIndex, kind, payload }
+   */
+  applyRemoteAction(action) {
+    if (!action || typeof action !== 'object') return { ok: false, error: '空动作' };
+    const room = this.room;
+    const seat = Number(action.seatIndex);
+    if ((seat !== 0 && seat !== 1 && seat !== 2 && seat !== 3) || !this.isHumanSeatIndex(seat)) {
+      return { ok: false, error: '座位无效' };
+    }
+    const kind = String(action.kind || '');
+    const payload = action.payload && typeof action.payload === 'object' ? action.payload : {};
+    if (kind === 'play') {
+      if (room.currentTurn !== seat) return { ok: false, error: '还没轮到该玩家出牌' };
+      return this.playCards(Array.isArray(payload.cardIds) ? payload.cardIds : [], seat);
+    }
+    if (kind === 'pass') {
+      if (room.currentTurn !== seat) return { ok: false, error: '还没轮到该玩家出牌' };
+      return this.pass(seat);
+    }
+    if (kind === 'tribute') {
+      if (room.phase !== 'tribute') return { ok: false, error: '当前不在进贡阶段' };
+      return this.tributeAction(String(payload.cardId || ''), seat);
+    }
+    if (kind === 'managed') return this.setManaged(Boolean(payload.managed), seat);
+    if (kind === 'chat') return { ok: this.sendQuickChat(payload, seat) };
+    if (kind === 'next') return this.nextRound();
+    return { ok: false, error: '未知动作' };
   }
 
   botReplyChat(excludeVoiceKey) {
@@ -263,6 +377,7 @@ class GameEngine {
     if (candidates.length === 0) return;
     const line = candidates[Math.floor(Math.random() * candidates.length)];
     const botSeats = this.botSeatList;
+    if (botSeats.length === 0) return;
     const seatIdx = botSeats[Math.floor(Math.random() * botSeats.length)];
     const now = Date.now();
     const bubble = {
@@ -291,6 +406,7 @@ class GameEngine {
     if (pool.length === 0) return;
     const line = pool[Math.floor(Math.random() * pool.length)];
     const botSeats = this.botSeatList;
+    if (botSeats.length === 0) return;
     const seatIdx = botSeats[Math.floor(Math.random() * botSeats.length)];
     this.later(() => {
       if (this.destroyed) return;
@@ -853,12 +969,17 @@ class GameEngine {
 
   // ==================== 状态构建 ====================
 
-  buildState() {
+  buildState(seatOverride) {
     const room = this.room;
-    const mySeat = this.humanSeat;
+    const override = Number(seatOverride);
+    const mySeat =
+      seatOverride !== undefined && (override === 0 || override === 1 || override === 2 || override === 3)
+        ? override
+        : this.humanSeat;
     const myHand = room.hands[mySeat];
     let teammateHand = [];
-    if (room.seats[mySeat].finishedOrder !== null) {
+    // 本地单机保留“出完后看队友手牌”的辅助；联机模式不向队友暴露手牌
+    if (!this.network && room.seats[mySeat].finishedOrder !== null) {
       teammateHand = room.hands[getTeammateSeat(mySeat)];
     }
 
@@ -930,9 +1051,31 @@ class GameEngine {
     };
   }
 
+  /** 生成指定座位视角的脱敏状态（只含该座位自己的手牌与公开信息） */
+  buildStateForSeat(seatIndex) {
+    return this.buildState(seatIndex);
+  }
+
+  /** 联机模式：返回全部真人座位各自的状态快照，供房主写入云端视图表 */
+  getViews() {
+    const list = [];
+    for (let i = 0; i < this.humanSeats.length; i++) {
+      const seat = this.humanSeats[i];
+      list.push({ seatIndex: seat, state: this.buildState(seat) });
+    }
+    return list;
+  }
+
   broadcast() {
     if (this.destroyed) return;
     this.onState(this.buildState());
+    if (this.onViews) {
+      try {
+        this.onViews(
+          this.humanSeats.map((seat) => ({ seatIndex: seat, state: this.buildState(seat) }))
+        );
+      } catch (e) {}
+    }
   }
 }
 

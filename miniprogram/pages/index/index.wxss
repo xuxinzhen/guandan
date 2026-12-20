@@ -743,6 +743,14 @@ page {
   font-weight: 600;
 }
 
+.seat-occupant-friend {
+  color: #86efac;
+}
+
+.seat-taken {
+  border-color: rgba(52, 211, 153, 0.26);
+}
+
 .seat-sub {
   font-size: 19rpx;
   color: #7b9186;
@@ -1126,4 +1134,105 @@ page {
 
 .profile-cloud.cloud-warn {
   color: #fbbf24;
+}
+
+/* ---------- 联机牌桌大厅 ---------- */
+.room-bar {
+  margin-top: 16rpx;
+  padding: 16rpx 20rpx;
+  border-radius: 18rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  background: rgba(4, 12, 9, 0.55);
+  border: 2rpx solid rgba(251, 191, 36, 0.32);
+}
+
+.room-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  min-width: 0;
+}
+
+.room-code-label {
+  font-size: 21rpx;
+  color: #8ea297;
+  white-space: nowrap;
+}
+
+.room-code {
+  font-size: 34rpx;
+  font-weight: 800;
+  letter-spacing: 4rpx;
+  color: #fde68a;
+}
+
+.room-role {
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+  font-size: 19rpx;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.room-role-host {
+  color: #1b1206;
+  background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%);
+}
+
+.room-role-guest {
+  color: #bae6fd;
+  background: rgba(56, 189, 248, 0.24);
+}
+
+.room-count {
+  font-size: 22rpx;
+  color: #a7f3d0;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.room-tip {
+  margin-top: 12rpx;
+  font-size: 22rpx;
+  line-height: 1.5;
+  color: #9fb3a8;
+}
+
+.room-actions {
+  margin-top: 18rpx;
+  display: flex;
+  justify-content: center;
+}
+
+.room-action-danger {
+  padding: 10rpx 28rpx;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.1);
+  border: 2rpx solid rgba(248, 113, 113, 0.28);
+}
+
+.create-room-btn {
+  margin-top: 18rpx;
+  padding: 22rpx 16rpx;
+  border-radius: 22rpx;
+  text-align: center;
+  font-size: 28rpx;
+  font-weight: 800;
+  letter-spacing: 1rpx;
+  color: #052e16;
+  background: linear-gradient(180deg, #6ee7b7 0%, #34d399 100%);
+  box-shadow: 0 8rpx 20rpx rgba(16, 185, 129, 0.26);
+}
+
+.create-room-btn-busy {
+  opacity: 0.72;
+}
+
+.start-btn-busy {
+  opacity: 0.72;
 }

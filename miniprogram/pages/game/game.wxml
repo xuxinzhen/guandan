@@ -61,9 +61,16 @@
   </view>
 
   <!-- 受邀对局标识 -->
-  <view class="invite-ribbon" wx:if="{{invitedBy}}">
+  <view class="invite-ribbon" wx:if="{{invitedBy && !onlineMode}}">
     <text class="invite-ribbon-dot">邀</text>
     <text class="invite-ribbon-text">应「{{invitedBy}}」之邀对局 · 打完可分享战绩邀好友来战</text>
+  </view>
+
+  <!-- 联机牌桌标识 -->
+  <view class="invite-ribbon online-ribbon" wx:if="{{onlineMode && !onlineLoading && !onlineError}}">
+    <text class="invite-ribbon-dot online-ribbon-dot">联</text>
+    <text class="invite-ribbon-text online-ribbon-text" wx:if="{{onlineRole === 'host'}}">联机牌桌 {{roomCode}} · 你是房主，点「邀请」好友入座同一张牌桌</text>
+    <text class="invite-ribbon-text online-ribbon-text" wx:else>联机牌桌 {{roomCode}} · 房主 {{onlineHostName}} · 已连接实时同步</text>
   </view>
 
   <!-- 记牌器浮层 -->
@@ -271,11 +278,22 @@
     </view>
   </view>
 
+  <!-- 联机连接状态 -->
+  <view class="online-mask" wx:if="{{onlineMode && (onlineLoading || onlineError)}}">
+    <view class="online-card">
+      <text class="online-title">{{onlineError ? '联机牌桌连接失败' : '正在进入联机牌桌…'}}</text>
+      <text class="online-desc" wx:if="{{onlineError}}">{{onlineError}}</text>
+      <text class="online-desc" wx:elif="{{onlineRole === 'guest'}}">等待房主发牌，进入牌桌后自动同步牌局</text>
+      <text class="online-desc" wx:else>正在同步牌局状态，请稍候</text>
+      <view class="pill pill-ghost online-btn" wx:if="{{onlineError}}" bindtap="exitToLobby">返回大厅</view>
+    </view>
+  </view>
+
   <!-- 退出确认 -->
   <view class="modal-mask" wx:if="{{confirmModal}}" bindtap="onCancelExit">
     <view class="confirm-card" catchtap="noop">
-      <text class="confirm-title">确认退出当前牌局？</text>
-      <text class="confirm-desc">退出后当前牌局进度将不会保留，您可以回到大厅重新开始一局。</text>
+      <text class="confirm-title">{{confirmTitle}}</text>
+      <text class="confirm-desc">{{confirmDesc}}</text>
       <view class="confirm-actions">
         <view class="pill pill-ghost" bindtap="onCancelExit">继续打牌</view>
         <view class="pill pill-red" bindtap="onConfirmExit">确认退出</view>
